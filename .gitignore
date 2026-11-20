@@ -1,0 +1,50 @@
+.venv/
+venv/
+activate/
+.env
+.env.*
+!.env.example
+outputs/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Frontend / Node
+node_modules/
+.next/
+out/
+.turbo/
+
+# SQLite databases and backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+backups/
+*.bak
+*.backup
+
+# Logs, temp files, and editor lock files
+*.log
+*.tmp
+~$*
+
+# Credentials, private keys, and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*credentials*.json
+*secret*.json

@@ -1,0 +1,27 @@
+ai-video-generator/
+│
+├── app.py
+│
+├── backend/
+│   ├── __init__.py
+│   ├── config.py
+│   │
+│   ├── providers/
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   └── huggingface.py
+│   │
+│   └── services/
+│       ├── __init__.py
+│       ├── prompt_service.py
+│       └── video_service.py
+│
+├── tests/
+│
+├── outputs/
+│
+├── groq_prompt.py
+├── video_generator.py
+├── requirements.txt
+├── .env
+└── .gitignore
