@@ -1,0 +1,1524 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useAuthSession } from "../useAuthSession";
+import {
+  formatPlanPrice,
+  resolvePlanPricing,
+  type BillingInterval,
+  type PlanItem,
+} from "./planPricing";
+
+interface VideoJobItem {
+  job_id: string;
+  status: "queued" | "processing" | "completed" | "failed" | "cancelled";
+  prompt: string;
+  provider: string;
+  model: string;
+  output_path?: string | null;
+  error?: string | null;
+  latency_ms?: number | null;
+  generation_settings?: Record<string, unknown>;
+  created_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
+interface CreditLedgerItem {
+  id: string;
+  amount_credits: number;
+  amount_microcredits: number;
+  entry_type: string;
+  reference_id?: string | null;
+  description?: string | null;
+  created_at: string;
+}
+
+interface ConcurrencyInfo {
+  concurrency_limit: number;
+  active_jobs: number;
+}
+
+interface UserProfile {
+  id: string;
+  email: string;
+  is_active: boolean;
+  has_password: boolean;
+  created_at: string;
+  oauth_providers: string[];
+}
+
+const PAGE_SIZE = 10;
+
+export default function DashboardPage() {
+  const { token, credits, loading: authLoading, logout } = useAuthSession();
+  const [activeTab, setActiveTab] = useState<"videos" | "credits" | "plans" | "security">("videos");
+
+  // Profile & Security state
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
+
+  // Password change form state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+
+  // Concurrency capacity state
+  const [concurrency, setConcurrency] = useState<ConcurrencyInfo | null>(null);
+
+  // Video jobs state
+  const [videos, setVideos] = useState<VideoJobItem[]>([]);
+  const [videosLoading, setVideosLoading] = useState(false);
+  const [videosError, setVideosError] = useState("");
+  const [videosOffset, setVideosOffset] = useState(0);
+  const [videosTotal, setVideosTotal] = useState(0);
+
+  // Credit ledger state
+  const [ledger, setLedger] = useState<CreditLedgerItem[]>([]);
+  const [ledgerLoading, setLedgerLoading] = useState(false);
+  const [ledgerError, setLedgerError] = useState("");
+  const [ledgerOffset, setLedgerOffset] = useState(0);
+  const [ledgerTotal, setLedgerTotal] = useState(0);
+
+  // Plans state
+  const [plans, setPlans] = useState<PlanItem[]>([]);
+  const [plansLoading, setPlansLoading] = useState(false);
+  const [plansError, setPlansError] = useState("");
+  const [billingInterval, setBillingInterval] =
+    useState<BillingInterval>("monthly");
+
+  // Video preview & download states
+  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+  const [previewPrompt, setPreviewPrompt] = useState<string>("");
+  const [downloadingJobId, setDownloadingJobId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState("");
+
+  // Account deletion state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmationPhrase, setDeleteConfirmationPhrase] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Clean up object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (previewVideoUrl) {
+        URL.revokeObjectURL(previewVideoUrl);
+      }
+    };
+  }, [previewVideoUrl]);
+
+  // Load user profile
+  const fetchProfile = useCallback(async () => {
+    if (!token) return;
+    setProfileLoading(true);
+    setProfileError("");
+    try {
+      const response = await fetch("/api/v1/users/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load user profile.");
+      }
+      const data = (await response.json()) as UserProfile;
+      setProfile(data);
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Could not load user profile.");
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [token]);
+
+  // Load concurrency capacity and active job count
+  const fetchConcurrency = useCallback(async () => {
+    if (!token) return;
+    try {
+      const response = await fetch("/api/v1/videos/concurrency", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const data = (await response.json()) as ConcurrencyInfo;
+        setConcurrency(data);
+      }
+    } catch {
+      // Concurrency display failure is non-blocking
+    }
+  }, [token]);
+
+  // Load video jobs
+  const fetchVideos = useCallback(
+    async (offset: number) => {
+      if (!token) return;
+      setVideosLoading(true);
+      setVideosError("");
+      try {
+        const response = await fetch(
+          `/api/v1/videos?limit=${PAGE_SIZE}&offset=${offset}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Failed to load video generations.");
+        }
+        const totalHeader = response.headers.get("X-Total-Count");
+        if (totalHeader !== null) {
+          setVideosTotal(parseInt(totalHeader, 10) || 0);
+        }
+        const data = (await response.json()) as VideoJobItem[];
+        setVideos(data);
+      } catch (err) {
+        setVideosError(
+          err instanceof Error ? err.message : "Could not load videos.",
+        );
+      } finally {
+        setVideosLoading(false);
+      }
+    },
+    [token],
+  );
+
+  // Load credit ledger
+  const fetchLedger = useCallback(
+    async (offset: number) => {
+      if (!token) return;
+      setLedgerLoading(true);
+      setLedgerError("");
+      try {
+        const response = await fetch(
+          `/api/v1/credits/ledger?limit=${PAGE_SIZE}&offset=${offset}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Failed to load credit history.");
+        }
+        const totalHeader = response.headers.get("X-Total-Count");
+        if (totalHeader !== null) {
+          setLedgerTotal(parseInt(totalHeader, 10) || 0);
+        }
+        const data = (await response.json()) as CreditLedgerItem[];
+        setLedger(data);
+      } catch (err) {
+        setLedgerError(
+          err instanceof Error ? err.message : "Could not load credit ledger.",
+        );
+      } finally {
+        setLedgerLoading(false);
+      }
+    },
+    [token],
+  );
+
+  // Load public active plans
+  const fetchPlans = useCallback(async () => {
+    setPlansLoading(true);
+    setPlansError("");
+    try {
+      const response = await fetch("/api/v1/plans", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("Failed to load available plans.");
+      }
+      const data = (await response.json()) as PlanItem[];
+      setPlans(data);
+    } catch (err) {
+      setPlansError(
+        err instanceof Error ? err.message : "Could not load plans.",
+      );
+    } finally {
+      setPlansLoading(false);
+    }
+  }, []);
+
+  // Fetch data on active tab change or token change
+  useEffect(() => {
+    if (!token) return;
+    queueMicrotask(() => {
+      fetchConcurrency();
+      if (activeTab === "videos") {
+        fetchVideos(videosOffset);
+      } else if (activeTab === "credits") {
+        fetchLedger(ledgerOffset);
+      } else if (activeTab === "plans") {
+        fetchPlans();
+      } else if (activeTab === "security") {
+        fetchProfile();
+      }
+    });
+  }, [
+    token,
+    activeTab,
+    videosOffset,
+    ledgerOffset,
+    fetchVideos,
+    fetchLedger,
+    fetchPlans,
+    fetchProfile,
+    fetchConcurrency,
+  ]);
+
+  // Handle password change form submission
+  async function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters long.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+
+    setPasswordLoading(true);
+    try {
+      const response = await fetch("/api/v1/users/me/password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || "Password change failed.");
+      }
+
+      setPasswordSuccess("Your password has been changed successfully.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : "Password update failed.");
+    } finally {
+      setPasswordLoading(false);
+    }
+  }
+
+  // Handle account deletion submission
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    setDeleteError("");
+    setDeleteLoading(true);
+
+    try {
+      const res = await fetch("/api/v1/users/me", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          password: profile?.has_password ? deletePassword : null,
+          confirmation_phrase: !profile?.has_password ? deleteConfirmationPhrase : null,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "Account deletion failed. Please check your credentials.");
+      }
+
+      // Successful deletion: clear auth session and navigate to login
+      logout();
+      window.location.href = "/login?deleted=1";
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Account deletion failed.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  }
+
+  // Authorized video download
+  async function handleDownload(jobId: string, filenamePrompt: string) {
+    if (!token) return;
+    setDownloadingJobId(jobId);
+    setDownloadError("");
+    try {
+      const response = await fetch(`/api/v1/videos/${jobId}/download`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to download video file. Please verify job completion.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      const sanitized = filenamePrompt
+        .slice(0, 30)
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .toLowerCase();
+      link.download = `prismxp_${sanitized || "video"}_${jobId.slice(0, 8)}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : "Could not download video.",
+      );
+    } finally {
+      setDownloadingJobId(null);
+    }
+  }
+
+  // Authorized video preview
+  async function handlePreview(jobId: string, promptText: string) {
+    if (!token) return;
+    setDownloadingJobId(jobId);
+    setDownloadError("");
+    try {
+      const response = await fetch(`/api/v1/videos/${jobId}/download`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load video for preview.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      setPreviewPrompt(promptText);
+      setPreviewVideoUrl(url);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : "Could not open video preview.",
+      );
+    } finally {
+      setDownloadingJobId(null);
+    }
+  }
+
+  // Format date helper
+  function formatDate(isoString?: string | null) {
+    if (!isoString) return "—";
+    try {
+      const date = new Date(isoString);
+      return date.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return isoString;
+    }
+  }
+
+  // Render auth loading state
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#071326] text-white">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+          <p className="text-sm text-slate-400">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Render unauthenticated prompt
+  if (!token) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#071326] text-white">
+        <header className="border-b border-white/10 px-6 py-4">
+          <Link href="/" className="inline-block">
+            <Image
+              src="/images/prismxp-ai-logo-wht.png"
+              alt="PRISMXP AI"
+              width={180}
+              height={50}
+              priority
+              className="h-auto w-[160px]"
+            />
+          </Link>
+        </header>
+        <main className="flex flex-1 items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0c1c38] p-8 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/20 text-2xl text-violet-400">
+              ⚡
+            </div>
+            <h1 className="text-xl font-bold text-white">Customer Dashboard</h1>
+            <p className="mt-2 text-sm text-slate-300">
+              Sign in to view your video generation history, credit ledger, and plan subscriptions.
+            </p>
+            <div className="mt-6 flex flex-col gap-3">
+              <Link
+                href="/login?redirect=/dashboard"
+                className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-3 text-sm font-semibold text-white shadow-lg transition hover:brightness-110"
+              >
+                Sign in to your account
+              </Link>
+              <Link
+                href="/register?redirect=/dashboard"
+                className="w-full rounded-xl border border-slate-700 py-3 text-sm font-medium text-slate-300 hover:border-white hover:text-white"
+              >
+                Create a free account
+              </Link>
+              <Link
+                href="/"
+                className="mt-2 text-xs text-slate-400 hover:text-slate-200"
+              >
+                ← Return to Home
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const videoPagesCount = Math.ceil(videosTotal / PAGE_SIZE) || 1;
+  const currentVideoPage = Math.floor(videosOffset / PAGE_SIZE) + 1;
+
+  const ledgerPagesCount = Math.ceil(ledgerTotal / PAGE_SIZE) || 1;
+  const currentLedgerPage = Math.floor(ledgerOffset / PAGE_SIZE) + 1;
+
+  return (
+    <div className="min-h-screen bg-[#071326] text-white">
+      {/* Top Navigation */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#071326]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6">
+            <Link href="/" className="inline-block">
+              <Image
+                src="/images/prismxp-ai-logo-wht.png"
+                alt="PRISMXP AI"
+                width={180}
+                height={50}
+                priority
+                className="h-auto w-[150px] sm:w-[180px]"
+              />
+            </Link>
+            <Link
+              href="/#try-generator"
+              className="hidden text-xs font-medium text-slate-300 transition hover:text-violet-400 sm:inline-flex items-center gap-1.5"
+            >
+              <span>←</span>
+              <span>Create Video</span>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {profile?.email && (
+              <span className="hidden font-mono text-xs text-slate-400 md:inline">
+                {profile.email}
+              </span>
+            )}
+            {concurrency && (
+              <div
+                className="hidden items-center gap-1.5 rounded-xl border border-blue-500/30 bg-blue-600/10 px-3.5 py-2 text-xs font-semibold text-blue-300 shadow-sm sm:flex"
+                title="Active video generations vs your plan limit"
+              >
+                <span className="text-blue-400">⚡</span>
+                <span>Active: {concurrency.active_jobs} / {concurrency.concurrency_limit}</span>
+              </div>
+            )}
+            <div
+              className="flex items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-600/10 px-3.5 py-2 text-xs font-semibold text-violet-300 shadow-sm"
+              title="Your current available credits"
+            >
+              <span>⚡</span>
+              <span>
+                {credits !== null ? (
+                  <>
+                    <strong className="text-white">{credits.toFixed(1)}</strong> credits
+                  </>
+                ) : (
+                  "Loading..."
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab("plans")}
+                className="ml-1 text-[11px] font-bold text-violet-400 underline hover:text-violet-300"
+              >
+                Upgrade
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Page Title & Subtitle */}
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Customer Dashboard
+            </h1>
+            <p className="text-xs text-slate-400 sm:text-sm">
+              Manage your video jobs, review credit usage history, and inspect subscription tiers.
+            </p>
+          </div>
+          <Link
+            href="/#try-generator"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:brightness-110"
+          >
+            <span>+</span>
+            <span>New Video Generation</span>
+          </Link>
+        </div>
+
+        {/* Global Error Banner */}
+        {downloadError && (
+          <div className="mb-6 rounded-xl border border-red-500/30 bg-red-950/40 p-4 text-xs text-red-300">
+            {downloadError}
+          </div>
+        )}
+
+        {/* Navigation Tabs */}
+        <div className="mb-6 border-b border-white/10">
+          <nav className="-mb-px flex gap-6" aria-label="Tabs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("videos")}
+              className={`border-b-2 pb-3 text-sm font-semibold transition ${
+                activeTab === "videos"
+                  ? "border-violet-500 text-violet-400"
+                  : "border-transparent text-slate-400 hover:border-slate-600 hover:text-slate-200"
+              }`}
+            >
+              Video Generations {videosTotal > 0 && `(${videosTotal})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("credits")}
+              className={`border-b-2 pb-3 text-sm font-semibold transition ${
+                activeTab === "credits"
+                  ? "border-violet-500 text-violet-400"
+                  : "border-transparent text-slate-400 hover:border-slate-600 hover:text-slate-200"
+              }`}
+            >
+              Credit Ledger {ledgerTotal > 0 && `(${ledgerTotal})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("plans")}
+              className={`border-b-2 pb-3 text-sm font-semibold transition ${
+                activeTab === "plans"
+                  ? "border-violet-500 text-violet-400"
+                  : "border-transparent text-slate-400 hover:border-slate-600 hover:text-slate-200"
+              }`}
+            >
+              Plans & Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("security")}
+              className={`border-b-2 pb-3 text-sm font-semibold transition ${
+                activeTab === "security"
+                  ? "border-violet-500 text-violet-400"
+                  : "border-transparent text-slate-400 hover:border-slate-600 hover:text-slate-200"
+              }`}
+            >
+              Profile & Security
+            </button>
+          </nav>
+        </div>
+
+        {/* TAB 1: VIDEO GENERATION HISTORY */}
+        {activeTab === "videos" && (
+          <section aria-labelledby="videos-heading">
+            <h2 id="videos-heading" className="sr-only">Video Generations</h2>
+
+            {videosLoading && (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+                  <p className="text-xs text-slate-400">Loading your video generations...</p>
+                </div>
+              </div>
+            )}
+
+            {videosError && !videosLoading && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-center">
+                <p className="text-sm text-red-300">{videosError}</p>
+                <button
+                  type="button"
+                  onClick={() => fetchVideos(videosOffset)}
+                  className="mt-3 rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-200 hover:bg-red-900/30"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {!videosLoading && !videosError && videos.length === 0 && (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40 p-12 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/10 text-2xl text-violet-400">
+                  🎬
+                </div>
+                <h3 className="text-base font-semibold text-white">No video generations yet</h3>
+                <p className="mt-1 max-w-sm text-xs text-slate-400">
+                  Start creating high-definition AI videos using the generator and your generations will appear here.
+                </p>
+                <Link
+                  href="/#try-generator"
+                  className="mt-5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md transition hover:bg-violet-500"
+                >
+                  Generate Your First Video
+                </Link>
+              </div>
+            )}
+
+            {!videosLoading && !videosError && videos.length > 0 && (
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1c38]/70 shadow-sm backdrop-blur-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-white/10 bg-white/5 text-slate-400">
+                        <tr>
+                          <th className="px-4 py-3 font-semibold">Video Prompt</th>
+                          <th className="px-4 py-3 font-semibold">Model & Provider</th>
+                          <th className="px-4 py-3 font-semibold">Status</th>
+                          <th className="px-4 py-3 font-semibold">Created</th>
+                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 text-slate-200">
+                        {videos.map((job) => (
+                          <tr key={job.job_id} className="transition hover:bg-white/[0.02]">
+                            <td className="max-w-xs px-4 py-3 sm:max-w-md">
+                              <p className="line-clamp-2 text-xs font-medium text-white">
+                                {job.prompt}
+                              </p>
+                              {job.error && (
+                                <p className="mt-0.5 line-clamp-1 text-[11px] text-red-400">
+                                  {job.error}
+                                </p>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3 text-slate-300">
+                              <span className="font-mono text-[11px]">{job.model}</span>
+                              <span className="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-400">
+                                {job.provider}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              {job.status === "completed" && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-400 text-[11px]">
+                                  ● Completed
+                                </span>
+                              )}
+                              {job.status === "processing" && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 font-medium text-blue-400 text-[11px]">
+                                  <span className="h-1.5 w-1.5 animate-ping rounded-full bg-blue-400" />
+                                  Processing
+                                </span>
+                              )}
+                              {job.status === "queued" && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 font-medium text-amber-400 text-[11px]">
+                                  ● Queued
+                                </span>
+                              )}
+                              {job.status === "failed" && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 font-medium text-red-400 text-[11px]">
+                                  ● Failed
+                                </span>
+                              )}
+                              {job.status === "cancelled" && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 font-medium text-slate-400 text-[11px]">
+                                  ● Cancelled
+                                </span>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3 text-slate-400">
+                              {formatDate(job.created_at)}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right">
+                              {job.status === "completed" ? (
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePreview(job.job_id, job.prompt)}
+                                    disabled={downloadingJobId === job.job_id}
+                                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-slate-300 transition hover:border-violet-500 hover:text-white disabled:opacity-50"
+                                  >
+                                    Watch
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDownload(job.job_id, job.prompt)}
+                                    disabled={downloadingJobId === job.job_id}
+                                    className="rounded-lg bg-violet-600/80 px-2.5 py-1 font-medium text-white transition hover:bg-violet-600 disabled:opacity-50"
+                                  >
+                                    Download
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-slate-500">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <p>
+                    Showing page <strong className="text-white">{currentVideoPage}</strong> of{" "}
+                    <strong className="text-white">{videoPagesCount}</strong> ({videosTotal} total)
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={videosOffset === 0 || videosLoading}
+                      onClick={() => setVideosOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+                      className="rounded-lg border border-white/10 px-3 py-1.5 font-medium text-slate-300 transition hover:border-white hover:text-white disabled:opacity-30"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={videosOffset + PAGE_SIZE >= videosTotal || videosLoading}
+                      onClick={() => setVideosOffset((prev) => prev + PAGE_SIZE)}
+                      className="rounded-lg border border-white/10 px-3 py-1.5 font-medium text-slate-300 transition hover:border-white hover:text-white disabled:opacity-30"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 2: CREDIT LEDGER */}
+        {activeTab === "credits" && (
+          <section aria-labelledby="ledger-heading">
+            <h2 id="ledger-heading" className="sr-only">Credit Ledger</h2>
+
+            {ledgerLoading && (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+                  <p className="text-xs text-slate-400">Loading credit ledger entries...</p>
+                </div>
+              </div>
+            )}
+
+            {ledgerError && !ledgerLoading && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-center">
+                <p className="text-sm text-red-300">{ledgerError}</p>
+                <button
+                  type="button"
+                  onClick={() => fetchLedger(ledgerOffset)}
+                  className="mt-3 rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-200 hover:bg-red-900/30"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {!ledgerLoading && !ledgerError && ledger.length === 0 && (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40 p-12 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/10 text-2xl text-violet-400">
+                  💳
+                </div>
+                <h3 className="text-base font-semibold text-white">No transactions recorded yet</h3>
+                <p className="mt-1 max-w-sm text-xs text-slate-400">
+                  Transactions appear here whenever you receive welcome credits, purchase plans, or generate videos.
+                </p>
+              </div>
+            )}
+
+            {!ledgerLoading && !ledgerError && ledger.length > 0 && (
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1c38]/70 shadow-sm backdrop-blur-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-white/10 bg-white/5 text-slate-400">
+                        <tr>
+                          <th className="px-4 py-3 font-semibold">Date & Time</th>
+                          <th className="px-4 py-3 font-semibold">Activity</th>
+                          <th className="px-4 py-3 font-semibold">Type</th>
+                          <th className="px-4 py-3 font-semibold text-right">Amount (Credits)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 text-slate-200">
+                        {ledger.map((entry) => (
+                          <tr key={entry.id} className="transition hover:bg-white/[0.02]">
+                            <td className="whitespace-nowrap px-4 py-3 text-slate-400">
+                              {formatDate(entry.created_at)}
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-medium text-white">
+                                {entry.description || "Video Generation Credit Charge"}
+                              </p>
+                              {entry.reference_id && (
+                                <p className="font-mono text-[10px] text-slate-500">
+                                  Ref: {entry.reference_id}
+                                </p>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              <span className="rounded-md border border-white/10 bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] uppercase text-slate-300">
+                                {entry.entry_type}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right">
+                              {entry.amount_credits > 0 ? (
+                                <span className="font-semibold text-emerald-400">
+                                  +{entry.amount_credits.toFixed(1)}
+                                </span>
+                              ) : (
+                                <span className="font-semibold text-slate-300">
+                                  {entry.amount_credits.toFixed(1)}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <p>
+                    Showing page <strong className="text-white">{currentLedgerPage}</strong> of{" "}
+                    <strong className="text-white">{ledgerPagesCount}</strong> ({ledgerTotal} total)
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={ledgerOffset === 0 || ledgerLoading}
+                      onClick={() => setLedgerOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+                      className="rounded-lg border border-white/10 px-3 py-1.5 font-medium text-slate-300 transition hover:border-white hover:text-white disabled:opacity-30"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={ledgerOffset + PAGE_SIZE >= ledgerTotal || ledgerLoading}
+                      onClick={() => setLedgerOffset((prev) => prev + PAGE_SIZE)}
+                      className="rounded-lg border border-white/10 px-3 py-1.5 font-medium text-slate-300 transition hover:border-white hover:text-white disabled:opacity-30"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 3: PLANS & PRICING */}
+        {activeTab === "plans" && (
+          <section aria-labelledby="plans-heading">
+            <h2 id="plans-heading" className="sr-only">Plans & Pricing</h2>
+
+            <div className="mb-6 flex flex-col items-center gap-3">
+              <div
+                aria-label="Billing interval"
+                className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
+                role="group"
+              >
+                {(["monthly", "annual"] as const).map((interval) => (
+                  <button
+                    key={interval}
+                    type="button"
+                    aria-pressed={billingInterval === interval}
+                    onClick={() => setBillingInterval(interval)}
+                    className={`rounded-lg px-4 py-2 font-semibold capitalize transition ${
+                      billingInterval === interval
+                        ? "bg-violet-600 text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {interval === "annual" ? "Annual" : "Monthly"}
+                  </button>
+                ))}
+              </div>
+              {billingInterval === "annual" && (
+                <p className="text-center text-xs text-slate-300">
+                  Credits are released monthly – same amount as the monthly plan.
+                </p>
+              )}
+            </div>
+
+            {plansLoading && (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+                  <p className="text-xs text-slate-400">Loading subscription plans...</p>
+                </div>
+              </div>
+            )}
+
+            {plansError && !plansLoading && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-center">
+                <p className="text-sm text-red-300">{plansError}</p>
+                <button
+                  type="button"
+                  onClick={fetchPlans}
+                  className="mt-3 rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-200 hover:bg-red-900/30"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {!plansLoading && !plansError && plans.length > 0 && (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {plans.map((plan) => {
+                  const pricing = resolvePlanPricing(
+                    plan,
+                    billingInterval,
+                  );
+
+                  return (
+                      <div
+                        key={plan.id}
+                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0c1c38]/70 p-6 shadow-md backdrop-blur-sm transition hover:border-violet-500/50"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-bold text-white capitalize">{plan.name}</h3>
+                            {pricing.is_free && (
+                              <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
+                                Introductory
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-4 flex items-baseline gap-1">
+                            {pricing.is_free ? (
+                              <span className="text-3xl font-extrabold text-white">
+                                Free
+                              </span>
+                            ) : pricing.amount_cents !== null ? (
+                              <span className="text-3xl font-extrabold text-white">
+                                {formatPlanPrice(
+                                  pricing.amount_cents,
+                                  pricing.currency,
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-lg font-bold text-slate-300">
+                                Not available
+                              </span>
+                            )}
+                            {!pricing.is_free && pricing.amount_cents !== null && (
+                              <span className="text-xs text-slate-400">
+                                / {pricing.billing_interval === "annual" ? "year" : "month"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-2 text-xs text-slate-300">
+                            {pricing.is_free ? (
+                              <p>
+                                {pricing.introductory_credits !== null ? (
+                                  <>
+                                    Includes{" "}
+                                    <strong className="text-violet-400">
+                                      {pricing.introductory_credits.toLocaleString()}
+                                    </strong>{" "}
+                                    introductory credits. No recurring monthly
+                                    allowance or annual paid option.
+                                  </>
+                                ) : (
+                                  "Introductory credit information is unavailable."
+                                )}
+                              </p>
+                            ) : billingInterval === "annual" &&
+                              pricing.monthly_credit_release !== null &&
+                              pricing.annual_credit_total !== null ? (
+                              <div className="space-y-1">
+                                <p className="text-sm font-bold text-violet-300">
+                                  {pricing.annual_credit_total.toLocaleString()}{" "}
+                                  credits / year
+                                </p>
+                                <p className="text-xs font-medium text-slate-200">
+                                  {pricing.monthly_credit_release.toLocaleString()}{" "}
+                                  credits released monthly
+                                </p>
+                                <p className="text-[11px] text-slate-400">
+                                  Unused monthly credits do not roll over.
+                                </p>
+                              </div>
+                            ) : pricing.monthly_credit_release !== null ? (
+                              <p>
+                                Includes{" "}
+                                <strong className="text-violet-400">
+                                  {pricing.monthly_credit_release.toLocaleString()}
+                                </strong>{" "}
+                                monthly credits for high-definition generation.
+                              </p>
+                            ) : (
+                              <p>
+                                {`${billingInterval === "annual" ? "Annual" : "Monthly"} pricing is not available for this plan.`}
+                              </p>
+                            )}
+                          </div>
+
+                          <ul className="mt-6 space-y-2.5 text-xs text-slate-300">
+                            <li className="flex items-center gap-2">
+                              <span className="text-emerald-400">✓</span>
+                              <span>Full access to state-of-the-art video models</span>
+                            </li>
+                            <li className="flex items-center gap-2">
+                              <span className="text-emerald-400">✓</span>
+                              <span>
+                                Concurrency Limit:{" "}
+                                <strong className="text-white">
+                                  {plan.concurrency_limit ?? (plan.name.toLowerCase().includes("pro") ? 3 : plan.name.toLowerCase().includes("creator") ? 2 : 1)} simultaneous active jobs
+                                </strong>
+                              </span>
+                            </li>
+                            <li className="flex items-center gap-2">
+                              <span className="text-emerald-400">✓</span>
+                              <span>Full resolution MP4 direct downloads</span>
+                            </li>
+                            <li className="flex items-center gap-2">
+                              <span className="text-emerald-400">✓</span>
+                              <span>Priority queue placement</span>
+                            </li>
+                          </ul>
+                        </div>
+
+                        <div className="mt-8">
+                          <Link
+                            href="/#try-generator"
+                            className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110"
+                          >
+                            Select {plan.name}
+                          </Link>
+                        </div>
+                      </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 4: PROFILE & SECURITY */}
+        {activeTab === "security" && (
+          <section aria-labelledby="security-heading">
+            <h2 id="security-heading" className="sr-only">Profile & Account Security</h2>
+
+            {profileLoading && (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+                  <p className="text-xs text-slate-400">Loading profile and security details...</p>
+                </div>
+              </div>
+            )}
+
+            {profileError && !profileLoading && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-center">
+                <p className="text-sm text-red-300">{profileError}</p>
+                <button
+                  type="button"
+                  onClick={fetchProfile}
+                  className="mt-3 rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-200 hover:bg-red-900/30"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {!profileLoading && !profileError && (
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Account Details Card */}
+                <div className="rounded-2xl border border-white/10 bg-[#0c1c38] p-6 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/20 text-lg text-violet-400">
+                      👤
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-white">Account Information</h2>
+                      <p className="text-xs text-slate-400">Your profile and identity settings</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 divide-y divide-white/5 text-xs">
+                    <div className="flex items-center justify-between py-3">
+                      <span className="text-slate-400">Account Email</span>
+                      <span className="font-mono text-slate-200">{profile?.email || "—"}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-3">
+                      <span className="text-slate-400">User ID</span>
+                      <span className="font-mono text-slate-400 text-[11px]">{profile?.id || "—"}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-3">
+                      <span className="text-slate-400">Account Created</span>
+                      <span className="text-slate-200">{formatDate(profile?.created_at)}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-3">
+                      <span className="text-slate-400">Authentication Method</span>
+                      <span className="text-slate-200">
+                        {profile?.has_password ? "Password Protected" : "External OAuth Only"}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between py-3">
+                      <span className="text-slate-400">Linked Sign-in Providers</span>
+                      <div className="flex flex-wrap gap-1.5 justify-end">
+                        {profile?.oauth_providers && profile.oauth_providers.length > 0 ? (
+                          profile.oauth_providers.map((p) => (
+                            <span
+                              key={p}
+                              className="rounded-md border border-white/10 bg-slate-800 px-2 py-0.5 font-medium capitalize text-slate-300 text-[11px]"
+                            >
+                              {p}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-slate-500">None linked</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Password & Security Card */}
+                <div className="rounded-2xl border border-white/10 bg-[#0c1c38] p-6 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/20 text-lg text-violet-400">
+                      🔒
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-white">Password & Credentials</h2>
+                      <p className="text-xs text-slate-400">Update your account sign-in password</p>
+                    </div>
+                  </div>
+
+                  {profile?.has_password ? (
+                    <form onSubmit={handlePasswordChange} className="mt-6 space-y-4">
+                      {passwordError && (
+                        <div className="rounded-xl border border-red-500/20 bg-red-950/30 p-3 text-xs text-red-300">
+                          {passwordError}
+                        </div>
+                      )}
+                      {passwordSuccess && (
+                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-xs text-emerald-300">
+                          {passwordSuccess}
+                        </div>
+                      )}
+
+                      <div>
+                        <label
+                          htmlFor="current-password"
+                          className="block text-xs font-medium text-slate-300"
+                        >
+                          Current Password
+                        </label>
+                        <input
+                          id="current-password"
+                          type="password"
+                          autoComplete="current-password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          required
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition focus:border-violet-500"
+                          placeholder="Enter your current password"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="new-password"
+                          className="block text-xs font-medium text-slate-300"
+                        >
+                          New Password
+                        </label>
+                        <input
+                          id="new-password"
+                          type="password"
+                          autoComplete="new-password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          required
+                          minLength={8}
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition focus:border-violet-500"
+                          placeholder="Minimum 8 characters"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="confirm-password"
+                          className="block text-xs font-medium text-slate-300"
+                        >
+                          Confirm New Password
+                        </label>
+                        <input
+                          id="confirm-password"
+                          type="password"
+                          autoComplete="new-password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          required
+                          minLength={8}
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition focus:border-violet-500"
+                          placeholder="Re-enter your new password"
+                        />
+                      </div>
+
+                      <div className="pt-2">
+                        <button
+                          type="submit"
+                          disabled={passwordLoading}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110 disabled:opacity-50"
+                        >
+                          {passwordLoading ? (
+                            <>
+                              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                              <span>Updating password...</span>
+                            </>
+                          ) : (
+                            <span>Update Password</span>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="mt-6 rounded-xl border border-blue-500/20 bg-blue-950/20 p-4 text-xs text-slate-300 space-y-2">
+                      <div className="font-semibold text-blue-300">
+                        External Authentication Account
+                      </div>
+                      <p className="text-slate-400">
+                        This account was registered through an external identity provider (such as Google or Apple). Sign-in is handled securely through your external account.
+                      </p>
+                      <p className="text-slate-400">
+                        Password authentication is disabled for this account. To manage your credentials, please update your account settings directly with your identity provider.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Session Security Information */}
+                <div className="rounded-2xl border border-white/5 bg-slate-900/40 p-5 text-xs text-slate-400 lg:col-span-2 space-y-1">
+                  <span className="font-semibold text-slate-300">Security Architecture & Sessions:</span>
+                  <p>
+                    Your authentication tokens are cryptographically signed with HMAC-SHA256 and expire automatically. If you ever suspect unauthorized access, changing your password immediately protects your account.
+                  </p>
+                </div>
+
+                {/* Danger Zone: Account Deletion */}
+                <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 lg:col-span-2 shadow-sm">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base text-red-400">⚠️</span>
+                        <h2 className="text-base font-semibold text-white">Danger Zone: Permanent Account Deletion</h2>
+                      </div>
+                      <p className="text-xs text-slate-300">
+                        Permanently delete your account, generated videos, uploaded images, and personal identifying data.
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Subscriptions will be cancelled immediately. Financial ledger and compliance audit records are retained according to statutory regulations.
+                      </p>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError("");
+                          setDeletePassword("");
+                          setDeleteConfirmationPhrase("");
+                          setShowDeleteModal(true);
+                        }}
+                        className="whitespace-nowrap rounded-xl border border-red-500/40 bg-red-600/20 px-4 py-2.5 text-xs font-semibold text-red-300 transition hover:bg-red-600 hover:text-white shadow-sm"
+                      >
+                        Delete Account
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      {/* Account Deletion Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg rounded-2xl border border-red-500/30 bg-[#0c1c38] p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-red-400">
+                <span className="text-xl">⚠️</span>
+                <h3 className="text-base font-bold text-white">Permanently Delete Account</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={deleteLoading}
+                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <p className="font-semibold text-red-300">
+                Are you absolutely sure? This action is irreversible.
+              </p>
+              <ul className="list-disc space-y-1 pl-4 text-slate-400">
+                <li>All your uploaded images and generated video files will be permanently deleted.</li>
+                <li>Your account email and credentials will be purged and deactivated immediately.</li>
+                <li>Active subscriptions will be cancelled and any remaining credits forfeit.</li>
+                <li>Historical billing & credit ledger transactions are retained for compliance audit purposes.</li>
+              </ul>
+            </div>
+
+            {deleteError && (
+              <div className="mt-4 rounded-xl border border-red-500/20 bg-red-950/40 p-3 text-xs text-red-300">
+                {deleteError}
+              </div>
+            )}
+
+            <form onSubmit={handleDeleteAccount} className="mt-5 space-y-4">
+              {profile?.has_password ? (
+                <div>
+                  <label
+                    htmlFor="delete-password"
+                    className="block text-xs font-medium text-slate-300"
+                  >
+                    Confirm by entering your current password:
+                  </label>
+                  <input
+                    id="delete-password"
+                    type="password"
+                    required
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-red-500/30 bg-slate-900/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition focus:border-red-500"
+                    placeholder="Enter your current password"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="delete-confirmation-phrase"
+                    className="block text-xs font-medium text-slate-300"
+                  >
+                    Confirm by typing <span className="font-mono font-bold text-white">DELETE MY ACCOUNT</span>:
+                  </label>
+                  <input
+                    id="delete-confirmation-phrase"
+                    type="text"
+                    required
+                    value={deleteConfirmationPhrase}
+                    onChange={(e) => setDeleteConfirmationPhrase(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-red-500/30 bg-slate-900/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition focus:border-red-500"
+                    placeholder="DELETE MY ACCOUNT"
+                  />
+                </div>
+              )}
+
+              <div className="mt-6 flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={deleteLoading}
+                  onClick={() => setShowDeleteModal(false)}
+                  className="rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-medium text-slate-300 hover:border-white hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    deleteLoading ||
+                    (profile?.has_password ? !deletePassword : deleteConfirmationPhrase.trim().toUpperCase() !== "DELETE MY ACCOUNT")
+                  }
+                  className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md transition hover:bg-red-500 disabled:opacity-50"
+                >
+                  {deleteLoading ? (
+                    <>
+                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <span>Deleting Account...</span>
+                    </>
+                  ) : (
+                    <span>Permanently Delete</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Video Preview Modal */}
+      {previewVideoUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0c1c38] p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white line-clamp-1">
+                {previewPrompt || "Video Preview"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPreviewVideoUrl(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="overflow-hidden rounded-xl bg-black">
+              <video
+                src={previewVideoUrl}
+                controls
+                autoPlay
+                className="w-full max-h-[70vh] object-contain"
+              />
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <a
+                href={previewVideoUrl}
+                download="prismxp_video.mp4"
+                className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-500"
+              >
+                Save to Device
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreviewVideoUrl(null)}
+                className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:border-white hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

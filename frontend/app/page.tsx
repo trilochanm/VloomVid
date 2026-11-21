@@ -1,0 +1,1586 @@
+"use client";
+
+import { useCallback, useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  Compass,
+  FolderOpen,
+  Clapperboard,
+  WandSparkles,
+  BriefcaseBusiness,
+  Briefcase,
+  Images,
+  CreditCard,
+  Settings,
+  Search,
+  Coins,
+  Bell,
+  Crown,
+  ChevronDown,
+  X,
+  Plus,
+  UserRound,
+  Scissors,
+  MessageSquareQuote,
+  Wand2,
+  Maximize2,
+  Film,
+  RefreshCcw,
+  FolderKanban,
+} from "lucide-react";
+import HeroCarousel from "./HeroCarousel";
+import VideoGenerator from "./VideoGenerator";
+import NavAuthButtons from "./NavAuthButtons";
+import MobileNav from "./MobileNav";
+import UpgradeModal from "./UpgradeModal";
+import { useAuthSession } from "./useAuthSession";
+import {
+  fetchPlanCatalog,
+  formatPlanPrice,
+  resolvePlanPricing,
+  type BillingInterval,
+  type PlanItem,
+} from "./dashboard/planPricing";
+
+export type ActiveView =
+  | "studio"
+  | "discover"
+  | "templates"
+  | "creations"
+  | "tools"
+  | "projects"
+  | "assets"
+  | "billing"
+  | "settings";
+
+const QUICK_START_CARDS = [
+  {
+    id: "product-ad",
+    title: "Product Ad",
+    category: "Commercial",
+    duration: "0:08",
+    image:
+      "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Luxury glass perfume bottle rotating on a polished marble surface, shimmering gold dust floating, dramatic studio lighting, 8k, slow motion commercial.",
+  },
+  {
+    id: "cinematic-scene",
+    title: "Cinematic Scene",
+    category: "Cinema",
+    duration: "0:10",
+    image:
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Cinematic aerial drone shot of jagged mountain peaks shrouded in morning mist at sunrise, golden light rays breaking through clouds, photorealistic.",
+  },
+  {
+    id: "social-reel",
+    title: "Social Reel",
+    category: "Social",
+    duration: "0:15",
+    image:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Energetic creator smiling and walking along sun-drenched coastal boardwalk at golden hour, vibrant cinematic colors, dynamic handheld motion.",
+  },
+  {
+    id: "animation",
+    title: "Animation",
+    category: "Anime / 3D",
+    duration: "0:08",
+    image:
+      "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Cute 3D animated adventurer boy exploring a magical glowing cavern filled with crystal flowers and gentle flying fireflies, Pixar Disney aesthetic.",
+  },
+  {
+    id: "ai-avatar",
+    title: "AI Avatar",
+    category: "Portrait / Speech",
+    duration: "0:10",
+    image:
+      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Photorealistic business professional speaking directly to camera in modern minimalist office, natural eye contact, high-definition lipsync.",
+  },
+];
+
+
+const DISCOVER_ITEMS = [
+  {
+    id: "disc-1",
+    title: "Deep Space Astronaut",
+    duration: "0:50",
+    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-2",
+    title: "Electric Hypercar",
+    duration: "0:10",
+    image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-3",
+    title: "Studio Model Portrait",
+    duration: "0:10",
+    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-4",
+    title: "Wild Bengal Tiger",
+    duration: "0:05",
+    image: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-5",
+    title: "Sunset Pagoda",
+    duration: "0:06",
+    image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-6",
+    title: "Bioluminescent Bloom",
+    duration: "0:16",
+    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-7",
+    title: "Autonomous Android",
+    duration: "0:10",
+    image: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "disc-8",
+    title: "Tokyo Cyber Alley",
+    duration: "0:08",
+    image: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=600&q=80",
+  },
+];
+
+const TEMPLATE_CARDS = [
+  {
+    title: "Product Ad",
+    subtitle: "Showcase your product",
+    category: "Ads",
+    image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=600&q=80",
+    prompt: "Luxury product reveal with cinematic studio lighting and smooth rotating turntable camera.",
+  },
+  {
+    title: "Brand Film",
+    subtitle: "Tell your brand story",
+    category: "Film",
+    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
+    prompt: "Epic wide landscape with atmospheric haze and emotional orchestral movement.",
+  },
+  {
+    title: "Social Reel",
+    subtitle: "Short engaging videos",
+    category: "Social",
+    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    prompt: "Vibrant lifestyle portrait with quick camera zoom and engaging modern aesthetic.",
+  },
+  {
+    title: "Explainer Video",
+    subtitle: "Present ideas clearly",
+    category: "Business",
+    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+    prompt: "Professional host presenting concepts in clean modern high-tech studio.",
+  },
+  {
+    title: "Animation",
+    subtitle: "Bring ideas to life",
+    category: "Animation",
+    image: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80",
+    prompt: "Expressive 3D stylized character running through whimsical colorful wonderland.",
+  },
+  {
+    title: "UGC Ad",
+    subtitle: "Realistic, relatable ads",
+    category: "Ads",
+    image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+    prompt: "Authentic selfie-perspective customer review highlighting product benefits with natural smile.",
+  },
+];
+
+const CREATIVE_TOOLS = [
+  {
+    name: "Video Editor",
+    icon: Scissors,
+    badge: "Essential",
+    description: "Trim, crop, merge and split generated video clips seamlessly.",
+  },
+  {
+    name: "Subtitles",
+    icon: MessageSquareQuote,
+    badge: "Auto AI",
+    description: "Auto-generate, sync, and translate animated video captions.",
+  },
+  {
+    name: "Background Removal",
+    icon: Wand2,
+    badge: "Instant",
+    description: "Remove image & video backgrounds with clean alpha matte export.",
+  },
+  {
+    name: "Image Upscale",
+    icon: Maximize2,
+    badge: "4K Clarity",
+    description: "Enhance keyframes and reference images up to crystal 4K resolution.",
+  },
+  {
+    name: "Frame Extractor",
+    icon: Film,
+    badge: "Precision",
+    description: "Capture exact high-res still frames directly from any video clip.",
+  },
+  {
+    name: "Format Convert",
+    icon: RefreshCcw,
+    badge: "Universal",
+    description: "Convert video assets between MP4, MOV, WebM, ProRes & GIF formats.",
+  },
+];
+
+export default function Home() {
+  const [activeView, setActiveView] = useState<ActiveView>("studio");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [creationFilter, setCreationFilter] = useState<"All" | "Videos" | "Images" | "Audio" | "Projects">("All");
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [billingInterval, setBillingInterval] =
+    useState<BillingInterval>("monthly");
+  const [plans, setPlans] = useState<PlanItem[] | null>(null);
+  const [plansLoading, setPlansLoading] = useState(false);
+  const [plansError, setPlansError] = useState("");
+
+  const { credits, token, isValidated, networkError } = useAuthSession();
+  const isAuthenticated = Boolean(token && (isValidated || networkError));
+
+  const fetchPlans = useCallback(async (signal?: AbortSignal) => {
+    setPlansLoading(true);
+    setPlansError("");
+    setPlans(null);
+    try {
+      setPlans(await fetchPlanCatalog(fetch, signal));
+    } catch (err) {
+      if (signal?.aborted) return;
+      setPlansError(
+        err instanceof Error ? err.message : "Could not load plans.",
+      );
+    } finally {
+      if (!signal?.aborted) setPlansLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeView !== "billing") return;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) {
+        void fetchPlans(controller.signal);
+      }
+    });
+    return () => controller.abort();
+  }, [activeView, fetchPlans]);
+
+  // Listen to navigation events and query params
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get("view") as ActiveView | null;
+      if (v) {
+        queueMicrotask(() => setActiveView(v));
+      }
+    }
+    const handleNavEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<{ view: ActiveView }>;
+      if (customEvent.detail?.view) {
+        setActiveView(customEvent.detail.view);
+      }
+    };
+    window.addEventListener("prismxp:nav-view", handleNavEvent);
+    return () => window.removeEventListener("prismxp:nav-view", handleNavEvent);
+  }, []);
+
+  // Handle setting a prompt into VideoGenerator
+  function handleSelectQuickStart(prompt: string) {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("prismxp:set-prompt", {
+          detail: { prompt, mode: "text-to-video" },
+        }),
+      );
+      setActiveView("studio");
+      const consoleElement = document.getElementById("studio-console");
+      if (consoleElement) {
+        consoleElement.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  }
+
+
+  return (
+    <div className="min-h-screen bg-[#070a13] text-slate-100 flex flex-col antialiased overflow-x-hidden selection:bg-purple-600 selection:text-white">
+      {/* Search Modal */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-[300] flex items-start justify-center bg-black/80 p-4 pt-16 sm:pt-20 backdrop-blur-md"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#0d1322] p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search templates, tools, or creations..."
+                autoFocus
+                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+              />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold text-slate-400 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>ESC</span>
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-slate-500 text-[11px]">Popular:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectQuickStart(
+                    "Cinematic mountain landscape with golden hour reflections, 8k.",
+                  );
+                  setSearchOpen(false);
+                }}
+                className="rounded-lg bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-violet-600/30 hover:text-white"
+              >
+                Cinematic Drone
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectQuickStart(
+                    "Futuristic sports car accelerating through rain-soaked neon street.",
+                  );
+                  setSearchOpen(false);
+                }}
+                className="rounded-lg bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-violet-600/30 hover:text-white"
+              >
+                Cyberpunk Car
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectQuickStart(
+                    "Luxury glass perfume bottle rotating on marble with gold particles.",
+                  );
+                  setSearchOpen(false);
+                }}
+                className="rounded-lg bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-violet-600/30 hover:text-white"
+              >
+                Product Ad
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Outer Layout: Single Left Sidebar + Main Content Area (No duplicated horizontal nav) */}
+      <div className="flex flex-1 min-h-screen w-full">
+        {/* Left Sidebar (Desktop: visible on lg:flex, w-60 / 240px) */}
+        <aside className="hidden lg:flex lg:w-60 flex-col justify-between border-r border-white/[0.08] bg-[#090e1c] p-3.5 shrink-0 sticky top-0 h-screen overflow-y-auto no-scrollbar">
+          {/* Top Brand & Navigation */}
+          <div>
+            {/* Brand Logo matching locked parent brand */}
+            <div
+              onClick={() => setActiveView("studio")}
+              className="flex items-center gap-2.5 px-2 py-2 cursor-pointer transition hover:opacity-90"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e1428] border border-white/10 shadow-md shrink-0">
+                <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
+                  <path d="M7 7L13 13M25 25L19 19" stroke="url(#blue-purple)" strokeWidth="3.5" strokeLinecap="round" />
+                  <path d="M25 7L19 13M7 25L13 19" stroke="url(#pink-orange)" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="16" cy="16" r="3" fill="#A42BFF" />
+                  <defs>
+                    <linearGradient id="blue-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#28D9ED" />
+                      <stop offset="100%" stopColor="#7028F5" />
+                    </linearGradient>
+                    <linearGradient id="pink-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#F02DAD" />
+                      <stop offset="100%" stopColor="#FF7A00" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div>
+                <span className="text-sm font-extrabold tracking-tight text-white block leading-none">
+                  PRISMXP <span className="bg-gradient-to-r from-pink-500 to-purple-400 bg-clip-text text-transparent">AI</span>
+                </span>
+                <span className="text-[9px] font-semibold tracking-wider text-slate-400 block mt-1 uppercase">
+                  AI Creative Studio
+                </span>
+              </div>
+            </div>
+
+            {/* Sidebar Navigation Items (Matching Design Baseline) */}
+            <nav className="mt-5 flex flex-col gap-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setActiveView("studio")}
+                className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                  activeView === "studio"
+                    ? "bg-[#7928F5] text-white shadow-lg shadow-purple-950/60 font-bold"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0" />
+                <span className="text-xs">Studio</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("discover")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "discover"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <Compass className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Discover</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("templates")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "templates"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <FolderOpen className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Templates</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("creations")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "creations"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <Clapperboard className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">My Creations</span>
+              </button>
+
+              {/* Tools with Sub-items Accordion */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(!toolsOpen);
+                    setActiveView("tools");
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 transition ${
+                    activeView === "tools"
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                      : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <WandSparkles className="h-4 w-4 shrink-0" />
+                    <span className="text-xs font-semibold">Tools</span>
+                  </div>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                      toolsOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {toolsOpen && (
+                  <div className="mt-1 ml-6 flex flex-col gap-1 border-l border-white/10 pl-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("tools")}
+                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
+                    >
+                      Video Editor
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("tools")}
+                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
+                    >
+                      Image Tools
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("tools")}
+                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
+                    >
+                      Audio Tools
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("tools")}
+                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
+                    >
+                      Utilities
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("projects")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "projects"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <BriefcaseBusiness className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Projects</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("assets")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "assets"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <Images className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Assets</span>
+              </button>
+
+              <div className="my-1 border-t border-white/[0.06]" />
+
+              <button
+                type="button"
+                onClick={() => setActiveView("billing")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "billing"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <CreditCard className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Usage & Billing</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView("settings")}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
+                  activeView === "settings"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                }`}
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                <span className="text-xs font-semibold">Settings</span>
+              </button>
+            </nav>
+          </div>
+
+          {/* Credit balance */}
+          <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <Coins className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+                Credit Balance
+              </span>
+              <span className="text-[11px] font-medium text-white">
+                {credits !== null
+                  ? `${credits.toLocaleString()} credits`
+                  : token
+                    ? "..."
+                    : "Sign in to view"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUpgradeModalOpen(true)}
+              className="mt-3 flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
+            >
+              Upgrade
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Workspace Column */}
+        <div className="flex-1 min-w-0 flex flex-col w-full">
+          {/* Top Single Utility Header (No duplicated horizontal primary navigation) */}
+          <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#070a13]/95 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full">
+              {/* Left: Mobile Brand & Logo */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="lg:hidden flex items-center gap-2">
+                  <MobileNav />
+                  <div
+                    onClick={() => setActiveView("studio")}
+                    className="flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-pink-500 to-violet-600 shadow-sm">
+                      <span className="text-xs font-bold text-white">✦</span>
+                    </div>
+                    <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight">
+                      PRISMXP <span className="text-pink-500">AI</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Center: Search Bar (Desktop dominant, clickable trigger on mobile) */}
+              <div className="flex-1 max-w-md hidden lg:block mx-auto">
+                <div
+                  onClick={() => setSearchOpen(true)}
+                  className="flex items-center justify-between rounded-full border border-white/10 bg-[#0d1424] px-4 py-2 text-xs text-slate-400 cursor-pointer transition hover:border-white/20 hover:bg-white/[0.05] w-full"
+                >
+                  <div className="flex items-center gap-2.5 truncate">
+                    <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">Search templates, tools, or creations...</span>
+                  </div>
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 ml-2 shrink-0">
+                    Ctrl K
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: Workspace, mobile credits/upgrade, Notifications, User profile */}
+              <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+                {/* Search icon button on ultra-small mobile */}
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Search"
+                  className="lg:hidden flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+
+                {/* Workspace Selector Dropdown matching Mockup */}
+                <div
+                  title="My Workspace"
+                  className="hidden lg:flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d1424] px-3.5 py-1.5 text-xs font-medium text-slate-200 cursor-pointer hover:bg-white/5 transition"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="hidden xl:inline">My Workspace</span>
+                  <span className="sr-only xl:hidden">My Workspace</span>
+                  <ChevronDown className="h-3 w-3 text-slate-400" />
+                </div>
+
+                {/* Keep credit access on smaller screens where the sidebar is hidden. */}
+                <div
+                  aria-label={
+                    isAuthenticated
+                      ? `${credits !== null ? credits.toLocaleString() : "Loading"} Credits`
+                      : "0 Credits (Guest)"
+                  }
+                  title={
+                    isAuthenticated
+                      ? `${credits !== null ? credits.toLocaleString() : "Loading"} Credits`
+                      : "0 Credits (Guest)"
+                  }
+                  className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300"
+                >
+                  <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 shrink-0" />
+                  <span className="whitespace-nowrap">
+                    {isAuthenticated
+                      ? credits !== null
+                        ? (
+                          <>
+                            <span className="max-[359px]:hidden">{credits.toLocaleString()} Credits</span>
+                            <span className="hidden max-[359px]:inline">{credits.toLocaleString()}</span>
+                          </>
+                        )
+                        : "Loading..."
+                      : (
+                        <>
+                          <span className="max-[359px]:hidden sm:hidden">0 Credits</span>
+                          <span className="hidden max-[359px]:inline">0</span>
+                          <span className="hidden sm:inline">0 Credits (Guest)</span>
+                        </>
+                      )}
+                  </span>
+                </div>
+
+                {/* Keep the upgrade action on smaller screens where the sidebar is hidden. */}
+                <button
+                  type="button"
+                  onClick={() => setUpgradeModalOpen(true)}
+                  aria-label="Upgrade"
+                  title="Upgrade"
+                  className="inline-flex lg:hidden h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-2 sm:px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110 active:scale-95"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Upgrade</span>
+                </button>
+
+                {/* Notifications Bell with Badge */}
+                <div className="relative hidden lg:block">
+                  <button
+                    type="button"
+                    aria-label="Notifications"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#0d1424] text-slate-400 transition hover:text-white"
+                  >
+                    <Bell className="h-4 w-4" />
+                  </button>
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow">
+                    1
+                  </span>
+                </div>
+
+                {/* User Profile Avatar / Auth Controls */}
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={isAuthenticated ? "/dashboard" : "/login"}
+                    aria-label={isAuthenticated ? "Open account" : "Sign in to your account"}
+                    className="hidden lg:flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-violet-500/60 bg-slate-800 text-slate-300 shrink-0 transition hover:border-violet-400 hover:text-white"
+                  >
+                    {isAuthenticated ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <UserRound aria-hidden="true" className="h-4 w-4" />
+                    )}
+                  </Link>
+                  <div className="hidden lg:block">
+                    <NavAuthButtons />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Main Content Scroll Area with Mobile Bottom Nav Padding (pb-28 on mobile, pb-12 on desktop) */}
+          <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full pb-28 lg:pb-12 overflow-x-hidden">
+            {/* View Switching */}
+            {activeView === "studio" && (
+              <>
+                {/* Hero Section: Compact Five-Category Dynamic Service Slider */}
+                <HeroCarousel
+                  onSelectMode={(mode) => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(
+                        new CustomEvent("prismxp:set-mode", { detail: { mode } }),
+                      );
+                    }
+                  }}
+                  onExploreStudio={() => {
+                    const consoleEl = document.getElementById("studio-console");
+                    if (consoleEl) {
+                      consoleEl.scrollIntoView({ behavior: "smooth" });
+                    }
+                  }}
+                />
+
+                {/* Studio Generation Console Card */}
+                <section id="studio-console" className="scroll-mt-20 mb-8 sm:mb-12 w-full">
+                  <VideoGenerator />
+                </section>
+
+                {/* Quick Start / Quick Templates Section */}
+                <section className="mb-8 sm:mb-12 w-full">
+                  {/* Desktop Header */}
+                  <div className="hidden sm:flex items-center justify-between mb-3.5">
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-bold text-white">Quick Start</h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("templates")}
+                      className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition"
+                    >
+                      View All Templates →
+                    </button>
+                  </div>
+
+                  {/* Mobile Header */}
+                  <div className="flex sm:hidden items-center justify-between mb-2.5">
+                    <h2 className="text-base font-bold text-white">Quick Templates</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("templates")}
+                      className="text-xs font-semibold text-violet-400 hover:text-violet-300"
+                    >
+                      See All →
+                    </button>
+                  </div>
+
+                  {/* Cards Grid / Horizontal Scroll on Mobile */}
+                  <div className="grid grid-cols-2 min-[440px]:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+                    {QUICK_START_CARDS.map((card) => (
+                      <div
+                        key={card.id}
+                        onClick={() => handleSelectQuickStart(card.prompt)}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0c1322] transition hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30"
+                      >
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={card.image}
+                            alt={card.title}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                          <div className="absolute inset-x-2 bottom-2 text-center">
+                            <span className="inline-block rounded-lg bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                              {card.title}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Recent Creations Section */}
+                <section className="mb-8 sm:mb-12 w-full">
+                  <div className="mb-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center justify-between gap-2 sm:block">
+                      <h2 className="text-lg sm:text-xl font-bold text-white">
+                        Recent Creations
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveView("creations")}
+                        className="min-h-11 shrink-0 px-2 text-xs font-semibold text-violet-400 hover:text-violet-300 sm:hidden"
+                      >
+                        View All →
+                      </button>
+                    </div>
+
+                    <div className="flex w-full items-center gap-1 sm:w-auto sm:justify-end sm:gap-2">
+                      {/* Filter pills */}
+                      <div className="flex w-full items-center gap-1 sm:w-auto sm:gap-1.5">
+                        {(["All", "Videos", "Images", "Audio"] as const).map(
+                          (filter) => (
+                            <button
+                              key={filter}
+                              type="button"
+                              onClick={() => setCreationFilter(filter)}
+                              className={`min-h-11 flex-1 rounded-lg px-1.5 py-1 text-xs font-medium transition sm:flex-none sm:px-2.5 ${
+                                creationFilter === filter
+                                  ? "bg-violet-600 text-white font-semibold"
+                                  : "text-slate-400 hover:text-white"
+                              }`}
+                            >
+                              {filter}
+                            </button>
+                          ),
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveView("creations")}
+                        className="hidden shrink-0 text-xs font-semibold text-violet-400 hover:text-violet-300 sm:block"
+                      >
+                        View All →
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Empty state replacing static demonstration data while preserving layout */}
+                  <div className="rounded-2xl border border-dashed border-white/10 bg-[#0c1322]/60 px-6 py-10 sm:py-12 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
+                      <Clapperboard className="h-6 w-6 text-violet-400" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-semibold text-white">No creations yet</h3>
+                    <p className="mt-1 max-w-sm mx-auto text-[13px] text-slate-400 sm:text-xs">
+                      Your generated videos and creative assets will appear here after you render your first prompt in Studio.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const consoleElement = document.getElementById("studio-console");
+                        if (consoleElement) {
+                          consoleElement.scrollIntoView({ behavior: "smooth" });
+                        }
+                      }}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
+                    >
+                      <span>Create in Studio</span>
+                      <span>✦</span>
+                    </button>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* Sub-Screen: Discover */}
+            {activeView === "discover" && (
+              <section id="discover" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Discover</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Explore trending creations and get inspired.
+                  </p>
+                </div>
+
+                {/* Search Bar in Discover */}
+                <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#0d1424] px-3.5 py-2 text-xs text-slate-400 max-w-lg">
+                  <Search className="h-4 w-4 text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Search videos, prompts, or creators..."
+                    className="w-full bg-transparent text-white outline-none placeholder:text-slate-500"
+                  />
+                </div>
+
+                {/* Filter Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+                  {["All", "Trending", "Film", "Ads", "Animation", "Product", "Social"].map(
+                    (tab, idx) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                          idx === 1
+                            ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
+                            : "bg-white/5 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                {/* 8-Card Responsive Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                  {DISCOVER_ITEMS.map((item) => (
+                    <div
+                      key={item.id}
+                      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0c1322] transition hover:border-violet-500/50"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="h-full w-full object-cover transition group-hover:scale-105"
+                        />
+                        <div className="absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md">
+                          <span className="text-[10px]">▶</span>
+                        </div>
+                        <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                          {item.duration}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: Templates */}
+            {activeView === "templates" && (
+              <section id="templates" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Templates</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Ready-to-use prompts and settings for professional content.
+                  </p>
+                </div>
+
+                {/* Filter Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+                  {["All", "Ads", "Film", "Social", "Animation", "Business"].map(
+                    (tab, idx) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                          idx === 0
+                            ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
+                            : "bg-white/5 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ),
+                  )}
+                </div>
+
+                {/* 6 Template Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {TEMPLATE_CARDS.map((tpl) => (
+                    <div
+                      key={tpl.title}
+                      className="rounded-2xl border border-white/10 bg-[#0d1424] overflow-hidden group shadow-lg flex flex-col justify-between"
+                    >
+                      <div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={tpl.image}
+                          alt={tpl.title}
+                          className="aspect-[16/10] w-full object-cover transition group-hover:scale-105"
+                        />
+                        <div className="p-3.5">
+                          <h3 className="text-sm font-bold text-white">{tpl.title}</h3>
+                          <p className="mt-0.5 text-xs text-slate-400">{tpl.subtitle}</p>
+                        </div>
+                      </div>
+                      <div className="p-3.5 pt-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectQuickStart(tpl.prompt)}
+                          className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
+                        >
+                          Use Template
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: My Creations */}
+            {activeView === "creations" && (
+              <section id="creations" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">My Creations</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    All your generated content and project history.
+                  </p>
+                </div>
+
+                {/* Filter Pills with Honest Counts */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+                  {[
+                    { label: "All (0)", active: true },
+                    { label: "Videos (0)", active: false },
+                    { label: "Images (0)", active: false },
+                    { label: "Audio (0)", active: false },
+                    { label: "Projects (0)", active: false },
+                  ].map((filter) => (
+                    <button
+                      key={filter.label}
+                      type="button"
+                      className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+                        filter.active
+                          ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
+                          : "bg-white/5 text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Honest Empty State */}
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#0d1424]/60 px-6 py-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
+                    <FolderOpen className="h-6 w-6 text-violet-400" />
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold text-white">No creations saved</h3>
+                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+                    You have not generated any creative content yet. Start in the Studio to generate your first video or artwork.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("studio")}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
+                  >
+                    <span>Open Studio</span>
+                    <span>✦</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: Creative Tools */}
+            {activeView === "tools" && (
+              <section id="tools" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Creative Tools</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Enhance, edit, and repurpose your content.
+                  </p>
+                </div>
+
+                {/* 6 Tool Cards Grid (3x2) matching mockup */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {CREATIVE_TOOLS.map((tool) => (
+                    <div
+                      key={tool.name}
+                      className="rounded-2xl border border-white/10 bg-[#0d1424] p-5 shadow-lg flex flex-col justify-between transition hover:border-violet-500/40"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <tool.icon className="h-6 w-6 text-violet-400" />
+                          <span className="rounded bg-violet-600/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300">
+                            {tool.badge}
+                          </span>
+                        </div>
+                        <h3 className="mt-3 text-sm font-bold text-white">{tool.name}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                          {tool.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveView("studio")}
+                        className="mt-4 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition"
+                      >
+                        Launch Tool
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: Projects */}
+            {activeView === "projects" && (
+              <section id="projects" className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-white">Projects</h2>
+                    <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                      Organize your creative workspaces, teams, and assets.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110"
+                  >
+                    + New Project
+                  </button>
+                </div>
+
+                {/* Honest Empty State for Projects */}
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#0d1424]/60 px-6 py-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
+                    <FolderKanban className="h-6 w-6 text-violet-400" />
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold text-white">No projects created yet</h3>
+                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+                    Organize your videos, generation prompts, and media into shared creative project spaces.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
+                  >
+                    <span>+ Create First Project</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: Assets */}
+            {activeView === "assets" && (
+              <section id="assets" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Assets</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Manage your uploaded media, logos, audio stems, and character references.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border-2 border-dashed border-white/15 bg-[#0d1424]/60 p-8 text-center">
+                  <Images className="h-8 w-8 text-violet-400 mx-auto" />
+                  <h3 className="mt-2 text-sm font-bold text-white">Asset Media Library</h3>
+                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
+                    Drag and drop logos, audio stems, and character photos here to reuse across generations.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                  >
+                    Upload Media Asset
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Sub-Screen: Plans & Billing */}
+            {activeView === "billing" && (
+              <section id="billing" className="space-y-5">
+                <div className="text-center max-w-xl mx-auto">
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Plans & Billing</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Pricing and credit releases from the current plan catalog.
+                  </p>
+
+                  <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200">
+                    Paid checkout is not yet available. Prices are shown for
+                    information only.
+                  </div>
+
+                  <div
+                    aria-label="Billing interval"
+                    className="mt-4 inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
+                    role="group"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={billingInterval === "monthly"}
+                      onClick={() => setBillingInterval("monthly")}
+                      className={`rounded-lg px-3 py-1 font-semibold transition ${
+                        billingInterval === "monthly"
+                          ? "bg-violet-600 text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={billingInterval === "annual"}
+                      onClick={() => setBillingInterval("annual")}
+                      className={`rounded-lg px-3 py-1 font-semibold transition ${
+                        billingInterval === "annual"
+                          ? "bg-violet-600 text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      Annual
+                    </button>
+                  </div>
+                  {billingInterval === "annual" && (
+                    <p className="mt-3 text-xs text-slate-300">
+                      Credits are released monthly – same amount as the monthly plan.
+                    </p>
+                  )}
+                </div>
+
+                {plansLoading && (
+                  <div className="flex h-48 items-center justify-center rounded-2xl border border-white/10 bg-[#0d1424]">
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+                      <p className="text-xs text-slate-400">Loading plans...</p>
+                    </div>
+                  </div>
+                )}
+
+                {plansError && !plansLoading && (
+                  <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-center">
+                    <p className="text-sm text-red-300">{plansError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void fetchPlans()}
+                      className="mt-3 rounded-xl border border-red-500/40 px-4 py-2 text-xs font-medium text-red-200 hover:bg-red-900/30"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {!plansLoading && !plansError && plans?.length === 0 && (
+                  <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-6 text-center text-sm text-slate-300">
+                    No plans are currently available.
+                  </div>
+                )}
+
+                {!plansLoading && !plansError && plans && plans.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {plans.map((plan) => {
+                      const pricing = resolvePlanPricing(plan, billingInterval);
+                      return (
+                      <div
+                        key={plan.id}
+                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0d1424] p-5 shadow-lg sm:p-6"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-base font-bold text-white">{plan.name}</h3>
+                            {pricing.is_free && (
+                              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-semibold text-emerald-400">
+                                Introductory
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-3 text-2xl font-black text-white">
+                            {pricing.is_free
+                              ? "Free"
+                              : pricing.amount_cents !== null
+                                ? formatPlanPrice(
+                                    pricing.amount_cents,
+                                    pricing.currency,
+                                  )
+                                : "Unavailable"}
+                            {!pricing.is_free &&
+                              pricing.amount_cents !== null && (
+                                <span className="ml-1 text-xs font-normal text-slate-400">
+                                  / {billingInterval === "annual" ? "year" : "month"}
+                                </span>
+                              )}
+                          </p>
+                          <div className="mt-3 min-h-10 text-xs leading-relaxed text-slate-300">
+                            {pricing.is_free ? (
+                              <p>
+                                {pricing.introductory_credits !== null
+                                  ? `${pricing.introductory_credits.toLocaleString()} introductory credits. No recurring monthly allowance or annual paid option.`
+                                  : "Introductory credit information is unavailable."}
+                              </p>
+                            ) : billingInterval === "annual" &&
+                              pricing.monthly_credit_release !== null &&
+                              pricing.annual_credit_total !== null ? (
+                              <div className="space-y-1">
+                                <p className="text-sm font-bold text-violet-300">
+                                  {pricing.annual_credit_total.toLocaleString()}{" "}
+                                  credits / year
+                                </p>
+                                <p className="text-xs font-medium text-slate-200">
+                                  {pricing.monthly_credit_release.toLocaleString()}{" "}
+                                  credits released monthly
+                                </p>
+                                <p className="text-[11px] text-slate-400">
+                                  Unused monthly credits do not roll over.
+                                </p>
+                              </div>
+                            ) : pricing.monthly_credit_release !== null ? (
+                              <p>
+                                {pricing.monthly_credit_release.toLocaleString()}{" "}
+                                monthly credits
+                              </p>
+                            ) : (
+                              <p>
+                                {`${billingInterval === "annual" ? "Annual" : "Monthly"} pricing is not available for this plan.`}
+                              </p>
+                            )}
+                          </div>
+                          {plan.concurrency_limit !== undefined && (
+                            <p className="mt-3 text-xs text-slate-400">
+                              {plan.concurrency_limit} simultaneous active{" "}
+                              {plan.concurrency_limit === 1 ? "job" : "jobs"}
+                            </p>
+                          )}
+                        </div>
+                        {pricing.is_free ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveView("studio")}
+                            className="mt-6 w-full rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+                          >
+                            Open Studio
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            className="mt-6 w-full cursor-not-allowed rounded-xl bg-white/10 py-2 text-xs font-semibold text-slate-400"
+                          >
+                            Checkout not available
+                          </button>
+                        )}
+                      </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Sub-Screen: Settings */}
+            {activeView === "settings" && (
+              <section id="settings" className="space-y-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Settings</h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                    Manage your studio preferences, notifications, and security.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-5 space-y-4 max-w-2xl">
+                  <div>
+                    <label className="text-xs font-semibold text-white block">Default Generation Model</label>
+                    <select className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white">
+                      <option>Kling 2.5 Turbo</option>
+                      <option>HeyGen Video</option>
+                      <option>Wan 2.5</option>
+                      <option>Ovi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-white block">Theme & Interface</label>
+                    <p className="text-[11px] text-slate-400">Studio locked to Dark Navy v1.1 high-contrast mode.</p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* FAQ Section */}
+            <section id="faq" className="mt-12 sm:mt-16 border-t border-white/[0.08] pt-10">
+              <div className="text-center mb-6">
+                <span className="section-eyebrow">HELP & GUIDANCE</span>
+                <h2 className="mt-1 text-lg sm:text-2xl font-bold text-white">
+                  Frequently Asked Questions
+                </h2>
+              </div>
+
+              <div className="mx-auto max-w-3xl divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#0d1424] px-4 sm:px-6 text-xs sm:text-sm text-slate-300">
+                <details className="group py-3.5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-white">
+                    What is PRISMXP AI?
+                    <span className="text-violet-400 font-bold">＋</span>
+                  </summary>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-400 sm:text-xs">
+                    PRISMXP AI is an AI creative studio designed for creators, marketers, and filmmakers to generate high-resolution cinematic videos from text prompts or reference images.
+                  </p>
+                </details>
+
+                <details className="group py-3.5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-white">
+                    How do credits and generation costs work?
+                    <span className="text-violet-400 font-bold">＋</span>
+                  </summary>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-400 sm:text-xs">
+                    Each generation consumes credits based on the selected AI model and duration (seconds). An exact cost estimate is displayed right in the console before you press Generate.
+                  </p>
+                </details>
+
+                <details className="group py-3.5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-white">
+                    Can I download my finished videos?
+                    <span className="text-violet-400 font-bold">＋</span>
+                  </summary>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-400 sm:text-xs">
+                    Yes! Completed videos can be previewed directly in the studio player and downloaded securely as standard MP4 files.
+                  </p>
+                </details>
+              </div>
+            </section>
+          </main>
+
+          {/* Footer */}
+          <footer className="border-t border-white/[0.08] bg-[#050914] px-4 py-6 sm:py-8 text-xs text-slate-500 sm:px-6">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
+              <div className="flex items-center gap-2">
+                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-pink-500 to-indigo-600 text-[10px] font-bold text-white">
+                  ✦
+                </div>
+                <span className="font-bold text-slate-300">PRISMXP AI</span>
+                <span>— Creative Studio</span>
+              </div>
+              <p className="text-[11px] sm:text-xs text-center">© 2026 PRISMXP AI. All rights reserved.</p>
+              <div className="flex gap-4 text-[11px] sm:text-xs">
+                <a href="#faq" className="hover:text-slate-300">
+                  FAQ
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("billing")}
+                  className="hover:text-slate-300"
+                >
+                  Pricing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("creations")}
+                  className="hover:text-slate-300"
+                >
+                  Creations
+                </button>
+              </div>
+            </div>
+          </footer>
+        </div>
+      </div>
+
+      {/* Fixed Mobile Bottom Navigation Bar matching Mobile Mockup */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#070a13]/95 px-1.5 pt-1.5 backdrop-blur-xl lg:hidden shadow-2xl"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveView("studio")}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "studio" ? "text-violet-400" : "text-slate-400"
+          }`}
+        >
+          <LayoutDashboard className="h-5 w-5" />
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView("discover")}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "discover" ? "text-violet-400" : "text-slate-400"
+          }`}
+        >
+          <Compass className="h-5 w-5" />
+          <span>Discover</span>
+        </button>
+
+        {/* Center Raised Create Action Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveView("studio");
+            const el = document.getElementById("studio-console");
+            el?.scrollIntoView({ behavior: "smooth" });
+          }}
+          aria-label="Create Video"
+          className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-600 text-white shadow-lg shadow-violet-950/70 transition active:scale-95"
+        >
+          <Plus className="h-6 w-6 stroke-[2.5]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView("creations")}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "creations" ? "text-violet-400" : "text-slate-400"
+          }`}
+        >
+          <Clapperboard className="h-5 w-5" />
+          <span>Creations</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView("settings")}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "settings" ? "text-violet-400" : "text-slate-400"
+          }`}
+        >
+          <UserRound className="h-5 w-5" />
+          <span>Account</span>
+        </button>
+      </nav>
+
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        isOpen={upgradeModalOpen}
+        balance={credits ?? 0}
+        requiredCredits={20}
+        onClose={() => setUpgradeModalOpen(false)}
+        onViewPlans={() => {
+          setUpgradeModalOpen(false);
+          setActiveView("billing");
+        }}
+      />
+    </div>
+  );
+}

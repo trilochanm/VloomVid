@@ -48,3 +48,7 @@ backups/
 *.jks
 *credentials*.json
 *secret*.json
+
+# Local reference documents, credentials, screenshots and design materials
+/reference/
+
