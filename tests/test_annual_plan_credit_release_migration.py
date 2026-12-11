@@ -140,15 +140,23 @@ def test_annual_credit_release_migration_upgrade_preserves_other_catalog_data():
 
         annual = _annual_rows(connection)
         assert len(annual) == 6
+        historical_v1_releases = {
+            "starter": 399,
+            "creator": 879,
+            "pro": 1599,
+        }
         for row in annual:
             expected_amount, expected_currency, expected_release = (
                 EXPECTED_PRICES[(row.plan_id, "annual")]
             )
             assert row.amount_cents == expected_amount
             assert row.currency == expected_currency
-            assert row.monthly_credit_release == expected_release
             assert row.version in (1, 2)
-            assert row.is_active is (row.version == 2)
+            if row.version == 1:
+                assert row.monthly_credit_release == historical_v1_releases[row.plan_id]
+            else:
+                assert row.monthly_credit_release == expected_release
+            assert bool(row.is_active) is (row.version == 2)
 
     engine.dispose()
 
@@ -240,3 +248,20 @@ def test_annual_credit_release_migration_respects_unique_active_price_constraint
             )
 
     engine.dispose()
+
+
+@pytest.mark.parametrize("operation", ("upgrade", "downgrade"))
+def test_annual_credit_release_migration_rejects_offline_mode_in_direct_context(
+    operation: str,
+):
+    migration = _load_migration(
+        CORRECTION_MIGRATION_PATH,
+        f"annual_credit_release_offline_{operation}_migration",
+    )
+    offline_context = MigrationContext.configure(
+        url="sqlite://",
+        opts={"as_sql": True},
+    )
+    with Operations.context(offline_context):
+        with pytest.raises(RuntimeError, match="offline --sql mode is not supported"):
+            getattr(migration, operation)()

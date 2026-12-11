@@ -45,19 +45,30 @@ def upgrade() -> None:
         )
 
     # 2. Evidence-based account status backfill
+    users_table = sa.table(
+        "users",
+        sa.column("email", sa.String(length=320)),
+        sa.column("password_hash", sa.String(length=255)),
+        sa.column("is_active", sa.Boolean()),
+        sa.column("account_status", sa.String(length=50)),
+    )
     # Anonymized/deleted accounts with matching forensic signature become 'deleted'
     op.execute(
-        sa.text(
-            "UPDATE users SET account_status = 'deleted' "
-            "WHERE email LIKE 'deleted_%@deleted.local' AND password_hash IS NULL"
+        users_table.update()
+        .where(
+            users_table.c.email.like("deleted_%@deleted.local"),
+            users_table.c.password_hash.is_(None),
         )
+        .values(account_status="deleted")
     )
     # Inactive non-deleted accounts (if any) become 'deactivated'
     op.execute(
-        sa.text(
-            "UPDATE users SET account_status = 'deactivated' "
-            "WHERE is_active = 0 AND account_status != 'deleted'"
+        users_table.update()
+        .where(
+            users_table.c.is_active.is_(False),
+            users_table.c.account_status != "deleted",
         )
+        .values(account_status="deactivated")
     )
 
     # 3. Create admin_audit_logs table matching AdminAuditLogDB

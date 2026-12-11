@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -5,32 +6,34 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from backend.config import settings
-from backend.database.connection import Base
-from backend.database.models import UserDB, VideoJobDB
+from backend.config import resolve_and_verify_alembic_database_url, settings
 
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
+# Validate and cross-check the database target BEFORE importing application
+# database modules so no unsafe or unnecessary engine initialization occurs.
+resolved_database_url = resolve_and_verify_alembic_database_url(
+    config_url=config.get_main_option("sqlalchemy.url"),
+    settings_url=settings.DATABASE_URL,
+    env_url=os.environ.get("DATABASE_URL"),
+)
+
+# Escape '%' for ConfigParser interpolation (e.g., percent-encoded PostgreSQL passwords).
 config.set_main_option(
     "sqlalchemy.url",
-    settings.DATABASE_URL,
+    resolved_database_url.replace("%", "%%"),
 )
+
+from backend.database.connection import Base  # noqa: E402
+from backend.database.models import UserDB, VideoJobDB  # noqa: E402, F401
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-from backend.database.connection import Base
-from backend.database.models import UserDB, VideoJobDB
-
 
 target_metadata = Base.metadata
 

@@ -217,9 +217,41 @@ def _validate_downgrade_state(connection, prices):
     return prepared
 
 
+def _is_empty_catalog(connection, plans, prices) -> bool:
+    plan_count = connection.execute(
+        sa.select(sa.func.count()).select_from(plans)
+    ).scalar_one()
+    price_count = connection.execute(
+        sa.select(sa.func.count()).select_from(prices)
+    ).scalar_one()
+
+    if plan_count == 0 and price_count == 0:
+        return True
+    if plan_count == 0 and price_count > 0:
+        raise RuntimeError(
+            "Inconsistent plan catalog: 'plans' is empty while "
+            f"'plan_prices' contains {price_count} row(s)."
+        )
+    if plan_count > 0 and price_count == 0:
+        raise RuntimeError(
+            "Inconsistent plan catalog: 'plans' contains "
+            f"{plan_count} row(s) while 'plan_prices' is empty."
+        )
+    return False
+
+
 def upgrade() -> None:
+    if op.get_context().as_sql:
+        raise RuntimeError(
+            "Revision c42b7a9d1e6f requires online execution to validate and "
+            "update plan_prices safely; offline --sql mode is not supported."
+        )
+
     connection = op.get_bind()
     plans, prices = _tables()
+
+    if _is_empty_catalog(connection, plans, prices):
+        return
 
     _validate_catalog(
         connection,
@@ -275,8 +307,17 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_context().as_sql:
+        raise RuntimeError(
+            "Revision c42b7a9d1e6f requires online execution to validate and "
+            "update plan_prices safely; offline --sql mode is not supported."
+        )
+
     connection = op.get_bind()
     plans, prices = _tables()
+
+    if _is_empty_catalog(connection, plans, prices):
+        return
 
     _validate_catalog(
         connection,
