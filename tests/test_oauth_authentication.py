@@ -551,10 +551,26 @@ def test_oauth_registration_rollback_on_welcome_bonus_failure(client, db, rsa_ke
 
     original_add_credits = CreditRepository.add_credits
 
-    def failing_add_credits(self, user_id, amount_microcredits, entry_type, reference_id=None, description=None):
+    def failing_add_credits(
+        self,
+        user_id,
+        amount_microcredits,
+        entry_type,
+        reference_id=None,
+        description=None,
+        entry_id=None,
+    ):
         if entry_type == "welcome_bonus":
             raise RuntimeError("Simulated failure adding OAuth welcome bonus")
-        return original_add_credits(self, user_id, amount_microcredits, entry_type, reference_id, description)
+        return original_add_credits(
+            self,
+            user_id,
+            amount_microcredits,
+            entry_type,
+            reference_id,
+            description,
+            entry_id=entry_id,
+        )
 
     monkeypatch.setattr(CreditRepository, "add_credits", failing_add_credits)
 

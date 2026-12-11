@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi import Request as HTTPRequest
@@ -48,6 +48,10 @@ router = APIRouter(
     prefix="/api/v1/auth",
     tags=["authentication"],
 )
+
+
+def _welcome_bonus_entry_id(user_id: str) -> str:
+    return str(uuid5(NAMESPACE_URL, f"welcome-bonus:{user_id}"))
 
 
 def get_password_reset_service(
@@ -210,6 +214,7 @@ def register(
                 entry_type="welcome_bonus",
                 reference_id=f"welcome_{user.id}",
                 description="Welcome bonus credits",
+                entry_id=_welcome_bonus_entry_id(user.id),
             )
 
     db.commit()
@@ -371,6 +376,7 @@ def _handle_oauth_auth(
                 entry_type="welcome_bonus",
                 reference_id=f"welcome_{new_user.id}",
                 description="Welcome bonus credits",
+                entry_id=_welcome_bonus_entry_id(new_user.id),
             )
 
     db.commit()

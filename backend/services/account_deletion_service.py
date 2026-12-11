@@ -89,6 +89,19 @@ class AccountDeletionService:
         self.db = db
         self.credit_service = CreditService(db)
 
+    def _safe_refund_job(self, job_id: str, context_label: str) -> None:
+        """Attempt a job refund inside a savepoint so a DB error cannot abort
+        the outer account-deletion transaction on PostgreSQL."""
+        try:
+            with self.db.begin_nested():
+                self.credit_service.refund_failed_generation(job_id=job_id)
+        except Exception:
+            logger.exception(
+                "Error refunding %s job %s during account deletion",
+                context_label,
+                job_id,
+            )
+
     def delete_account(
         self,
         user: UserDB,
@@ -137,16 +150,6 @@ class AccountDeletionService:
                         model_id=p_job.model,
                         request_id=p_job.provider_request_id,
                     )
-                    p_job.status = "cancelled"
-                    p_job.error = "Cancelled due to account deletion."
-                    p_job.completed_at = now
-                    self.db.flush()
-                    try:
-                        self.credit_service.refund_failed_generation(job_id=p_job.id)
-                    except Exception:
-                        logger.exception("Error refunding cancelled job %s during account deletion", p_job.id)
-                    logger.info("Successfully cancelled active provider job %s during account deletion", p_job.id)
-                    continue
                 except Exception as cancel_err:
                     logger.warning(
                         "Provider cancellation failed for processing job %s: %s",
@@ -161,6 +164,14 @@ class AccountDeletionService:
                         "reason": f"Provider cancellation failed ({cancel_err})",
                     })
                     continue
+
+                p_job.status = "cancelled"
+                p_job.error = "Cancelled due to account deletion."
+                p_job.completed_at = now
+                self.db.flush()
+                self._safe_refund_job(p_job.id, "cancelled")
+                logger.info("Successfully cancelled active provider job %s during account deletion", p_job.id)
+                continue
 
             # 2b. Stale job recovery: if the job has NO provider_request_id and exceeded timeout threshold,
             # no provider request was ever accepted by any external provider, so the provider cannot be running.
@@ -177,10 +188,7 @@ class AccountDeletionService:
                 p_job.error = "Generation timed out before provider request was accepted."
                 p_job.completed_at = now
                 self.db.flush()
-                try:
-                    self.credit_service.refund_failed_generation(job_id=p_job.id)
-                except Exception:
-                    logger.exception("Error refunding stale job %s during account deletion", p_job.id)
+                self._safe_refund_job(p_job.id, "stale")
                 logger.info("Safely timed out orphaned job %s with no provider request", p_job.id)
                 continue
 
@@ -221,10 +229,7 @@ class AccountDeletionService:
             self.db.flush()
             for q_job in queued_jobs:
                 # Refund charged credits if any
-                try:
-                    self.credit_service.refund_failed_generation(job_id=q_job.id)
-                except Exception:
-                    logger.exception("Error refunding queued job %s during account deletion", q_job.id)
+                self._safe_refund_job(q_job.id, "queued")
 
 
         # 4. Safely clean media files from all user jobs with path traversal protection
