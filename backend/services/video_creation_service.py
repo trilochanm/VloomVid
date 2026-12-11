@@ -48,6 +48,37 @@ class VideoCreationService:
             )
         ) or 0
 
+    def _resolve_existing_idempotent_job(
+        self,
+        user_id: str,
+        idempotency_key: str,
+    ) -> tuple[VideoJobDB, Decimal, int] | None:
+        existing_job = self.job_manager.get_job_by_idempotency_key(
+            user_id=user_id,
+            idempotency_key=idempotency_key,
+        )
+        if existing_job is None:
+            return None
+
+        charges = list(
+            self.db.scalars(
+                select(CreditLedgerEntryDB).where(
+                    CreditLedgerEntryDB.user_id == user_id,
+                    CreditLedgerEntryDB.reference_id == existing_job.id,
+                    CreditLedgerEntryDB.entry_type == "generation",
+                )
+            ).all()
+        )
+        charged_microcredits = (
+            abs(charges[0].amount_microcredits)
+            if charges
+            else (existing_job.estimated_cost_usd_micros or 0)
+        )
+        customer_value = (
+            Decimal(charged_microcredits) / Decimal("10000")
+        )
+        return existing_job, customer_value, charged_microcredits
+
     def create_video_job(
         self,
         user_id: str,
@@ -75,29 +106,12 @@ class VideoCreationService:
         generation_settings = dict(generation_settings or {})
         clean_idempotency_key = (idempotency_key or "").strip() or None
         if clean_idempotency_key:
-            existing_job = self.job_manager.get_job_by_idempotency_key(
+            existing = self._resolve_existing_idempotent_job(
                 user_id=user_id,
                 idempotency_key=clean_idempotency_key,
             )
-            if existing_job is not None:
-                charges = list(
-                    self.db.scalars(
-                        select(CreditLedgerEntryDB).where(
-                            CreditLedgerEntryDB.user_id == user_id,
-                            CreditLedgerEntryDB.reference_id == existing_job.id,
-                            CreditLedgerEntryDB.entry_type == "generation",
-                        )
-                    ).all()
-                )
-                charged_microcredits = (
-                    abs(charges[0].amount_microcredits)
-                    if charges
-                    else (existing_job.estimated_cost_usd_micros or 0)
-                )
-                customer_value = (
-                    Decimal(charged_microcredits) / Decimal("10000")
-                )
-                return existing_job, customer_value, charged_microcredits
+            if existing is not None:
+                return existing
 
             generation_settings["idempotency_key"] = clean_idempotency_key
 
@@ -153,6 +167,16 @@ class VideoCreationService:
                 .where(UserCreditAccountDB.user_id == user_id)
                 .with_for_update()
             ).scalar_one_or_none()
+
+        # Re-check idempotency key while holding the per-user lock so concurrent
+        # duplicate submissions cannot both pass the pre-lock check and double-charge.
+        if clean_idempotency_key:
+            existing = self._resolve_existing_idempotent_job(
+                user_id=user_id,
+                idempotency_key=clean_idempotency_key,
+            )
+            if existing is not None:
+                return existing
 
         # Enforce video generation concurrency limits before accepting the job
         concurrency_limit = self.get_effective_concurrency_limit(user_id)

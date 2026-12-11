@@ -2,7 +2,7 @@ import calendar
 from datetime import datetime, timedelta, timezone
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from backend.database.models import (
     CreditLedgerEntryDB,
     PlanDB,
     PlanPriceDB,
+    UserCreditAccountDB,
     UserSubscriptionDB,
 )
 from backend.database.repository import (
@@ -334,6 +335,38 @@ class SubscriptionService:
             )
         ).first()
 
+    def _ensure_sqlite_outer_transaction(self) -> None:
+        """Ensure SQLite has an active outer BEGIN before SAVEPOINT."""
+        conn = self.db.connection()
+        if conn.dialect.name != "sqlite":
+            return
+        driver_conn = getattr(conn.connection, "driver_connection", None)
+        if driver_conn is not None and not getattr(driver_conn, "in_transaction", True):
+            conn.exec_driver_sql("BEGIN")
+
+    def _lock_credit_account(self, user_id: str) -> None:
+        """Acquire the per-user credit account lock (matches VideoCreationService)."""
+        dialect_name = (
+            self.db.bind.dialect.name
+            if self.db.bind is not None
+            else ""
+        )
+        if dialect_name == "sqlite":
+            self.db.execute(
+                update(UserCreditAccountDB)
+                .where(UserCreditAccountDB.user_id == user_id)
+                .values(
+                    balance_microcredits=UserCreditAccountDB.balance_microcredits
+                )
+                .execution_options(synchronize_session=False)
+            )
+        else:
+            self.db.execute(
+                select(UserCreditAccountDB.user_id)
+                .where(UserCreditAccountDB.user_id == user_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+
     def _release_cycle(
         self,
         subscription: UserSubscriptionDB,
@@ -353,7 +386,17 @@ class SubscriptionService:
         if amount_microcredits <= 0:
             return None
 
+        # Ensure the account exists and lock it before re-checking release state
+        # and computing unused credits to expire.
+        self.credit_repository.create_account(subscription.user_id)
+        self._lock_credit_account(subscription.user_id)
+
+        existing = self._find_release(subscription, cycle)
+        if existing is not None:
+            return existing
+
         try:
+            self._ensure_sqlite_outer_transaction()
             with self.db.begin_nested():
                 if cycle > 0:
                     self._expire_unused_credits(subscription, cycle)
@@ -403,7 +446,16 @@ class SubscriptionService:
         if previous is None:
             return
 
-        balance = self.credit_repository.get_balance(subscription.user_id)
+        # Read the latest balance directly from the database while holding the
+        # per-user account lock to avoid stale ORM identity-map values.
+        balance = (
+            self.db.scalar(
+                select(UserCreditAccountDB.balance_microcredits).where(
+                    UserCreditAccountDB.user_id == subscription.user_id
+                )
+            )
+            or 0
+        )
         unused = min(balance, previous.amount_microcredits)
         if unused <= 0:
             return
