@@ -17,6 +17,9 @@ from backend.database.models import (
     VideoJobDB,
 )
 from backend.services.credit_service import CreditService
+from backend.services.welcome_bonus_tombstone import (
+    record_welcome_bonus_tombstones,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -263,6 +266,36 @@ class AccountDeletionService:
         if credit_account:
             credit_account.balance_microcredits = 0
             credit_account.updated_at = now
+
+        # 6b. Record privacy-preserving welcome-bonus tombstones before unlinking
+        # OAuth identities and anonymizing user PII so deleted identities cannot
+        # re-register to harvest repeat welcome credits.
+        had_welcome_bonus = (
+            self.db.scalar(
+                select(CreditLedgerEntryDB.id)
+                .where(
+                    CreditLedgerEntryDB.user_id == user.id,
+                    CreditLedgerEntryDB.entry_type == "welcome_bonus",
+                )
+                .limit(1)
+            )
+            is not None
+        )
+        if had_welcome_bonus:
+            linked_oauth = list(
+                self.db.scalars(
+                    select(UserOAuthAccountDB).where(
+                        UserOAuthAccountDB.user_id == user.id
+                    )
+                ).all()
+            )
+            record_welcome_bonus_tombstones(
+                self.db,
+                email=user.email,
+                oauth_identities=[
+                    (oa.provider, oa.provider_user_id) for oa in linked_oauth
+                ],
+            )
 
         # 7. Unlink / delete linked OAuth identities
         self.db.execute(

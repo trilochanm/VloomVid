@@ -42,6 +42,10 @@ from backend.services.password_reset_service import (
     PasswordResetRateLimitExceeded,
     PasswordResetService,
 )
+from backend.services.welcome_bonus_tombstone import (
+    has_claimed_welcome_bonus,
+    record_welcome_bonus_tombstones,
+)
 
 
 router = APIRouter(
@@ -207,7 +211,7 @@ def register(
     if settings.WELCOME_CREDITS_MICROCREDITS > 0:
         existing_ledger = credit_repository.get_ledger(user.id)
         has_welcome_bonus = any(entry.entry_type == "welcome_bonus" for entry in existing_ledger)
-        if not has_welcome_bonus:
+        if not has_welcome_bonus and not has_claimed_welcome_bonus(db, email=request.email):
             credit_repository.add_credits(
                 user_id=user.id,
                 amount_microcredits=settings.WELCOME_CREDITS_MICROCREDITS,
@@ -216,6 +220,7 @@ def register(
                 description="Welcome bonus credits",
                 entry_id=_welcome_bonus_entry_id(user.id),
             )
+            record_welcome_bonus_tombstones(db, email=request.email)
 
     db.commit()
 
@@ -369,7 +374,12 @@ def _handle_oauth_auth(
     if settings.WELCOME_CREDITS_MICROCREDITS > 0:
         existing_ledger = credit_repo.get_ledger(new_user.id)
         has_welcome_bonus = any(entry.entry_type == "welcome_bonus" for entry in existing_ledger)
-        if not has_welcome_bonus:
+        oauth_ids = [(verified.provider, verified.provider_user_id)]
+        if not has_welcome_bonus and not has_claimed_welcome_bonus(
+            db,
+            email=verified.email,
+            oauth_identities=oauth_ids,
+        ):
             credit_repo.add_credits(
                 user_id=new_user.id,
                 amount_microcredits=settings.WELCOME_CREDITS_MICROCREDITS,
@@ -377,6 +387,11 @@ def _handle_oauth_auth(
                 reference_id=f"welcome_{new_user.id}",
                 description="Welcome bonus credits",
                 entry_id=_welcome_bonus_entry_id(new_user.id),
+            )
+            record_welcome_bonus_tombstones(
+                db,
+                email=verified.email,
+                oauth_identities=oauth_ids,
             )
 
     db.commit()
