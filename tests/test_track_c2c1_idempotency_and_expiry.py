@@ -560,17 +560,19 @@ def test_concurrent_cycle1_renewal_and_video_deduction_preserve_consistency(
             assert gen_entries[0].amount_microcredits == -charged
 
             expired_amount = -expiry_entries[0].amount_microcredits
-            expected_if_video_first = (
-                monthly_microcredits + bonus_microcredits - charged
-            )
+            expected_if_video_first = max(0, monthly_microcredits - charged)
             expected_if_renewal_first = monthly_microcredits
-            # Source-aware expiry: never expires more than previous monthly release,
-            # and matches the exact serialized lock order.
+            # Source-aware expiry: never expires bonus credits in either lock order.
             assert expired_amount in (
                 expected_if_video_first,
                 expected_if_renewal_first,
             )
             assert 0 < expired_amount <= monthly_microcredits
+            # Bonus credits are preserved regardless of lock order
+            if expired_amount == expected_if_video_first:
+                assert balance == monthly_microcredits + bonus_microcredits
+            else:
+                assert balance == monthly_microcredits + bonus_microcredits - charged
             # Exact balance equals sum of all ledger entries
             assert balance == sum(e.amount_microcredits for e in ledger)
             assert balance >= 0
@@ -802,6 +804,79 @@ def test_cycle0_subscription_creation_and_release_preserved(tmp_path: Path):
             assert ledger[0].entry_type == SUBSCRIPTION_RELEASE_ENTRY_TYPE
             assert ledger[0].amount_microcredits == 100 * MICROCREDITS_PER_CREDIT
             assert repo.get_balance(user_id) == 100 * MICROCREDITS_PER_CREDIT
+        finally:
+            db.close()
+    finally:
+        engine.dispose()
+
+
+def test_expiry_preserves_bonus_credits_when_video_deduction_precedes_renewal(
+    tmp_path: Path,
+):
+    """Worked example: 109,900 subscription + 100 bonus, followed by 5,000 video
+    deduction before cycle-1 renewal must expire only 104,900 (preserving the
+    100 bonus) and end at 110,000 after the +109,900 cycle-1 release."""
+    factory, engine = _build_concurrent_sqlite_factory(tmp_path, "h2_bonus_preserve.db")
+    user_id = "user-h2-bonus-preserve"
+    monthly_credits = 1099
+    monthly_microcredits = monthly_credits * MICROCREDITS_PER_CREDIT
+    bonus_microcredits = 100
+    deduction = 5_000
+    now = datetime.now(timezone.utc)
+
+    try:
+        db = factory()
+        try:
+            sub_id = _seed_plan_and_subscription(
+                db,
+                user_id=user_id,
+                plan_id="creator",
+                plan_name="Creator",
+                monthly_credits=2000,
+                price_cents=1099,
+                started_at=now - timedelta(days=35),
+                period_end=now + timedelta(days=330),
+                monthly_price_release=monthly_credits,
+            )
+            repo = CreditRepository(db)
+            repo.add_credits(
+                user_id=user_id,
+                amount_microcredits=monthly_microcredits,
+                entry_type=SUBSCRIPTION_RELEASE_ENTRY_TYPE,
+                reference_id=sub_id,
+                description="Creator monthly credits",
+            )
+            repo.add_credits(
+                user_id=user_id,
+                amount_microcredits=bonus_microcredits,
+                entry_type="bonus",
+                reference_id="bonus-preserve-1",
+                description="Non-expiring bonus",
+            )
+            # Video deduction occurs before renewal expiry
+            repo.deduct_credits(
+                user_id=user_id,
+                amount_microcredits=deduction,
+                entry_type="generation",
+                reference_id="video-before-renewal",
+            )
+            db.commit()
+
+            svc = SubscriptionService(db)
+            release = svc.release_monthly_credits(sub_id, now=now)
+            assert release is not None
+
+            ledger = repo.get_ledger(user_id)
+            expiry_entries = [
+                e for e in ledger if e.entry_type == SUBSCRIPTION_EXPIRY_ENTRY_TYPE
+            ]
+            assert len(expiry_entries) == 1
+            assert expiry_entries[0].amount_microcredits == -(
+                monthly_microcredits - deduction
+            )
+            # 100 bonus preserved + 109,900 cycle-1 release = 110,000
+            assert repo.get_balance(user_id) == monthly_microcredits + bonus_microcredits
+            assert repo.get_balance(user_id) == sum(e.amount_microcredits for e in ledger)
         finally:
             db.close()
     finally:

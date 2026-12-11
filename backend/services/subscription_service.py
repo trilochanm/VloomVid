@@ -2,7 +2,7 @@ import calendar
 from datetime import datetime, timedelta, timezone
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -456,7 +456,30 @@ class SubscriptionService:
             )
             or 0
         )
-        unused = min(balance, previous.amount_microcredits)
+        # Deduct net usage (generation charges minus refunds) since the previous
+        # subscription release so non-expiring bonus/welcome credits are preserved
+        # even when deductions occur before renewal expiry.
+        net_usage_delta = (
+            self.db.scalar(
+                select(
+                    func.coalesce(
+                        func.sum(CreditLedgerEntryDB.amount_microcredits),
+                        0,
+                    )
+                ).where(
+                    CreditLedgerEntryDB.user_id == subscription.user_id,
+                    CreditLedgerEntryDB.entry_type.in_(("generation", "refund")),
+                    CreditLedgerEntryDB.created_at >= previous.created_at,
+                    CreditLedgerEntryDB.id != previous.id,
+                )
+            )
+            or 0
+        )
+        net_spent_since_previous = max(0, -int(net_usage_delta))
+        remaining_subscription = max(
+            0, previous.amount_microcredits - net_spent_since_previous
+        )
+        unused = min(balance, remaining_subscription)
         if unused <= 0:
             return
 
