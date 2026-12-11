@@ -25,7 +25,7 @@ class WorkerLoop:
 
     def __init__(
         self,
-        db: Session,
+        db: Session | None = None,
         db_factory=None,
         video_worker: VideoWorker | None = None,
         poll_interval: float | None = None,
@@ -35,25 +35,28 @@ class WorkerLoop:
                 "Database session is required."
             )
 
-        if poll_interval < 0:
+        effective_poll_interval = (
+            float(settings.WORKER_POLL_INTERVAL_SECONDS)
+            if poll_interval is None
+            else float(poll_interval)
+        )
+
+        if effective_poll_interval < 0:
             raise ValueError(
                 "poll_interval cannot be negative."
             )
 
         self.db = db
-        self.db_factory = db_factory or (lambda: db)
+        self.db_factory = db_factory
 
-        self.worker = (
-            video_worker
-            if video_worker is not None
-            else VideoWorker(db=db, db_factory=self.db_factory)
-        )
+        if video_worker is not None:
+            self.worker = video_worker
+        elif db_factory is not None:
+            self.worker = VideoWorker(db_factory=db_factory)
+        else:
+            self.worker = VideoWorker(db=db)
 
-        self.poll_interval = (
-            float(poll_interval)
-            if poll_interval is not None
-            else float(settings.WORKER_POLL_INTERVAL_SECONDS)
-        )
+        self.poll_interval = effective_poll_interval
 
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -154,9 +157,12 @@ class WorkerLoop:
             "Worker loop stopped."
         )
 
-    def stop(self):
+    def stop(self) -> bool:
         """
         Request the worker loop to stop.
+
+        Returns True when the worker thread has stopped (or was never started),
+        or False if the thread is still alive after the bounded join timeout.
         """
 
         logger.info(
@@ -165,6 +171,12 @@ class WorkerLoop:
 
         self._stop_event.set()
         self.join(timeout=5.0)
+        if self._thread is not None and self._thread.is_alive():
+            logger.warning(
+                "Worker loop thread did not exit within 5.0s shutdown timeout."
+            )
+            return False
+        return True
 
     @property
     def is_running(self) -> bool:

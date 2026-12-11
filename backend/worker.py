@@ -1,8 +1,9 @@
+from contextlib import contextmanager
 import logging
 import time
 from dataclasses import replace
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional
 
 from sqlalchemy.orm import Session
 
@@ -97,6 +98,12 @@ def _model_for_job(provider: str, model_id: str, db: Session | None = None) -> V
                 and any(pattern in err_msg for pattern in ("no such table", "does not exist", "doesn't exist"))
             )
             if is_managed_table_missing:
+                try:
+                    db.rollback()
+                except Exception:
+                    logger.exception(
+                        "Failed to roll back session after missing managed_video_models table."
+                    )
                 logger.debug(
                     "Managed video models table not initialized while querying model '%s'; falling back to default resolution: %s",
                     model_id,
@@ -163,11 +170,16 @@ class VideoWorker:
                 "retry_delay cannot be negative."
             )
 
+        self._owns_session = db_factory is not None
         self.db = db
-        self.db_factory = db_factory or (lambda: db)
+        self.db_factory = db_factory
 
-        self.job_manager = JobManager(db) if db is not None else None
-        self.credit_service = CreditService(db) if db is not None else None
+        self.job_manager = (
+            JobManager(db) if (db is not None and not self._owns_session) else None
+        )
+        self.credit_service = (
+            CreditService(db) if (db is not None and not self._owns_session) else None
+        )
 
         self.video_service = (
             video_service
@@ -180,10 +192,39 @@ class VideoWorker:
 
         logger.info(
             "VideoWorker initialized "
-            "(max_retries=%s, retry_delay=%s)",
+            "(max_retries=%s, retry_delay=%s, session_mode=%s)",
             self.max_retries,
             self.retry_delay,
+            "factory" if self._owns_session else "injected",
         )
+
+    @staticmethod
+    def _safe_rollback(session: Session) -> None:
+        try:
+            session.rollback()
+        except Exception:
+            logger.exception("Failed to roll back database session.")
+
+    @contextmanager
+    def _session_scope(self) -> Iterator[Session]:
+        """Yield a task-scoped SQLAlchemy session.
+
+        - When ``db_factory`` is configured, opens a fresh session and closes it
+          exactly once on exit.
+        - When only a caller-injected ``db`` is configured, yields it without
+          closing it (caller owns its lifecycle).
+        - On any unhandled exception, rolls back safely without masking the
+          original exception.
+        """
+        session = self.db_factory() if self._owns_session else self.db
+        try:
+            yield session
+        except Exception:
+            self._safe_rollback(session)
+            raise
+        finally:
+            if self._owns_session:
+                session.close()
 
     # =========================================================
     # PROCESS SPECIFIC JOB
@@ -198,16 +239,12 @@ class VideoWorker:
         """
         Process one video-generation job.
 
-        Temporary provider failures are retried.
-
-        Permanent failures immediately move the job
-        to FAILED.
+        Database sessions are kept short-lived around state transitions and
+        closed before external video generation begins. Temporary provider
+        failures are retried; permanent failures move the job to FAILED and
+        refund credits.
         """
 
-        db = self.db_factory()
-        job_manager = JobManager(db)
-        credit_service = CreditService(db)
-        job = None
         image_path_to_cleanup = None
         cleanup_image = False
 
@@ -217,62 +254,85 @@ class VideoWorker:
                 job_id,
             )
 
-            job = job_manager.get_job(job_id)
+            # Phase 1: Validate/start job and snapshot generation inputs in a
+            # short-lived session before invoking any external provider.
+            with self._session_scope() as db:
+                job_manager = JobManager(db)
+                credit_service = CreditService(db)
+                job = job_manager.get_job(job_id)
 
-            if job is None:
-                raise ValueError(
-                    f"Video job not found: {job_id}"
-                )
+                if job is None:
+                    raise ValueError(
+                        f"Video job not found: {job_id}"
+                    )
 
-            image_path_to_cleanup = job.image_path
-            if job.status == JobStatus.CANCELLED:
-                credit_service.refund_failed_generation(job_id=job_id)
-                db.commit()
-                cleanup_image = True
-                return job_manager._to_domain(job)
-            if job.status == JobStatus.COMPLETED:
-                cleanup_image = True
-                logger.info(
-                    "Job already completed: %s",
-                    job_id,
-                )
-                return job_manager._to_domain(job)
-
-            if job.status == JobStatus.PROCESSING:
-                if not already_claimed:
-                    logger.warning(
-                        "Rejecting duplicate processing attempt for job %s",
+                image_path_to_cleanup = job.image_path
+                if job.status == JobStatus.CANCELLED:
+                    credit_service.refund_failed_generation(job_id=job_id)
+                    db.commit()
+                    cleanup_image = True
+                    return job_manager._to_domain(job)
+                if job.status == JobStatus.COMPLETED:
+                    cleanup_image = True
+                    logger.info(
+                        "Job already completed: %s",
                         job_id,
                     )
-                    raise ValueError(
-                        f"Video job is already being processed: {job_id}"
+                    return job_manager._to_domain(job)
+
+                if job.status == JobStatus.PROCESSING:
+                    if not already_claimed:
+                        logger.warning(
+                            "Rejecting duplicate processing attempt for job %s",
+                            job_id,
+                        )
+                        raise ValueError(
+                            f"Video job is already being processed: {job_id}"
+                        )
+                    logger.info(
+                        "Continuing processing for claimed job: %s",
+                        job_id,
                     )
-                logger.info(
-                    "Continuing processing for claimed job: %s",
-                    job_id,
+                elif job.status == JobStatus.QUEUED:
+                    try:
+                        job = job_manager.start_job(job_id)
+                    except ValueError:
+                        current_job = job_manager.get_job(job_id)
+                        if (
+                            current_job is not None
+                            and current_job.status == JobStatus.CANCELLED.value
+                        ):
+                            credit_service.refund_failed_generation(job_id=job_id)
+                            db.commit()
+                            cleanup_image = True
+                            return job_manager._to_domain(current_job)
+                        raise
+                else:
+                    raise ValueError(
+                        f"Video job cannot be processed "
+                        f"from status {job.status}: "
+                        f"{job_id}"
+                    )
+
+                video_model = _model_for_job(
+                    provider=job.provider,
+                    model_id=job.model,
+                    db=db,
                 )
-            elif job.status == JobStatus.QUEUED:
-                try:
-                    job = job_manager.start_job(job_id)
-                except ValueError:
-                    current_job = job_manager.get_job(job_id)
-                    if (
-                        current_job is not None
-                        and current_job.status == JobStatus.CANCELLED.value
-                    ):
-                        credit_service.refund_failed_generation(job_id=job_id)
-                        db.commit()
-                        cleanup_image = True
-                        return job_manager._to_domain(current_job)
-                    raise
-            else:
-                raise ValueError(
-                    f"Video job cannot be processed "
-                    f"from status {job.status}: "
-                    f"{job_id}"
+                job_prompt = job.prompt
+                job_duration_seconds = job.duration_seconds
+                job_image_path = job.image_path
+                job_generation_settings = (
+                    dict(job.generation_settings)
+                    if job.generation_settings
+                    else None
                 )
 
+            # Phase 2: External video generation runs with NO open DB session.
             for attempt in range(self.max_retries + 1):
+                should_retry = False
+                retry_sleep = 0.0
+
                 try:
                     attempt_started = time.monotonic()
                     logger.info(
@@ -284,27 +344,24 @@ class VideoWorker:
                     )
 
                     generation_arguments = {
-                        "prompt": job.prompt,
-                        "model": _model_for_job(
-                            provider=job.provider,
-                            model_id=job.model,
-                            db=db,
-                        ),
-                        "duration_seconds": job.duration_seconds,
+                        "prompt": job_prompt,
+                        "model": video_model,
+                        "duration_seconds": job_duration_seconds,
                     }
-                    if job.image_path is not None:
-                        generation_arguments["image_path"] = job.image_path
-                    if job.generation_settings:
+                    if job_image_path is not None:
+                        generation_arguments["image_path"] = job_image_path
+                    if job_generation_settings:
                         generation_arguments["generation_settings"] = (
-                            job.generation_settings
+                            job_generation_settings
                         )
 
                     if isinstance(self.video_service, VideoService):
                         def persist_provider_request(request_id: str) -> None:
-                            job_manager.set_provider_request_id(
-                                job_id,
-                                request_id,
-                            )
+                            with self._session_scope() as req_db:
+                                JobManager(req_db).set_provider_request_id(
+                                    job_id,
+                                    request_id,
+                                )
 
                         output_path = self.video_service.generate(
                             **generation_arguments,
@@ -317,13 +374,15 @@ class VideoWorker:
                             **generation_arguments
                         )
 
-                    completed_job = job_manager.complete_job(
-                        job_id=job_id,
-                        output_path=output_path,
-                        latency_ms=int(
-                            (time.monotonic() - attempt_started) * 1000
-                        ),
-                    )
+                    # Phase 3A: Persist completion in a fresh short-lived session.
+                    with self._session_scope() as complete_db:
+                        completed_job = JobManager(complete_db).complete_job(
+                            job_id=job_id,
+                            output_path=output_path,
+                            latency_ms=int(
+                                (time.monotonic() - attempt_started) * 1000
+                            ),
+                        )
                     cleanup_image = True
 
                     logger.info(
@@ -334,65 +393,75 @@ class VideoWorker:
                     return completed_job
 
                 except Exception as error:
-                    current_job = job_manager.get_job(job_id)
-                    if (
-                        current_job is not None
-                        and current_job.status == JobStatus.CANCELLED.value
-                    ):
-                        credit_service.refund_failed_generation(
-                            job_id=job_id
+                    # Phase 3B: Inspect state and record failure/refund in a
+                    # clean, fresh session (any prior session was rolled back
+                    # and closed by _session_scope).
+                    with self._session_scope() as err_db:
+                        err_job_manager = JobManager(err_db)
+                        err_credit_service = CreditService(err_db)
+                        current_job = err_job_manager.get_job(job_id)
+                        if (
+                            current_job is not None
+                            and current_job.status == JobStatus.CANCELLED.value
+                        ):
+                            err_credit_service.refund_failed_generation(
+                                job_id=job_id
+                            )
+                            err_db.commit()
+                            cleanup_image = True
+                            return err_job_manager._to_domain(current_job)
+
+                        provider_already_accepted = (
+                            current_job is not None
+                            and current_job.provider in ("fal", "heygen")
+                            and current_job.provider_request_id is not None
                         )
-                        db.commit()
-                        cleanup_image = True
-                        return job_manager._to_domain(current_job)
-                    provider_already_accepted = (
-                        current_job is not None
-                        and current_job.provider in ("fal", "heygen")
-                        and current_job.provider_request_id is not None
-                    )
-                    retryable = (
-                        self._is_retryable_error(error)
-                        and not provider_already_accepted
-                    )
-                    is_last_attempt = attempt >= self.max_retries
-
-                    if retryable and not is_last_attempt:
-                        delay = self.retry_delay * (2 ** attempt)
-                        logger.warning(
-                            "Retryable video error "
-                            "(job=%s, attempt=%s). "
-                            "Retrying in %.1f seconds: %s",
-                            job_id,
-                            attempt + 1,
-                            delay,
-                            error,
+                        retryable = (
+                            self._is_retryable_error(error)
+                            and not provider_already_accepted
                         )
+                        is_last_attempt = attempt >= self.max_retries
 
-                        if delay > 0:
-                            time.sleep(delay)
+                        if retryable and not is_last_attempt:
+                            should_retry = True
+                            retry_sleep = self.retry_delay * (2 ** attempt)
+                            logger.warning(
+                                "Retryable video error "
+                                "(job=%s, attempt=%s). "
+                                "Retrying in %.1f seconds: %s",
+                                job_id,
+                                attempt + 1,
+                                retry_sleep,
+                                error,
+                            )
+                        else:
+                            logger.error(
+                                "Video job failed "
+                                "(job=%s, attempts=%s): %s",
+                                job_id,
+                                attempt + 1,
+                                error,
+                                exc_info=True,
+                            )
 
-                        continue
+                            failed_job = err_job_manager.fail_job(
+                                job_id=job_id,
+                                error=str(error),
+                                commit=False,
+                            )
 
-                    logger.error(
-                        "Video job failed "
-                        "(job=%s, attempts=%s): %s",
-                        job_id,
-                        attempt + 1,
-                        error,
-                        exc_info=True,
-                    )
+                            err_credit_service.refund_failed_generation(
+                                job_id=job_id
+                            )
+                            err_db.commit()
+                            cleanup_image = True
 
-                    failed_job = job_manager.fail_job(
-                        job_id=job_id,
-                        error=str(error),
-                        commit=False,
-                    )
+                            return failed_job
 
-                    credit_service.refund_failed_generation(job_id=job_id)
-                    db.commit()
-                    cleanup_image = True
-
-                    return failed_job
+                if should_retry:
+                    if retry_sleep > 0:
+                        time.sleep(retry_sleep)
+                    continue
 
             raise RuntimeError(
                 "Video worker exited unexpectedly "
@@ -404,16 +473,6 @@ class VideoWorker:
                 and image_path_to_cleanup is not None
             ):
                 self._remove_source_image(image_path_to_cleanup)
-            db.close()
-
-        # -----------------------------------------------------
-        # Safety fallback
-        # -----------------------------------------------------
-
-        raise RuntimeError(
-            "Video worker exited unexpectedly "
-            f"for job: {job_id}"
-        )
 
     @staticmethod
     def _remove_source_image(image_path: str) -> None:
@@ -451,8 +510,7 @@ class VideoWorker:
             None if no queued job exists.
         """
 
-        session = self.db_factory()
-        try:
+        with self._session_scope() as session:
             job_manager = JobManager(session)
             job = job_manager.repository.claim_next_queued_job()
 
@@ -462,14 +520,13 @@ class VideoWorker:
                 )
                 return None
 
+            claimed_job_id = job.id
             logger.info(
                 "Claimed queued job: %s",
-                job.id,
+                claimed_job_id,
             )
 
-            return self.process(job.id, already_claimed=True)
-        finally:
-            session.close()
+        return self.process(claimed_job_id, already_claimed=True)
 
     # =========================================================
     # RUN ONCE
@@ -494,12 +551,9 @@ class VideoWorker:
         """
         Scan and recover orphaned or stuck processing jobs.
         """
-        db = self.db_factory()
-        try:
+        with self._session_scope() as db:
             manager = JobManager(db)
             return manager.recover_stale_jobs(timeout_seconds=timeout_seconds)
-        finally:
-            db.close()
 
     # =========================================================
     # RETRY CLASSIFICATION

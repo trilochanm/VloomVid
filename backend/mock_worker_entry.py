@@ -104,6 +104,17 @@ def validate_mock_worker_paths(
 
 
 def _ensure_mock_database_guard(engine, database_path: Path) -> None:
+    if engine is None:
+        raise ValueError("Mock worker database engine is not initialized.")
+    resolved_engine_path = _sqlite_path(
+        engine.url.render_as_string(hide_password=False),
+        require_absolute=True,
+    )
+    if resolved_engine_path != database_path.resolve():
+        raise ValueError(
+            "The resolved database engine target does not match the isolated mock database."
+        )
+
     existed_before_connect = database_path.is_file()
     if existed_before_connect:
         with engine.connect() as connection:
@@ -172,75 +183,90 @@ def main() -> None:
     paths = _configuration_from_environment()
 
     from backend.database import models  # noqa: F401
-    from backend.database.connection import SessionLocal, engine, init_db
+    from backend.database.connection import (
+        SessionLocal,
+        get_engine,
+        init_db,
+        reset_engine,
+    )
     from backend.worker import VideoWorker
     from backend.worker_loop import WorkerLoop
 
     if _sqlite_path(settings.DATABASE_URL, require_absolute=False) != paths.database_path:
         raise ValueError("The application database engine is not the isolated mock database.")
 
-    _ensure_mock_database_guard(engine, paths.database_path)
-    init_db()
-    db = SessionLocal()
-    worker = VideoWorker(db=db)
-    loop = WorkerLoop(
-        db=db,
-        video_worker=worker,
-        poll_interval=settings.WORKER_POLL_INTERVAL_SECONDS,
-    )
+    engine = get_engine()
+    loop = None
+    try:
+        if (
+            _sqlite_path(
+                engine.url.render_as_string(hide_password=False),
+                require_absolute=True,
+            )
+            != paths.database_path
+        ):
+            raise ValueError("The resolved database engine target is not the isolated mock database.")
 
-    arguments = argparse.ArgumentParser()
-    arguments.add_argument(
-        "--once",
-        action="store_true",
-        help="Process at most one job from the isolated mock database, then exit.",
-    )
-    arguments.add_argument(
-        "--initialize-only",
-        action="store_true",
-        help="Initialize/verify the isolated mock database without processing jobs.",
-    )
-    options = arguments.parse_args()
+        _ensure_mock_database_guard(engine, paths.database_path)
+        init_db()
+        worker = VideoWorker(db_factory=SessionLocal)
+        loop = WorkerLoop(
+            db_factory=SessionLocal,
+            video_worker=worker,
+            poll_interval=settings.WORKER_POLL_INTERVAL_SECONDS,
+        )
 
-    if options.initialize_only:
-        db.close()
-        engine.dispose()
-        logger.info("Isolated mock-worker database initialized.")
-        return
-    if options.once:
-        try:
+        arguments = argparse.ArgumentParser()
+        arguments.add_argument(
+            "--once",
+            action="store_true",
+            help="Process at most one job from the isolated mock database, then exit.",
+        )
+        arguments.add_argument(
+            "--initialize-only",
+            action="store_true",
+            help="Initialize/verify the isolated mock database without processing jobs.",
+        )
+        options = arguments.parse_args()
+
+        if options.initialize_only:
+            logger.info("Isolated mock-worker database initialized.")
+            return
+        if options.once:
             job = worker.process_next()
             if job is None:
                 logger.info("No queued jobs in the isolated mock-worker database.")
             else:
                 logger.info("Mock job %s finished with status %s.", job.id, job.status)
-        finally:
-            db.close()
-            engine.dispose()
-        return
+            return
 
-    shutdown_event = threading.Event()
+        shutdown_event = threading.Event()
 
-    def shutdown_handler(signum, frame):
-        logger.warning("Received signal %s; stopping mock worker loop.", signum)
-        loop.stop()
-        shutdown_event.set()
+        def shutdown_handler(signum, frame):
+            shutdown_event.set()
 
-    signal.signal(signal.SIGINT, shutdown_handler)
-    signal.signal(signal.SIGTERM, shutdown_handler)
+        signal.signal(signal.SIGINT, shutdown_handler)
+        signal.signal(signal.SIGTERM, shutdown_handler)
 
-    loop.start()
-    logger.info(
-        "Isolated mock worker started on poll interval %.2fs.",
-        loop.poll_interval,
-    )
-    try:
+        loop.start()
+        logger.info(
+            "Isolated mock worker started on poll interval %.2fs.",
+            loop.poll_interval,
+        )
         while not shutdown_event.is_set():
             shutdown_event.wait(0.25)
     finally:
-        loop.stop()
-        db.close()
-        engine.dispose()
+        should_reset_engine = True
+        try:
+            if loop is not None:
+                if loop.stop() is False:
+                    should_reset_engine = False
+                    logger.warning(
+                        "Skipping engine reset because mock worker thread is still alive."
+                    )
+        finally:
+            if should_reset_engine:
+                reset_engine()
         logger.info("Isolated mock worker shutdown complete.")
 
 

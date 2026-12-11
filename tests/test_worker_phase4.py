@@ -118,7 +118,6 @@ def test_worker_loop_starts_and_stops_cleanly(tmp_path):
 
 def test_worker_entry_main_starts_loop_and_shuts_down_cleanly(monkeypatch):
     calls = []
-    db = type("MockDatabaseSession", (), {"close": lambda self: calls.append("db.close")})()
 
     class MockEvent:
         def __init__(self):
@@ -132,9 +131,9 @@ def test_worker_entry_main_starts_loop_and_shuts_down_cleanly(monkeypatch):
             return True
 
     class MockWorkerLoop:
-        def __init__(self, *, db, video_worker, poll_interval):
+        def __init__(self, *, db_factory, video_worker, poll_interval):
             self.poll_interval = poll_interval
-            calls.append(("loop.init", db, video_worker, poll_interval))
+            calls.append(("loop.init", db_factory, video_worker, poll_interval))
 
         def start(self):
             calls.append("loop.start")
@@ -143,12 +142,14 @@ def test_worker_entry_main_starts_loop_and_shuts_down_cleanly(monkeypatch):
             calls.append("loop.stop")
 
     mock_worker = object()
-    monkeypatch.setattr(worker_entry, "init_db", lambda: calls.append("init_db"))
-    monkeypatch.setattr(worker_entry, "SessionLocal", lambda: db)
+    mock_session_factory = object()
+    assert not hasattr(worker_entry, "init_db")
+    monkeypatch.setattr(worker_entry, "SessionLocal", mock_session_factory)
+    monkeypatch.setattr(worker_entry, "reset_engine", lambda: calls.append("reset_engine"))
     monkeypatch.setattr(
         worker_entry,
         "VideoWorker",
-        lambda *, db: calls.append(("worker.init", db)) or mock_worker,
+        lambda *, db_factory: calls.append(("worker.init", db_factory)) or mock_worker,
     )
     monkeypatch.setattr(worker_entry, "WorkerLoop", MockWorkerLoop)
     monkeypatch.setattr(worker_entry.threading, "Event", MockEvent)
@@ -160,14 +161,13 @@ def test_worker_entry_main_starts_loop_and_shuts_down_cleanly(monkeypatch):
 
     worker_entry.main()
 
-    assert calls[:3] == [
-        "init_db",
-        ("worker.init", db),
-        ("loop.init", db, mock_worker, worker_entry.settings.WORKER_POLL_INTERVAL_SECONDS),
+    assert calls[:2] == [
+        ("worker.init", mock_session_factory),
+        ("loop.init", mock_session_factory, mock_worker, worker_entry.settings.WORKER_POLL_INTERVAL_SECONDS),
     ]
     assert calls.count("loop.start") == 1
     assert calls.count("loop.stop") == 1
-    assert "db.close" in calls
+    assert calls.count("reset_engine") == 1
     assert ("signal", worker_entry.signal.SIGINT) in calls
     assert ("signal", worker_entry.signal.SIGTERM) in calls
 
