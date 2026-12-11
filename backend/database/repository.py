@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.util import identity_key
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from backend.database.models import (
@@ -921,6 +922,47 @@ class CreditRepository:
 
         return self.db.scalar(statement)
 
+    def _expire_cached_account(self, user_id: str) -> None:
+        """Expire only the cached UserCreditAccountDB instance for user_id if loaded."""
+        key = identity_key(UserCreditAccountDB, (user_id,))
+        cached = self.db.identity_map.get(key)
+        if cached is not None:
+            self.db.expire(cached)
+
+    def _ensure_sqlite_outer_transaction(self) -> None:
+        """Ensure SQLite has an active outer BEGIN before SAVEPOINT.
+
+        Python's sqlite3 driver does not emit BEGIN on SELECT statements, so
+        issuing SAVEPOINT / RELEASE SAVEPOINT without an active outer BEGIN
+        would prematurely commit to SQLite before the caller commits.
+        """
+        conn = self.db.connection()
+        if conn.dialect.name != "sqlite":
+            return
+        driver_conn = getattr(conn.connection, "driver_connection", None)
+        if driver_conn is not None and not getattr(driver_conn, "in_transaction", True):
+            conn.exec_driver_sql("BEGIN")
+
+    @staticmethod
+    def _validate_matching_ledger_entry(
+        existing: CreditLedgerEntryDB,
+        *,
+        entry_id: str,
+        user_id: str,
+        amount_microcredits: int,
+        entry_type: str,
+        reference_id: str | None,
+    ) -> None:
+        if (
+            existing.user_id != user_id
+            or existing.amount_microcredits != amount_microcredits
+            or existing.entry_type != entry_type
+            or existing.reference_id != reference_id
+        ):
+            raise ValueError(
+                f"Conflicting credit ledger entry for id {entry_id}."
+            )
+
     # ---------------------------------------------------------
     # CREATE ACCOUNT
     # ---------------------------------------------------------
@@ -940,8 +982,17 @@ class CreditRepository:
             balance_microcredits=0,
         )
 
-        self.db.add(account)
-        self.db.flush()
+        try:
+            self._ensure_sqlite_outer_transaction()
+            with self.db.begin_nested():
+                self.db.add(account)
+                self.db.flush()
+        except IntegrityError:
+            existing = self.get_account(user_id)
+            if existing is None:
+                raise
+            return existing
+
         self.db.refresh(account)
 
         return account
@@ -981,17 +1032,28 @@ class CreditRepository:
                 "Credit amount must be greater than zero."
             )
 
-        account = self.get_account(user_id)
+        resolved_entry_id = entry_id or str(uuid4())
 
-        if account is None:
-            account = self.create_account(user_id)
+        if entry_id is not None:
+            existing_entry = self.db.get(
+                CreditLedgerEntryDB,
+                resolved_entry_id,
+            )
+            if existing_entry is not None:
+                self._validate_matching_ledger_entry(
+                    existing_entry,
+                    entry_id=resolved_entry_id,
+                    user_id=user_id,
+                    amount_microcredits=amount_microcredits,
+                    entry_type=entry_type,
+                    reference_id=reference_id,
+                )
+                return existing_entry
 
-        account.balance_microcredits += (
-            amount_microcredits
-        )
+        self.create_account(user_id)
 
         entry = CreditLedgerEntryDB(
-            id=entry_id or str(uuid4()),
+            id=resolved_entry_id,
             user_id=user_id,
             amount_microcredits=amount_microcredits,
             entry_type=entry_type,
@@ -999,9 +1061,52 @@ class CreditRepository:
             description=description,
         )
 
-        self.db.add(entry)
+        now = datetime.now(timezone.utc)
 
-        self.db.flush()
+        try:
+            self._ensure_sqlite_outer_transaction()
+            with self.db.begin_nested():
+                self.db.add(entry)
+                self.db.flush()
+
+                result = self.db.execute(
+                    update(UserCreditAccountDB)
+                    .where(UserCreditAccountDB.user_id == user_id)
+                    .values(
+                        balance_microcredits=(
+                            UserCreditAccountDB.balance_microcredits
+                            + amount_microcredits
+                        ),
+                        updated_at=now,
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+
+                if result.rowcount != 1:
+                    raise RuntimeError(
+                        f"Expected to update one credit account for user {user_id}, "
+                        f"updated {result.rowcount}."
+                    )
+        except IntegrityError:
+            if entry_id is None:
+                raise
+            existing_entry = self.db.get(
+                CreditLedgerEntryDB,
+                resolved_entry_id,
+            )
+            if existing_entry is None:
+                raise
+            self._validate_matching_ledger_entry(
+                existing_entry,
+                entry_id=resolved_entry_id,
+                user_id=user_id,
+                amount_microcredits=amount_microcredits,
+                entry_type=entry_type,
+                reference_id=reference_id,
+            )
+            return existing_entry
+
+        self._expire_cached_account(user_id)
         self.db.refresh(entry)
 
         return entry
@@ -1010,7 +1115,6 @@ class CreditRepository:
     # DEDUCT CREDITS
     # ---------------------------------------------------------
 
-    
     def deduct_credits(
         self,
         user_id: str,
@@ -1055,8 +1159,10 @@ class CreditRepository:
                 balance_microcredits=(
                     UserCreditAccountDB.balance_microcredits
                     - amount_microcredits
-                )
+                ),
+                updated_at=datetime.now(timezone.utc),
             )
+            .execution_options(synchronize_session=False)
         )
 
         result = self.db.execute(statement)
@@ -1065,6 +1171,8 @@ class CreditRepository:
             raise ValueError(
                 "Insufficient credits."
             )
+
+        self._expire_cached_account(user_id)
 
         # ---------------------------------------------------------
         # CREATE LEDGER ENTRY
