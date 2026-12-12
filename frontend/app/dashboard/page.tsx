@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuthSession } from "../useAuthSession";
+import { startRazorpayCheckout } from "../razorpayCheckout";
 import {
   formatPlanPrice,
   resolvePlanPricing,
@@ -92,6 +93,9 @@ export default function DashboardPage() {
   const [plansError, setPlansError] = useState("");
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>("monthly");
+  const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutSuccess, setCheckoutSuccess] = useState("");
 
   // Video preview & download states
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
@@ -972,6 +976,17 @@ export default function DashboardPage() {
               )}
             </div>
 
+            {checkoutError && (
+              <div className="mb-4 rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-200">
+                {checkoutError}
+              </div>
+            )}
+            {checkoutSuccess && (
+              <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200">
+                {checkoutSuccess}
+              </div>
+            )}
+
             {plansLoading && (
               <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
                 <div className="flex flex-col items-center gap-3">
@@ -1112,12 +1127,55 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="mt-8">
-                          <Link
-                            href="/#try-generator"
-                            className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110"
-                          >
-                            Select {plan.name}
-                          </Link>
+                          {pricing.is_free ? (
+                            <Link
+                              href="/#try-generator"
+                              className="flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10"
+                            >
+                              Start Free
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={
+                                !token ||
+                                pricing.amount_cents === null ||
+                                checkoutPlanId !== null
+                              }
+                              onClick={async () => {
+                                if (!token) return;
+                                setCheckoutError("");
+                                setCheckoutSuccess("");
+                                setCheckoutPlanId(plan.id);
+                                try {
+                                  const res = await startRazorpayCheckout({
+                                    token,
+                                    planId: plan.id,
+                                    billingInterval,
+                                  });
+                                  setCheckoutSuccess(
+                                    `${plan.name} (${billingInterval}) activated! New balance: ${res.balance_credits.toLocaleString()} credits.`,
+                                  );
+                                  window.dispatchEvent(new Event("prismxp:credits-updated"));
+                                } catch (err) {
+                                  const msg =
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Checkout could not be completed.";
+                                  if (msg !== "Checkout cancelled.") {
+                                    setCheckoutError(msg);
+                                  }
+                                } finally {
+                                  setCheckoutPlanId(null);
+                                }
+                              }}
+                              className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {checkoutPlanId === plan.id
+                                ? "Opening Razorpay..."
+                                : `Upgrade to ${plan.name}`}
+                            </button>
+                          )}
                         </div>
                       </div>
                   );

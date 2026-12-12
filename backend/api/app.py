@@ -7,6 +7,7 @@ from sqlalchemy import text
 from backend.api.admin_model_routes import router as admin_model_router
 from backend.api.admin_routes import router as admin_router
 from backend.api.auth_routes import router as auth_router
+from backend.api.billing_routes import router as billing_router
 from backend.api.routes import router
 from backend.api.subscription_routes import router as subscription_router
 from backend.api.credit_routes import router as credit_router
@@ -88,6 +89,7 @@ def readiness_check():
 
 app.include_router(router)
 app.include_router(auth_router)
+app.include_router(billing_router)
 app.include_router(subscription_router)
 app.include_router(credit_router)
 app.include_router(plan_router)

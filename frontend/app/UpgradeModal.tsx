@@ -135,11 +135,10 @@ export default function UpgradeModal({
           {/* Purchasing status notice */}
           <div className="mt-5 rounded-xl border border-violet-500/30 bg-violet-950/40 p-3 text-xs text-violet-200">
             <p className="font-medium text-violet-100">
-              Online subscription checkout is coming soon.
+              Instant plan upgrades available via Razorpay Checkout.
             </p>
             <p className="mt-0.5 text-violet-300/80">
-              You can view and compare all plan tiers below to choose the right
-              tier for your workflow.
+              Compare plan tiers or upgrade from your Dashboard under Plans &amp; Pricing.
             </p>
           </div>
 

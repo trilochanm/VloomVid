@@ -40,7 +40,7 @@ PROTECTED_DB_PATHS = {
 PROTECTED_BACKUP_DIR = (REPO_ROOT / "backups").resolve()
 
 BASELINE_REVISION = "0000_create_initial_users_and_video_jobs"
-HEAD_REVISION = "c42b7a9d1e6f"
+HEAD_REVISION = "e4f8c1d2a9b0"
 EXPECTED_LINEAR_CHAIN = [
     "0000_create_initial_users_and_video_jobs",
     "d6a56fea1445",
@@ -59,6 +59,7 @@ EXPECTED_LINEAR_CHAIN = [
     "a7c92d4e5f10",
     "b6c1e84a7f20",
     "c42b7a9d1e6f",
+    "e4f8c1d2a9b0",
 ]
 
 
@@ -262,7 +263,7 @@ def test_alembic_revision_graph_is_linear_and_complete():
     revisions_head_to_base = [rev.revision for rev in script.walk_revisions("base", "head")]
     revisions_base_to_head = list(reversed(revisions_head_to_base))
     assert revisions_base_to_head == EXPECTED_LINEAR_CHAIN
-    assert len(revisions_base_to_head) == len(set(revisions_base_to_head)) == 17
+    assert len(revisions_base_to_head) == len(set(revisions_base_to_head)) == len(EXPECTED_LINEAR_CHAIN)
 
     d6_rev = script.get_revision("d6a56fea1445")
     assert d6_rev is not None

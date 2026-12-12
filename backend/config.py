@@ -453,6 +453,23 @@ class Settings(BaseSettings):
     WELCOME_CREDITS_MICROCREDITS: int = 0
 
     # =========================================================
+    # Razorpay Payment Gateway
+    # =========================================================
+
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = Field(
+        default="",
+        repr=False,
+        description="Razorpay API Key Secret; never expose to clients.",
+    )
+    RAZORPAY_WEBHOOK_SECRET: str = Field(
+        default="",
+        repr=False,
+        description="Razorpay Webhook signing secret for X-Razorpay-Signature verification.",
+    )
+    RAZORPAY_API_BASE_URL: str = "https://api.razorpay.com/v1"
+
+    # =========================================================
     # Application
     # =========================================================
 

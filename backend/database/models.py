@@ -1061,3 +1061,177 @@ class ManagedVideoModelDB(Base):
         default=utc_now,
         onupdate=utc_now,
     )
+
+
+class PaymentOrderDB(Base):
+    """
+    Persistent record of a payment-gateway checkout order (e.g. Razorpay).
+
+    Amount and currency are resolved authoritatively on the server from
+    ``plan_prices`` and never trusted from client payloads.
+    """
+
+    __tablename__ = "payment_orders"
+    __table_args__ = (
+        CheckConstraint(
+            "billing_interval IN ('monthly', 'annual')",
+            name="ck_payment_orders_billing_interval",
+        ),
+        CheckConstraint(
+            "amount_cents > 0",
+            name="ck_payment_orders_positive_amount",
+        ),
+        CheckConstraint(
+            "status IN ('created', 'paid', 'failed', 'refunded')",
+            name="ck_payment_orders_status",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    plan_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("plans.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    plan_price_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey("plan_prices.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+
+    billing_interval: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="razorpay",
+    )
+
+    provider_order_id: Mapped[str] = mapped_column(
+        String(120),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+
+    provider_payment_id: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+        unique=True,
+    )
+
+    provider_signature: Mapped[str | None] = mapped_column(
+        String(256),
+        nullable=True,
+    )
+
+    amount_cents: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    currency: Mapped[str] = mapped_column(
+        String(3),
+        nullable=False,
+        default="USD",
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="created",
+        index=True,
+    )
+
+    subscription_id: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+
+class PaymentWebhookEventDB(Base):
+    """
+    Idempotency and audit log for verified payment-gateway webhook deliveries.
+    """
+
+    __tablename__ = "payment_webhook_events"
+
+    id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="razorpay",
+    )
+
+    event_id: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+
+    event_type: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    provider_order_id: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+        index=True,
+    )
+
+    provider_payment_id: Mapped[str | None] = mapped_column(
+        String(120),
+        nullable=True,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="processed",
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )

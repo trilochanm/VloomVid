@@ -533,3 +533,88 @@ def test_pg_c2c2_h4_real_server_sql_error_recovers_via_savepoint(
         assert acc.balance_microcredits == 0
     finally:
         verify_db.close()
+
+
+def test_pg_razorpay_concurrent_verify_and_webhook_fulfill_once(pg_session_factory):
+    """Concurrent checkout verify + webhook fulfillment of the same paid order on
+    PostgreSQL must activate exactly one subscription and release credits once."""
+    from backend.database.models import PaymentOrderDB
+    from backend.services.razorpay_service import RazorpayBillingService
+
+    user_id = f"pg-rzp-{uuid4().hex[:10]}"
+    now = datetime.now(timezone.utc)
+    order_id = str(uuid4())
+
+    seed_db = pg_session_factory()
+    try:
+        _ensure_creator_plan(seed_db)
+        seed_db.add(
+            UserDB(
+                id=user_id,
+                email=f"{user_id}@example.com",
+                password_hash=hash_password("PgRzp123!"),
+                is_active=True,
+            )
+        )
+        seed_db.flush()
+        seed_db.add(
+            PaymentOrderDB(
+                id=order_id,
+                user_id=user_id,
+                plan_id="creator",
+                plan_price_id="creator:monthly:v1",
+                billing_interval="monthly",
+                provider="razorpay",
+                provider_order_id=f"order_{uuid4().hex[:14]}",
+                amount_cents=1099,
+                currency="USD",
+                status="created",
+            )
+        )
+        seed_db.commit()
+    finally:
+        seed_db.close()
+
+    barrier = threading.Barrier(2)
+    errors: list[Exception] = []
+
+    def fulfill(pay_suffix: str):
+        db = pg_session_factory()
+        try:
+            svc = RazorpayBillingService(db)
+            barrier.wait(timeout=10)
+            svc._fulfill_paid_order(
+                order_id=order_id,
+                provider_payment_id=f"pay_{pay_suffix}",
+                provider_signature=None,
+            )
+        except Exception as exc:
+            db.rollback()
+            errors.append(exc)
+        finally:
+            db.close()
+
+    threads = [threading.Thread(target=fulfill, args=(s,)) for s in ("a", "a")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert errors == []
+
+    verify_db = pg_session_factory()
+    try:
+        repo = CreditRepository(verify_db)
+        assert repo.get_balance(user_id) == 1099 * MICROCREDITS_PER_CREDIT
+        active = verify_db.scalar(
+            select(func.count())
+            .select_from(UserSubscriptionDB)
+            .where(
+                UserSubscriptionDB.user_id == user_id,
+                UserSubscriptionDB.status == "active",
+            )
+        )
+        assert active == 1
+        assert len(repo.get_ledger(user_id)) == 1
+    finally:
+        verify_db.close()
