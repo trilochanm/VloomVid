@@ -1,8 +1,9 @@
 import calendar
 from datetime import datetime, timedelta, timezone
+import logging
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,6 +24,8 @@ from backend.database.repository import (
 MICROCREDITS_PER_CREDIT = 100
 SUBSCRIPTION_RELEASE_ENTRY_TYPE = "subscription"
 SUBSCRIPTION_EXPIRY_ENTRY_TYPE = "subscription_expiry"
+
+logger = logging.getLogger(__name__)
 
 
 class PaidSubscriptionCheckoutUnavailableError(ValueError):
@@ -98,6 +101,15 @@ def _expiry_entry_id(subscription_id: str, cycle: int) -> str:
         uuid5(
             NAMESPACE_URL,
             f"subscription-credit-expiry:{subscription_id}:{cycle}",
+        )
+    )
+
+
+def _period_end_expiry_entry_id(subscription_id: str) -> str:
+    return str(
+        uuid5(
+            NAMESPACE_URL,
+            f"subscription-period-end-expiry:{subscription_id}",
         )
     )
 
@@ -418,14 +430,15 @@ class SubscriptionService:
                 raise
             return existing
 
-    def _expire_unused_credits(
+    def _calculate_remaining_subscription_credits(
         self,
         subscription: UserSubscriptionDB,
-        cycle: int,
-    ) -> None:
+    ) -> tuple[CreditLedgerEntryDB | None, int]:
         """
-        Expire whatever remains of the previous monthly release so unused
-        subscription credits never roll over into the next month.
+        Compute unused microcredits remaining from the latest monthly release of
+        ``subscription`` while preserving non-expiring bonus/welcome credits.
+
+        Assumes caller holds ``_lock_credit_account(subscription.user_id)``.
         """
         previous = self.db.scalars(
             select(CreditLedgerEntryDB)
@@ -444,7 +457,7 @@ class SubscriptionService:
             .order_by(CreditLedgerEntryDB.created_at.desc())
         ).first()
         if previous is None:
-            return
+            return None, 0
 
         # Read the latest balance directly from the database while holding the
         # per-user account lock to avoid stale ORM identity-map values.
@@ -458,7 +471,7 @@ class SubscriptionService:
         )
         # Deduct net usage (generation charges minus refunds) since the previous
         # subscription release so non-expiring bonus/welcome credits are preserved
-        # even when deductions occur before renewal expiry.
+        # even when deductions occur before renewal/termination expiry.
         net_usage_delta = (
             self.db.scalar(
                 select(
@@ -475,22 +488,215 @@ class SubscriptionService:
             )
             or 0
         )
-        net_spent_since_previous = max(0, -int(net_usage_delta))
-        remaining_subscription = max(
-            0, previous.amount_microcredits - net_spent_since_previous
+        # Also subtract any expiry or payment-refund clawback already recorded
+        # against this same cycle release so sequential expiry + refund events
+        # can never double-deduct into unrelated bonus credits.
+        prior_settlement_delta = (
+            self.db.scalar(
+                select(
+                    func.coalesce(
+                        func.sum(CreditLedgerEntryDB.amount_microcredits),
+                        0,
+                    )
+                ).where(
+                    CreditLedgerEntryDB.user_id == subscription.user_id,
+                    CreditLedgerEntryDB.entry_type.in_(
+                        (SUBSCRIPTION_EXPIRY_ENTRY_TYPE, "payment_refund")
+                    ),
+                    CreditLedgerEntryDB.reference_id == previous.reference_id,
+                    CreditLedgerEntryDB.created_at >= previous.created_at,
+                    CreditLedgerEntryDB.id != previous.id,
+                )
+            )
+            or 0
         )
-        unused = min(balance, remaining_subscription)
-        if unused <= 0:
-            return
+        net_spent_since_previous = max(0, -int(net_usage_delta))
+        already_settled_since_previous = max(0, -int(prior_settlement_delta))
+        remaining_subscription = max(
+            0,
+            previous.amount_microcredits
+            - net_spent_since_previous
+            - already_settled_since_previous,
+        )
+        unused = min(max(0, int(balance)), remaining_subscription)
+        return previous, unused
 
-        self.credit_repository.deduct_credits(
+    def expire_remaining_credits_for_subscription(
+        self,
+        subscription: UserSubscriptionDB,
+        *,
+        entry_id: str,
+        entry_type: str = SUBSCRIPTION_EXPIRY_ENTRY_TYPE,
+        description: str = "Unused subscription credits expired at period end",
+    ) -> CreditLedgerEntryDB | None:
+        """
+        Idempotently deduct remaining unused credits belonging to ``subscription``.
+        Caller must hold ``_lock_credit_account(subscription.user_id)``.
+        """
+        existing = self.db.get(CreditLedgerEntryDB, entry_id)
+        if existing is not None:
+            return existing
+
+        previous, unused = self._calculate_remaining_subscription_credits(
+            subscription
+        )
+        if previous is None or unused <= 0:
+            return None
+
+        return self.credit_repository.deduct_credits(
             user_id=subscription.user_id,
             amount_microcredits=unused,
-            entry_type=SUBSCRIPTION_EXPIRY_ENTRY_TYPE,
+            entry_type=entry_type,
             reference_id=previous.reference_id,
-            description="Unused monthly subscription credits expired",
-            entry_id=_expiry_entry_id(subscription.id, cycle),
+            description=description,
+            entry_id=entry_id,
         )
+
+    def _expire_unused_credits(
+        self,
+        subscription: UserSubscriptionDB,
+        cycle: int,
+    ) -> None:
+        """
+        Expire whatever remains of the previous monthly release so unused
+        subscription credits never roll over into the next month.
+        """
+        self.expire_remaining_credits_for_subscription(
+            subscription,
+            entry_id=_expiry_entry_id(subscription.id, cycle),
+            entry_type=SUBSCRIPTION_EXPIRY_ENTRY_TYPE,
+            description="Unused monthly subscription credits expired",
+        )
+
+    def expire_ended_subscription(
+        self,
+        subscription_id: str,
+        *,
+        now: datetime | None = None,
+    ) -> bool:
+        """
+        Expire a subscription whose ``current_period_end`` has been reached:
+        - Acquires the per-user credit account lock.
+        - Expires remaining unused subscription credits (preserving bonus credits).
+        - Transitions subscription ``status`` to ``'expired'``.
+
+        Returns True if the subscription transitioned to ``'expired'``, False if
+        not yet ended or already expired.
+        """
+        resolved_now = _as_utc(now or datetime.now(timezone.utc))
+        subscription = self.subscription_repository.get_by_id(subscription_id)
+        if subscription is None:
+            raise ValueError(f"Subscription not found: {subscription_id}")
+
+        if subscription.status not in {"active", "cancelled"}:
+            return False
+        if resolved_now < _as_utc(subscription.current_period_end):
+            return False
+
+        try:
+            self.credit_repository.create_account(subscription.user_id)
+            self._lock_credit_account(subscription.user_id)
+
+            self.db.expire(subscription)
+            subscription = self.subscription_repository.get_by_id(
+                subscription_id
+            )
+            if (
+                subscription is None
+                or subscription.status not in {"active", "cancelled"}
+                or resolved_now < _as_utc(subscription.current_period_end)
+            ):
+                self.db.commit()
+                return False
+
+            self._ensure_sqlite_outer_transaction()
+            with self.db.begin_nested():
+                self.expire_remaining_credits_for_subscription(
+                    subscription,
+                    entry_id=_period_end_expiry_entry_id(subscription.id),
+                    entry_type=SUBSCRIPTION_EXPIRY_ENTRY_TYPE,
+                    description="Unused subscription credits expired at period end",
+                )
+                subscription.status = "expired"
+                subscription.updated_at = resolved_now
+                self.db.flush()
+
+            self.db.commit()
+            return True
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def process_due_subscriptions(
+        self,
+        *,
+        now: datetime | None = None,
+        batch_size: int = 100,
+    ) -> dict[str, int]:
+        """
+        Periodic lifecycle sweep across active and ended subscriptions:
+        1. Subscriptions past ``current_period_end`` have unused subscription
+           credits expired and transition to ``status='expired'``.
+        2. Active multi-month (annual) subscriptions inside their billing period
+           receive due monthly credit releases one month at a time.
+        """
+        resolved_now = _as_utc(now or datetime.now(timezone.utc))
+        candidate_ids = list(
+            self.db.scalars(
+                select(UserSubscriptionDB.id)
+                .where(
+                    or_(
+                        UserSubscriptionDB.status == "active",
+                        and_(
+                            UserSubscriptionDB.status == "cancelled",
+                            UserSubscriptionDB.current_period_end
+                            <= resolved_now,
+                        ),
+                    )
+                )
+                .order_by(UserSubscriptionDB.current_period_end.asc())
+                .limit(max(1, int(batch_size)))
+            ).all()
+        )
+
+        processed = 0
+        expired = 0
+        released = 0
+        errors = 0
+
+        for sub_id in candidate_ids:
+            try:
+                sub = self.subscription_repository.get_by_id(sub_id)
+                if sub is None:
+                    continue
+                processed += 1
+                if _as_utc(sub.current_period_end) <= resolved_now:
+                    if self.expire_ended_subscription(sub.id, now=resolved_now):
+                        expired += 1
+                elif sub.status == "active":
+                    cycle = release_cycle_index(sub.started_at, resolved_now)
+                    already_released = (
+                        cycle >= 0 and self._find_release(sub, cycle) is not None
+                    )
+                    entry = self.release_monthly_credits(
+                        sub.id, now=resolved_now
+                    )
+                    if entry is not None and not already_released:
+                        released += 1
+            except Exception:
+                self.db.rollback()
+                errors += 1
+                logger.exception(
+                    "Error processing subscription lifecycle for %s",
+                    sub_id,
+                )
+
+        return {
+            "processed": processed,
+            "expired": expired,
+            "released": released,
+            "errors": errors,
+        }
 
 
     # ---------------------------------------------------------

@@ -21,10 +21,10 @@ import hmac
 import json
 import logging
 from typing import Any
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,7 @@ from backend.config import settings
 from backend.database.models import (
     PaymentOrderDB,
     PaymentWebhookEventDB,
+    PlanDB,
     PlanPriceDB,
     UserDB,
     UserSubscriptionDB,
@@ -41,7 +42,13 @@ from backend.database.repository import (
     PlanRepository,
     SubscriptionRepository,
 )
-from backend.services.subscription_service import SubscriptionService
+from backend.services.subscription_service import (
+    SubscriptionService,
+    _as_utc,
+    _period_end_expiry_entry_id,
+    resolve_monthly_credit_release,
+    resolve_plan_concurrency_limit,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -331,19 +338,27 @@ class RazorpayBillingService:
             raise ValueError("Invalid webhook JSON payload.") from exc
 
         event_type = str(payload.get("event") or "").strip()
-        payment_entity = (
-            payload.get("payload", {}).get("payment", {}).get("entity", {}) or {}
-        )
-        order_entity = (
-            payload.get("payload", {}).get("order", {}).get("entity", {}) or {}
-        )
+        payload_root = payload.get("payload", {}) or {}
+        payment_entity = payload_root.get("payment", {}).get("entity", {}) or {}
+        order_entity = payload_root.get("order", {}).get("entity", {}) or {}
+        refund_entity = payload_root.get("refund", {}).get("entity", {}) or {}
+        dispute_entity = payload_root.get("dispute", {}).get("entity", {}) or {}
+
         provider_order_id = (
-            payment_entity.get("order_id") or order_entity.get("id") or None
+            payment_entity.get("order_id")
+            or order_entity.get("id")
+            or refund_entity.get("order_id")
+            or None
         )
-        provider_payment_id = payment_entity.get("id") or None
+        provider_payment_id = (
+            payment_entity.get("id")
+            or refund_entity.get("payment_id")
+            or dispute_entity.get("payment_id")
+            or None
+        )
 
         resolved_event_id = (event_id_header or "").strip() or (
-            f"rzp:{event_type}:{provider_order_id or 'none'}:{provider_payment_id or hashlib.sha256(raw_body).hexdigest()[:16]}"
+            f"rzp:{event_type}:{provider_order_id or 'none'}:{provider_payment_id or refund_entity.get('id') or dispute_entity.get('id') or hashlib.sha256(raw_body).hexdigest()[:16]}"
         )
 
         # Deduplicate webhook deliveries via payment_webhook_events.event_id
@@ -398,6 +413,30 @@ class RazorpayBillingService:
                 order.status = "failed"
                 order.updated_at = datetime.now(timezone.utc)
                 self.db.commit()
+                event_status = "processed"
+        elif event_type in {
+            "refund.processed",
+            "refund.created",
+            "payment.dispute.lost",
+        } and (provider_payment_id or provider_order_id):
+            order = None
+            if provider_payment_id:
+                order = self.db.scalar(
+                    select(PaymentOrderDB).where(
+                        PaymentOrderDB.provider_payment_id == provider_payment_id
+                    )
+                )
+            if order is None and provider_order_id:
+                order = self.db.scalar(
+                    select(PaymentOrderDB).where(
+                        PaymentOrderDB.provider_order_id == provider_order_id
+                    )
+                )
+            if order is not None:
+                self._handle_order_refund_or_dispute(
+                    order_id=order.id,
+                    event_type=event_type,
+                )
                 event_status = "processed"
 
         try:
@@ -470,6 +509,8 @@ class RazorpayBillingService:
             period_end = now + timedelta(days=period_days)
 
             # Cancel any existing active subscription (e.g. Free -> Paid upgrade)
+            # and expire its remaining unused subscription credits so unused
+            # monthly credits never roll over across plan upgrades.
             existing_active = list(
                 self.db.scalars(
                     select(UserSubscriptionDB).where(
@@ -479,6 +520,11 @@ class RazorpayBillingService:
                 ).all()
             )
             for active_sub in existing_active:
+                self.subscription_service.expire_remaining_credits_for_subscription(
+                    active_sub,
+                    entry_id=_period_end_expiry_entry_id(active_sub.id),
+                    description="Unused subscription credits expired on plan change",
+                )
                 active_sub.status = "cancelled"
                 active_sub.cancelled_at = now
                 active_sub.updated_at = now
@@ -515,3 +561,231 @@ class RazorpayBillingService:
         except Exception:
             self.db.rollback()
             raise
+
+    def _handle_order_refund_or_dispute(
+        self,
+        *,
+        order_id: str,
+        event_type: str,
+    ) -> bool:
+        """
+        Idempotently mark a refunded/disputed order as ``refunded``, cancel its
+        linked active subscription, and claw back remaining unused subscription
+        credits (capped at available balance and preserving bonus credits).
+        """
+        try:
+            order = self.db.get(PaymentOrderDB, order_id)
+            if order is None:
+                return False
+
+            self.credit_repository.create_account(order.user_id)
+            self.subscription_service._lock_credit_account(order.user_id)
+
+            self.db.expire(order)
+            order = self.db.get(PaymentOrderDB, order_id)
+            if order is None:
+                self.db.commit()
+                return False
+
+            if order.status == "refunded":
+                self.db.commit()
+                return False
+
+            now = datetime.now(timezone.utc)
+            clawback_entry_id = str(
+                uuid5(
+                    NAMESPACE_URL,
+                    f"payment-order-refund-clawback:{order.id}",
+                )
+            )
+
+            self.subscription_service._ensure_sqlite_outer_transaction()
+            with self.db.begin_nested():
+                order.status = "refunded"
+                order.updated_at = now
+
+                if order.subscription_id:
+                    sub = self.subscription_repository.get_by_id(
+                        order.subscription_id
+                    )
+                    if sub is not None:
+                        self.subscription_service.expire_remaining_credits_for_subscription(
+                            sub,
+                            entry_id=clawback_entry_id,
+                            entry_type="payment_refund",
+                            description=f"Subscription credits reversed ({event_type})",
+                        )
+                        if sub.status == "active":
+                            sub.status = "cancelled"
+                            sub.cancelled_at = now
+                            sub.updated_at = now
+
+                self.db.flush()
+
+            self.db.commit()
+            return True
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _serialize_subscription_summary(
+        self,
+        sub: UserSubscriptionDB | None,
+    ) -> dict[str, Any] | None:
+        if sub is None:
+            return None
+
+        plan = self.plan_repository.get_by_id(sub.plan_id)
+        linked_order = self.db.scalars(
+            select(PaymentOrderDB)
+            .where(PaymentOrderDB.subscription_id == sub.id)
+            .order_by(PaymentOrderDB.created_at.desc())
+        ).first()
+
+        if linked_order is not None:
+            billing_interval = linked_order.billing_interval
+            amount_cents = linked_order.amount_cents
+            currency = linked_order.currency
+        else:
+            period_days = (
+                _as_utc(sub.current_period_end)
+                - _as_utc(sub.current_period_start)
+            ).days
+            billing_interval = (
+                "free"
+                if sub.plan_id == "free"
+                else ("annual" if period_days >= 300 else "monthly")
+            )
+            amount_cents = plan.price_cents if plan is not None else 0
+            currency = "USD"
+
+        monthly_credits = (
+            resolve_monthly_credit_release(
+                plan,
+                self.plan_repository.get_prices_for_plan(plan.id),
+            )
+            if plan is not None
+            else 0
+        )
+        concurrency_limit = resolve_plan_concurrency_limit(plan)
+
+        return {
+            "subscription_id": sub.id,
+            "plan_id": sub.plan_id,
+            "plan_name": plan.name if plan is not None else sub.plan_id,
+            "status": sub.status,
+            "billing_interval": billing_interval,
+            "amount_cents": amount_cents,
+            "currency": currency,
+            "monthly_credits": monthly_credits,
+            "concurrency_limit": concurrency_limit,
+            "started_at": sub.started_at,
+            "current_period_start": sub.current_period_start,
+            "current_period_end": sub.current_period_end,
+            "cancelled_at": sub.cancelled_at,
+        }
+
+    def get_user_billing_summary(self, user_id: str) -> dict[str, Any]:
+        """
+        Return the user's active subscription, latest subscription (including
+        expired or cancelled state for renewal prompts), and payment gateway status.
+        """
+        now = datetime.now(timezone.utc)
+        active_sub = self.subscription_repository.get_active_for_user(user_id)
+        if (
+            active_sub is not None
+            and _as_utc(active_sub.current_period_end) <= now
+        ):
+            self.subscription_service.expire_ended_subscription(
+                active_sub.id,
+                now=now,
+            )
+            active_sub = self.subscription_repository.get_active_for_user(
+                user_id
+            )
+
+        latest_sub = self.db.scalars(
+            select(UserSubscriptionDB)
+            .where(UserSubscriptionDB.user_id == user_id)
+            .order_by(
+                UserSubscriptionDB.created_at.desc(),
+                UserSubscriptionDB.id.desc(),
+            )
+        ).first()
+
+        return {
+            "razorpay_enabled": self.client.is_configured(),
+            "active_subscription": self._serialize_subscription_summary(
+                active_sub
+            ),
+            "latest_subscription": self._serialize_subscription_summary(
+                latest_sub
+            ),
+            "effective_concurrency_limit": (
+                self.subscription_service.get_user_concurrency_limit(user_id)
+            ),
+        }
+
+    def list_user_orders(
+        self,
+        user_id: str,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Return paginated customer-safe payment history for ``user_id``."""
+        safe_limit = max(1, min(100, int(limit)))
+        safe_offset = max(0, int(offset))
+
+        total = (
+            self.db.scalar(
+                select(func.count())
+                .select_from(PaymentOrderDB)
+                .where(PaymentOrderDB.user_id == user_id)
+            )
+            or 0
+        )
+
+        rows = list(
+            self.db.scalars(
+                select(PaymentOrderDB)
+                .where(PaymentOrderDB.user_id == user_id)
+                .order_by(
+                    PaymentOrderDB.created_at.desc(),
+                    PaymentOrderDB.id.desc(),
+                )
+                .offset(safe_offset)
+                .limit(safe_limit)
+            ).all()
+        )
+
+        plan_ids = {row.plan_id for row in rows}
+        plan_names: dict[str, str] = {}
+        if plan_ids:
+            for plan in self.db.scalars(
+                select(PlanDB).where(PlanDB.id.in_(plan_ids))
+            ).all():
+                plan_names[plan.id] = plan.name
+
+        return {
+            "total": int(total),
+            "limit": safe_limit,
+            "offset": safe_offset,
+            "orders": [
+                {
+                    "order_id": row.id,
+                    "razorpay_order_id": row.provider_order_id,
+                    "razorpay_payment_id": row.provider_payment_id,
+                    "subscription_id": row.subscription_id,
+                    "plan_id": row.plan_id,
+                    "plan_name": plan_names.get(row.plan_id, row.plan_id),
+                    "billing_interval": row.billing_interval,
+                    "amount_cents": row.amount_cents,
+                    "currency": row.currency,
+                    "status": row.status,
+                    "created_at": row.created_at,
+                    "paid_at": row.paid_at,
+                }
+                for row in rows
+            ],
+        }

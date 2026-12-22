@@ -555,6 +555,21 @@ class VideoWorker:
             manager = JobManager(db)
             return manager.recover_stale_jobs(timeout_seconds=timeout_seconds)
 
+    def process_due_subscriptions(
+        self,
+        *,
+        batch_size: int = 100,
+    ) -> dict[str, int]:
+        """
+        Run one subscription lifecycle sweep (period-end expiry and monthly
+        credit releases for multi-month subscriptions) in an isolated session.
+        """
+        from backend.services.subscription_service import SubscriptionService
+
+        with self._session_scope() as db:
+            service = SubscriptionService(db)
+            return service.process_due_subscriptions(batch_size=batch_size)
+
     # =========================================================
     # RETRY CLASSIFICATION
     # =========================================================

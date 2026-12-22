@@ -618,3 +618,111 @@ def test_pg_razorpay_concurrent_verify_and_webhook_fulfill_once(pg_session_facto
         assert len(repo.get_ledger(user_id)) == 1
     finally:
         verify_db.close()
+
+
+def test_pg_concurrent_period_end_expiry_and_refund_clawback_preserve_bonus(
+    pg_session_factory,
+):
+    """Concurrent period-end subscription expiry and Razorpay refund clawback on
+    PostgreSQL must serialize on SELECT ... FOR UPDATE and never double-deduct
+    into the user's welcome bonus."""
+    from backend.database.models import PaymentOrderDB
+    from backend.services.razorpay_service import RazorpayBillingService
+
+    user_id = f"pg-exp-rfnd-{uuid4().hex[:10]}"
+    order_id = str(uuid4())
+    now = datetime.now(timezone.utc)
+
+    seed_db = pg_session_factory()
+    try:
+        _ensure_creator_plan(seed_db)
+        seed_db.add(
+            UserDB(
+                id=user_id,
+                email=f"{user_id}@example.com",
+                password_hash=hash_password("PgExpRfnd123!"),
+                is_active=True,
+            )
+        )
+        seed_db.flush()
+        CreditRepository(seed_db).add_credits(
+            user_id=user_id,
+            amount_microcredits=10_000,
+            entry_type="welcome_bonus",
+            reference_id=f"welcome:{user_id}",
+            description="Welcome bonus",
+        )
+        seed_db.add(
+            PaymentOrderDB(
+                id=order_id,
+                user_id=user_id,
+                plan_id="creator",
+                plan_price_id="creator:monthly:v1",
+                billing_interval="monthly",
+                provider="razorpay",
+                provider_order_id=f"order_{uuid4().hex[:14]}",
+                amount_cents=1099,
+                currency="USD",
+                status="created",
+            )
+        )
+        seed_db.commit()
+
+        sub = RazorpayBillingService(seed_db)._fulfill_paid_order(
+            order_id=order_id,
+            provider_payment_id=f"pay_{uuid4().hex[:12]}",
+            provider_signature=None,
+        )
+        sub_id = sub.id
+        sub.current_period_end = now - timedelta(minutes=1)
+        seed_db.commit()
+    finally:
+        seed_db.close()
+
+    barrier = threading.Barrier(2)
+    errors: list[Exception] = []
+
+    def run_expiry():
+        db = pg_session_factory()
+        try:
+            barrier.wait(timeout=10)
+            SubscriptionService(db).expire_ended_subscription(sub_id, now=now)
+        except Exception as exc:
+            db.rollback()
+            errors.append(exc)
+        finally:
+            db.close()
+
+    def run_refund():
+        db = pg_session_factory()
+        try:
+            barrier.wait(timeout=10)
+            RazorpayBillingService(db)._handle_order_refund_or_dispute(
+                order_id=order_id,
+                event_type="refund.processed",
+            )
+        except Exception as exc:
+            db.rollback()
+            errors.append(exc)
+        finally:
+            db.close()
+
+    t1 = threading.Thread(target=run_expiry)
+    t2 = threading.Thread(target=run_refund)
+    t1.start()
+    t2.start()
+    t1.join()
+    t2.join()
+
+    assert errors == []
+
+    verify_db = pg_session_factory()
+    try:
+        repo = CreditRepository(verify_db)
+        assert repo.get_balance(user_id) == 10_000
+        ledger_sum = sum(e.amount_microcredits for e in repo.get_ledger(user_id))
+        assert ledger_sum == 10_000
+        order_row = verify_db.get(PaymentOrderDB, order_id)
+        assert order_row is not None and order_row.status == "refunded"
+    finally:
+        verify_db.close()

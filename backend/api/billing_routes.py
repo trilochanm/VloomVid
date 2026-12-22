@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,7 @@ from backend.services.razorpay_service import (
 
 
 router = APIRouter(
-    prefix="/api/v1/billing/razorpay",
+    prefix="/api/v1/billing",
     tags=["billing"],
 )
 
@@ -36,14 +36,40 @@ class VerifyRazorpayPaymentRequest(BaseModel):
     razorpay_signature: str = Field(..., min_length=1, max_length=256)
 
 
-@router.get("/config")
+@router.get("/summary")
+def get_billing_summary(
+    db: Session = Depends(get_db),
+    current_user: UserDB = Depends(get_current_user),
+):
+    """Return active/latest subscription summary and billing configuration."""
+    service = RazorpayBillingService(db)
+    return service.get_user_billing_summary(current_user.id)
+
+
+@router.get("/orders")
+def get_billing_orders(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: UserDB = Depends(get_current_user),
+):
+    """Return paginated customer-safe payment order history for the current user."""
+    service = RazorpayBillingService(db)
+    return service.list_user_orders(
+        current_user.id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/razorpay/config")
 def get_razorpay_config(db: Session = Depends(get_db)):
     """Return safe public Razorpay checkout configuration (never exposes secret)."""
     service = RazorpayBillingService(db)
     return service.get_public_config()
 
 
-@router.post("/orders")
+@router.post("/razorpay/orders")
 def create_razorpay_order(
     payload: CreateRazorpayOrderRequest,
     db: Session = Depends(get_db),
@@ -68,7 +94,7 @@ def create_razorpay_order(
         raise HTTPException(status_code=502, detail=str(err)) from err
 
 
-@router.post("/verify")
+@router.post("/razorpay/verify")
 def verify_razorpay_payment(
     payload: VerifyRazorpayPaymentRequest,
     db: Session = Depends(get_db),
@@ -94,7 +120,7 @@ def verify_razorpay_payment(
         raise HTTPException(status_code=404, detail=str(err)) from err
 
 
-@router.post("/webhook")
+@router.post("/razorpay/webhook")
 async def razorpay_webhook(
     request: Request,
     x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"),

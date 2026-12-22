@@ -51,6 +51,51 @@ interface UserProfile {
   oauth_providers: string[];
 }
 
+interface SubscriptionSummaryItem {
+  subscription_id: string;
+  plan_id: string;
+  plan_name: string;
+  status: string;
+  billing_interval: string;
+  amount_cents: number;
+  currency: string;
+  monthly_credits: number;
+  concurrency_limit: number;
+  started_at?: string | null;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  cancelled_at?: string | null;
+}
+
+interface BillingSummaryResponse {
+  razorpay_enabled: boolean;
+  active_subscription: SubscriptionSummaryItem | null;
+  latest_subscription: SubscriptionSummaryItem | null;
+  effective_concurrency_limit: number;
+}
+
+interface BillingOrderItem {
+  order_id: string;
+  razorpay_order_id: string;
+  razorpay_payment_id?: string | null;
+  subscription_id?: string | null;
+  plan_id: string;
+  plan_name: string;
+  billing_interval: string;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  created_at?: string | null;
+  paid_at?: string | null;
+}
+
+interface BillingOrdersResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  orders: BillingOrderItem[];
+}
+
 const PAGE_SIZE = 10;
 
 export default function DashboardPage() {
@@ -87,7 +132,7 @@ export default function DashboardPage() {
   const [ledgerOffset, setLedgerOffset] = useState(0);
   const [ledgerTotal, setLedgerTotal] = useState(0);
 
-  // Plans state
+  // Plans & billing lifecycle state
   const [plans, setPlans] = useState<PlanItem[]>([]);
   const [plansLoading, setPlansLoading] = useState(false);
   const [plansError, setPlansError] = useState("");
@@ -96,6 +141,16 @@ export default function DashboardPage() {
   const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutSuccess, setCheckoutSuccess] = useState("");
+  const [billingSummary, setBillingSummary] =
+    useState<BillingSummaryResponse | null>(null);
+  const [billingOrders, setBillingOrders] = useState<BillingOrderItem[]>([]);
+  const [billingOrdersLoading, setBillingOrdersLoading] = useState(false);
+  const [billingOrdersError, setBillingOrdersError] = useState("");
+  const [billingOrdersOffset, setBillingOrdersOffset] = useState(0);
+  const [billingOrdersTotal, setBillingOrdersTotal] = useState(0);
+  const [cancellingSubscriptionId, setCancellingSubscriptionId] = useState<
+    string | null
+  >(null);
 
   // Video preview & download states
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
@@ -246,6 +301,132 @@ export default function DashboardPage() {
     }
   }, []);
 
+  // Load authenticated subscription & billing summary
+  const fetchBillingSummary = useCallback(async () => {
+    if (!token) return;
+    try {
+      const response = await fetch("/api/v1/billing/summary", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as BillingSummaryResponse;
+      setBillingSummary(data);
+    } catch {
+      // Non-fatal: plans catalog still renders if summary fails
+    }
+  }, [token]);
+
+  // Load authenticated payment order history
+  const fetchBillingOrders = useCallback(
+    async (offset: number) => {
+      if (!token) return;
+      setBillingOrdersLoading(true);
+      setBillingOrdersError("");
+      try {
+        const response = await fetch(
+          `/api/v1/billing/orders?limit=${PAGE_SIZE}&offset=${offset}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Failed to load payment history.");
+        }
+        const data = (await response.json()) as BillingOrdersResponse;
+        setBillingOrders(Array.isArray(data.orders) ? data.orders : []);
+        setBillingOrdersTotal(Number(data.total) || 0);
+      } catch (err) {
+        setBillingOrdersError(
+          err instanceof Error
+            ? err.message
+            : "Could not load payment history.",
+        );
+      } finally {
+        setBillingOrdersLoading(false);
+      }
+    },
+    [token],
+  );
+
+  // Cancel active subscription
+  async function handleCancelSubscription(
+    subscriptionId: string,
+    planName: string,
+  ) {
+    if (!token || cancellingSubscriptionId) return;
+    setCheckoutError("");
+    setCheckoutSuccess("");
+    setCancellingSubscriptionId(subscriptionId);
+    try {
+      const response = await fetch(
+        `/api/v1/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          (body && typeof body.detail === "string" && body.detail) ||
+            "Could not cancel subscription.",
+        );
+      }
+      setCheckoutSuccess(`${planName} subscription has been cancelled.`);
+      await Promise.all([fetchBillingSummary(), fetchConcurrency()]);
+      window.dispatchEvent(new Event("prismxp:credits-updated"));
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error
+          ? err.message
+          : "Could not cancel subscription.",
+      );
+    } finally {
+      setCancellingSubscriptionId(null);
+    }
+  }
+
+  // Trigger paid plan checkout / renewal and refresh billing views
+  async function handlePlanCheckout(
+    planId: string,
+    planName: string,
+    interval: BillingInterval,
+  ) {
+    if (!token) return;
+    setCheckoutError("");
+    setCheckoutSuccess("");
+    setCheckoutPlanId(planId);
+    try {
+      const res = await startRazorpayCheckout({
+        token,
+        planId,
+        billingInterval: interval,
+      });
+      setCheckoutSuccess(
+        `${planName} (${interval}) activated! New balance: ${res.balance_credits.toLocaleString()} credits.`,
+      );
+      setBillingOrdersOffset(0);
+      await Promise.all([
+        fetchBillingSummary(),
+        fetchBillingOrders(0),
+        fetchConcurrency(),
+      ]);
+      window.dispatchEvent(new Event("prismxp:credits-updated"));
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Checkout could not be completed.";
+      if (msg !== "Checkout cancelled.") {
+        setCheckoutError(msg);
+      }
+    } finally {
+      setCheckoutPlanId(null);
+    }
+  }
+
   // Fetch data on active tab change or token change
   useEffect(() => {
     if (!token) return;
@@ -257,6 +438,8 @@ export default function DashboardPage() {
         fetchLedger(ledgerOffset);
       } else if (activeTab === "plans") {
         fetchPlans();
+        fetchBillingSummary();
+        fetchBillingOrders(billingOrdersOffset);
       } else if (activeTab === "security") {
         fetchProfile();
       }
@@ -266,9 +449,12 @@ export default function DashboardPage() {
     activeTab,
     videosOffset,
     ledgerOffset,
+    billingOrdersOffset,
     fetchVideos,
     fetchLedger,
     fetchPlans,
+    fetchBillingSummary,
+    fetchBillingOrders,
     fetchProfile,
     fetchConcurrency,
   ]);
@@ -947,6 +1133,107 @@ export default function DashboardPage() {
           <section aria-labelledby="plans-heading">
             <h2 id="plans-heading" className="sr-only">Plans & Pricing</h2>
 
+            {(() => {
+              const displayedSub =
+                billingSummary?.active_subscription ??
+                billingSummary?.latest_subscription ??
+                null;
+              if (!displayedSub) return null;
+              const isSubActive = displayedSub.status === "active";
+              const isSubExpired = displayedSub.status === "expired";
+              const renewInterval: BillingInterval =
+                displayedSub.billing_interval === "annual"
+                  ? "annual"
+                  : "monthly";
+              return (
+                <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#0c1c38]/80 p-5 shadow-sm sm:flex-row sm:items-center">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                        Subscription Status
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          isSubActive
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                            : isSubExpired
+                              ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                              : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                        }`}
+                      >
+                        {isSubActive
+                          ? "Active"
+                          : isSubExpired
+                            ? "Expired — Renewal Available"
+                            : "Cancelled"}
+                      </span>
+                      {displayedSub.billing_interval &&
+                        displayedSub.billing_interval !== "free" && (
+                          <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium capitalize text-slate-300">
+                            {displayedSub.billing_interval}
+                          </span>
+                        )}
+                    </div>
+                    <p className="text-base font-bold text-white capitalize">
+                      {displayedSub.plan_name} Plan{" "}
+                      <span className="text-xs font-normal text-slate-400">
+                        • {displayedSub.monthly_credits.toLocaleString()} credits / month •{" "}
+                        {displayedSub.concurrency_limit} simultaneous active{" "}
+                        {displayedSub.concurrency_limit === 1 ? "job" : "jobs"}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {isSubActive
+                        ? `Current period ends ${formatDate(displayedSub.current_period_end)}`
+                        : displayedSub.cancelled_at
+                          ? `Cancelled ${formatDate(displayedSub.cancelled_at)} • Period end ${formatDate(displayedSub.current_period_end)}`
+                          : `Ended ${formatDate(displayedSub.current_period_end)}`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {isSubActive ? (
+                      <button
+                        type="button"
+                        disabled={cancellingSubscriptionId !== null}
+                        onClick={() =>
+                          handleCancelSubscription(
+                            displayedSub.subscription_id,
+                            displayedSub.plan_name,
+                          )
+                        }
+                        className="rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {cancellingSubscriptionId ===
+                        displayedSub.subscription_id
+                          ? "Cancelling..."
+                          : "Cancel Subscription"}
+                      </button>
+                    ) : (
+                      displayedSub.plan_id !== "free" && (
+                        <button
+                          type="button"
+                          disabled={!token || checkoutPlanId !== null}
+                          onClick={() =>
+                            handlePlanCheckout(
+                              displayedSub.plan_id,
+                              displayedSub.plan_name,
+                              renewInterval,
+                            )
+                          }
+                          className="rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {checkoutPlanId === displayedSub.plan_id
+                            ? "Opening Razorpay..."
+                            : `Renew ${displayedSub.plan_name} (${renewInterval})`}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="mb-6 flex flex-col items-center gap-3">
               <div
                 aria-label="Billing interval"
@@ -1016,20 +1303,39 @@ export default function DashboardPage() {
                     plan,
                     billingInterval,
                   );
+                  const activeSub = billingSummary?.active_subscription ?? null;
+                  const latestSub = billingSummary?.latest_subscription ?? null;
+                  const isCurrentPlanId = activeSub?.plan_id === plan.id;
+                  const isCurrentExactInterval =
+                    isCurrentPlanId &&
+                    activeSub?.billing_interval === billingInterval;
+                  const isRenewalTarget =
+                    !activeSub && latestSub?.plan_id === plan.id;
 
                   return (
                       <div
                         key={plan.id}
-                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0c1c38]/70 p-6 shadow-md backdrop-blur-sm transition hover:border-violet-500/50"
+                        className={`flex flex-col justify-between rounded-2xl border bg-[#0c1c38]/70 p-6 shadow-md backdrop-blur-sm transition ${
+                          isCurrentPlanId
+                            ? "border-violet-500 ring-1 ring-violet-500/40"
+                            : "border-white/10 hover:border-violet-500/50"
+                        }`}
                       >
                         <div>
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <h3 className="text-lg font-bold text-white capitalize">{plan.name}</h3>
-                            {pricing.is_free && (
-                              <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-                                Introductory
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              {isCurrentPlanId && (
+                                <span className="rounded-full bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                                  Active
+                                </span>
+                              )}
+                              {pricing.is_free && (
+                                <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
+                                  Introductory
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <div className="mt-4 flex items-baseline gap-1">
                             {pricing.is_free ? (
@@ -1140,40 +1446,25 @@ export default function DashboardPage() {
                               disabled={
                                 !token ||
                                 pricing.amount_cents === null ||
-                                checkoutPlanId !== null
+                                checkoutPlanId !== null ||
+                                isCurrentExactInterval
                               }
-                              onClick={async () => {
-                                if (!token) return;
-                                setCheckoutError("");
-                                setCheckoutSuccess("");
-                                setCheckoutPlanId(plan.id);
-                                try {
-                                  const res = await startRazorpayCheckout({
-                                    token,
-                                    planId: plan.id,
-                                    billingInterval,
-                                  });
-                                  setCheckoutSuccess(
-                                    `${plan.name} (${billingInterval}) activated! New balance: ${res.balance_credits.toLocaleString()} credits.`,
-                                  );
-                                  window.dispatchEvent(new Event("prismxp:credits-updated"));
-                                } catch (err) {
-                                  const msg =
-                                    err instanceof Error
-                                      ? err.message
-                                      : "Checkout could not be completed.";
-                                  if (msg !== "Checkout cancelled.") {
-                                    setCheckoutError(msg);
-                                  }
-                                } finally {
-                                  setCheckoutPlanId(null);
-                                }
-                              }}
+                              onClick={() =>
+                                handlePlanCheckout(
+                                  plan.id,
+                                  plan.name,
+                                  billingInterval,
+                                )
+                              }
                               className="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {checkoutPlanId === plan.id
                                 ? "Opening Razorpay..."
-                                : `Upgrade to ${plan.name}`}
+                                : isCurrentExactInterval
+                                  ? `Active (${billingInterval})`
+                                  : isRenewalTarget
+                                    ? `Renew ${plan.name}`
+                                    : `Upgrade to ${plan.name}`}
                             </button>
                           )}
                         </div>
@@ -1182,6 +1473,138 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
+
+            {/* Payment & Billing History */}
+            <div className="mt-8 rounded-2xl border border-white/10 bg-[#0c1c38]/70 p-6 shadow-sm">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    Payment & Billing History
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Verified Razorpay orders, subscription renewals, and refund statuses
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchBillingOrders(billingOrdersOffset)}
+                  disabled={billingOrdersLoading}
+                  className="self-start rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-50 sm:self-auto"
+                >
+                  {billingOrdersLoading ? "Refreshing..." : "Refresh"}
+                </button>
+              </div>
+
+              {billingOrdersError && (
+                <div className="mt-4 rounded-xl border border-red-500/20 bg-red-950/30 p-3 text-xs text-red-300">
+                  {billingOrdersError}
+                </div>
+              )}
+
+              {!billingOrdersLoading &&
+                !billingOrdersError &&
+                billingOrders.length === 0 && (
+                  <p className="mt-4 text-xs text-slate-400">
+                    No payment transactions recorded yet.
+                  </p>
+                )}
+
+              {billingOrders.length > 0 && (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                        <th className="py-2.5 pr-4">Date</th>
+                        <th className="py-2.5 pr-4">Plan</th>
+                        <th className="py-2.5 pr-4">Cycle</th>
+                        <th className="py-2.5 pr-4">Amount</th>
+                        <th className="py-2.5 pr-4">Reference</th>
+                        <th className="py-2.5 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-slate-200">
+                      {billingOrders.map((order) => (
+                        <tr key={order.order_id}>
+                          <td className="py-3 pr-4 whitespace-nowrap text-slate-300">
+                            {formatDate(order.paid_at || order.created_at)}
+                          </td>
+                          <td className="py-3 pr-4 font-semibold text-white capitalize">
+                            {order.plan_name}
+                          </td>
+                          <td className="py-3 pr-4 capitalize text-slate-300">
+                            {order.billing_interval}
+                          </td>
+                          <td className="py-3 pr-4 font-mono text-white">
+                            {formatPlanPrice(
+                              order.amount_cents,
+                              order.currency || "USD",
+                            )}
+                          </td>
+                          <td className="py-3 pr-4 font-mono text-[11px] text-slate-400">
+                            {order.razorpay_payment_id || order.razorpay_order_id}
+                          </td>
+                          <td className="py-3 text-right">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                                order.status === "paid"
+                                  ? "bg-emerald-500/15 text-emerald-300"
+                                  : order.status === "refunded"
+                                    ? "bg-amber-500/15 text-amber-300"
+                                    : order.status === "failed"
+                                      ? "bg-red-500/15 text-red-300"
+                                      : "bg-slate-500/20 text-slate-300"
+                              }`}
+                            >
+                              {order.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {billingOrdersTotal > PAGE_SIZE && (
+                    <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
+                      <span>
+                        Showing {billingOrdersOffset + 1}–
+                        {Math.min(
+                          billingOrdersOffset + billingOrders.length,
+                          billingOrdersTotal,
+                        )}{" "}
+                        of {billingOrdersTotal}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={billingOrdersOffset === 0}
+                          onClick={() =>
+                            setBillingOrdersOffset((prev) =>
+                              Math.max(0, prev - PAGE_SIZE),
+                            )
+                          }
+                          className="rounded-lg border border-white/10 px-3 py-1 text-slate-200 hover:bg-white/5 disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            billingOrdersOffset + PAGE_SIZE >=
+                            billingOrdersTotal
+                          }
+                          onClick={() =>
+                            setBillingOrdersOffset((prev) => prev + PAGE_SIZE)
+                          }
+                          className="rounded-lg border border-white/10 px-3 py-1 text-slate-200 hover:bg-white/5 disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </section>
         )}
 

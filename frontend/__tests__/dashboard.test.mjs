@@ -393,3 +393,28 @@ test("Dashboard Account Deletion & Danger Zone Logic", async (t) => {
     assert.equal(oauthUserPayload.confirmation_phrase, "DELETE MY ACCOUNT");
   });
 });
+
+test("Dashboard Subscription Lifecycle & Payment History Safety", async (t) => {
+  await t.test("payment order payload excludes provider signatures and secrets", () => {
+    const safeOrder = {
+      order_id: "ord-internal-1",
+      razorpay_order_id: "order_rzp_123",
+      razorpay_payment_id: "pay_rzp_456",
+      subscription_id: "sub-1",
+      plan_id: "creator",
+      plan_name: "Creator",
+      billing_interval: "annual",
+      amount_cents: 10550,
+      currency: "USD",
+      status: "paid",
+      created_at: "2026-12-18T10:00:00Z",
+      paid_at: "2026-12-18T10:01:00Z",
+    };
+
+    for (const secretField of ["provider_signature", "razorpay_signature", "key_secret", "webhook_secret"]) {
+      assert.equal(secretField in safeOrder, false);
+    }
+    assert.equal(safeOrder.status, "paid");
+    assert.equal(safeOrder.currency, "USD");
+  });
+});

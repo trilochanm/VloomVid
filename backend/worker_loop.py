@@ -91,6 +91,14 @@ class WorkerLoop:
         except Exception:
             logger.exception("Error running startup stale job recovery.")
 
+        if hasattr(self.worker, "process_due_subscriptions"):
+            try:
+                self.worker.process_due_subscriptions()
+            except Exception:
+                logger.exception(
+                    "Error running startup subscription lifecycle sweep."
+                )
+
         self._stop_event.clear()
         self._thread = threading.Thread(
             target=self.run_forever,
@@ -130,6 +138,13 @@ class WorkerLoop:
                         self.worker.recover_stale_jobs()
                     except Exception:
                         logger.exception("Error during periodic job recovery.")
+                    if hasattr(self.worker, "process_due_subscriptions"):
+                        try:
+                            self.worker.process_due_subscriptions()
+                        except Exception:
+                            logger.exception(
+                                "Error during periodic subscription lifecycle sweep."
+                            )
 
                 job = self.run_once()
 
