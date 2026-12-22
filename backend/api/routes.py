@@ -1,11 +1,13 @@
+import asyncio
+import json
 import logging
 from pathlib import Path
 from decimal import Decimal
 from uuid import uuid4
 
 from sqlalchemy import func, select
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from backend.api.errors import VideoConcurrencyLimitExceeded
@@ -639,37 +641,50 @@ def cancel_video(
             detail=f"Video job cannot be cancelled from status {job.status}.",
         )
     was_queued = job.status == "queued"
+    uploaded_image_path = job.image_path
     if job.status == "processing":
-        if job.provider != "fal" or not job.provider_request_id:
-            raise HTTPException(
-                status_code=409,
-                detail="The active provider request cannot be safely cancelled.",
+        is_mock_job = (
+            job.provider in ("mock", "mock-provider")
+            or (
+                settings.VIDEO_PROVIDER.lower() == "mock"
+                and not job.provider_request_id
             )
-        try:
-            FalVideoProvider.cancel_request(
-                model_id=job.model,
-                request_id=job.provider_request_id,
-            )
-        except Exception as error:
-            logger.warning(
-                "Provider cancellation failed for video job %s.",
-                job_id,
-                exc_info=True,
-            )
-            raise HTTPException(
-                status_code=502,
-                detail="The provider could not cancel this generation.",
-            ) from error
+        )
+        if not is_mock_job:
+            if job.provider != "fal" or not job.provider_request_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The active provider request cannot be safely cancelled.",
+                )
+            try:
+                FalVideoProvider.cancel_request(
+                    model_id=job.model,
+                    request_id=job.provider_request_id,
+                )
+            except Exception as error:
+                logger.warning(
+                    "Provider cancellation failed for video job %s.",
+                    job_id,
+                    exc_info=True,
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail="The provider could not cancel this generation.",
+                ) from error
 
     try:
-        manager.cancel_job(job_id)
+        manager.cancel_job(job_id, commit=False)
+        CreditService(db).refund_failed_generation(job_id=job_id)
+        db.commit()
     except ValueError as error:
+        db.rollback()
         raise HTTPException(status_code=409, detail=str(error)) from error
-    CreditService(db).refund_failed_generation(job_id=job_id)
-    db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     if was_queued:
-        _remove_uploaded_image(job.image_path)
+        _remove_uploaded_image(uploaded_image_path)
 
     cancelled = manager.get_job_for_user(
         job_id=job_id,
@@ -690,6 +705,92 @@ def cancel_video(
         created_at=cancelled.created_at,
         started_at=cancelled.started_at,
         completed_at=cancelled.completed_at,
+    )
+
+
+@router.get(
+    "/{job_id}/events",
+)
+async def stream_video_events(
+    job_id: str,
+    request: Request,
+    poll_interval_ms: int = Query(default=1500, ge=100, le=10000),
+    max_events: int = Query(default=60, ge=1, le=300),
+    db: Session = Depends(get_db),
+    current_user: UserDB = Depends(get_current_user),
+):
+    """
+    Stream live customer-safe Server-Sent Events (SSE) for a video job owned
+    by the authenticated user. Closes automatically on terminal status.
+    """
+    manager = JobManager(db)
+    initial_job = manager.get_job_for_user(
+        job_id=job_id,
+        user_id=current_user.id,
+    )
+    if initial_job is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Video job not found: {job_id}",
+        )
+
+    user_id = current_user.id
+
+    def _serialize_job(row: VideoJobDB) -> str:
+        dto = CustomerVideoStatusResponse(
+            job_id=row.id,
+            status=row.status,
+            prompt=row.prompt,
+            provider=row.provider,
+            model=row.model,
+            output_path=row.output_path,
+            error=row.error,
+            latency_ms=row.latency_ms,
+            generation_settings=row.generation_settings or {},
+            created_at=row.created_at,
+            started_at=row.started_at,
+            completed_at=row.completed_at,
+        )
+        return json.dumps(dto.model_dump(mode="json"))
+
+    async def event_generator():
+        emitted = 0
+        last_payload: str | None = None
+
+        while emitted < max_events:
+            if emitted > 0:
+                if await request.is_disconnected():
+                    break
+                await asyncio.sleep(poll_interval_ms / 1000.0)
+                db.rollback()
+
+            current = JobManager(db).get_job_for_user(
+                job_id=job_id,
+                user_id=user_id,
+            )
+            if current is None:
+                break
+
+            payload = _serialize_job(current)
+            if payload != last_payload:
+                yield f"event: status\ndata: {payload}\n\n"
+                last_payload = payload
+                emitted += 1
+            else:
+                yield ": keepalive\n\n"
+                emitted += 1
+
+            if current.status in ("completed", "failed", "cancelled"):
+                break
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 

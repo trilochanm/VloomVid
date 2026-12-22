@@ -185,8 +185,13 @@ class JobManager:
             request_id,
         )
 
-    def cancel_job(self, job_id: str) -> VideoJob:
-        job = self.repository.mark_cancelled(job_id)
+    def cancel_job(
+        self,
+        job_id: str,
+        *,
+        commit: bool = True,
+    ) -> VideoJob:
+        job = self.repository.mark_cancelled(job_id, commit=commit)
         return self._to_domain(job)
 
     # ---------------------------------------------------------

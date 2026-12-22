@@ -152,11 +152,15 @@ export default function DashboardPage() {
     string | null
   >(null);
 
-  // Video preview & download states
+  // Video preview, download & cancellation states
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
   const [previewPrompt, setPreviewPrompt] = useState<string>("");
   const [downloadingJobId, setDownloadingJobId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState("");
+  const [cancellingVideoJobId, setCancellingVideoJobId] = useState<
+    string | null
+  >(null);
+  const [videoActionMessage, setVideoActionMessage] = useState("");
 
   // Account deletion state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -215,10 +219,13 @@ export default function DashboardPage() {
 
   // Load video jobs
   const fetchVideos = useCallback(
-    async (offset: number) => {
+    async (offset: number, options?: { silent?: boolean }) => {
       if (!token) return;
-      setVideosLoading(true);
-      setVideosError("");
+      const silent = options?.silent === true;
+      if (!silent) {
+        setVideosLoading(true);
+        setVideosError("");
+      }
       try {
         const response = await fetch(
           `/api/v1/videos?limit=${PAGE_SIZE}&offset=${offset}`,
@@ -235,13 +242,36 @@ export default function DashboardPage() {
           setVideosTotal(parseInt(totalHeader, 10) || 0);
         }
         const data = (await response.json()) as VideoJobItem[];
-        setVideos(data);
+        setVideos((prev) => {
+          const prevActiveIds = new Set(
+            prev
+              .filter(
+                (item) =>
+                  item.status === "queued" || item.status === "processing",
+              )
+              .map((item) => item.job_id),
+          );
+          const finishedNow = data.some(
+            (item) =>
+              prevActiveIds.has(item.job_id) &&
+              item.status !== "queued" &&
+              item.status !== "processing",
+          );
+          if (finishedNow && typeof window !== "undefined") {
+            window.dispatchEvent(new Event("prismxp:credits-updated"));
+          }
+          return data;
+        });
       } catch (err) {
-        setVideosError(
-          err instanceof Error ? err.message : "Could not load videos.",
-        );
+        if (!silent) {
+          setVideosError(
+            err instanceof Error ? err.message : "Could not load videos.",
+          );
+        }
       } finally {
-        setVideosLoading(false);
+        if (!silent) {
+          setVideosLoading(false);
+        }
       }
     },
     [token],
@@ -600,6 +630,139 @@ export default function DashboardPage() {
     }
   }
 
+  // Cancel queued or processing video job and refund credits
+  async function handleCancelVideoJob(jobId: string) {
+    if (!token || cancellingVideoJobId) return;
+    setDownloadError("");
+    setVideoActionMessage("");
+    setCancellingVideoJobId(jobId);
+    try {
+      const response = await fetch(
+        `/api/v1/videos/${encodeURIComponent(jobId)}/cancel`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(
+          (payload &&
+            typeof payload.detail === "string" &&
+            payload.detail) ||
+            "Could not cancel video generation.",
+        );
+      }
+      const updated = (await response.json()) as VideoJobItem;
+      setVideos((prev) =>
+        prev.map((item) => (item.job_id === jobId ? updated : item)),
+      );
+      setVideoActionMessage(
+        "Video generation cancelled and reserved credits refunded.",
+      );
+      await fetchConcurrency();
+      window.dispatchEvent(new Event("prismxp:credits-updated"));
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error
+          ? err.message
+          : "Could not cancel video generation.",
+      );
+    } finally {
+      setCancellingVideoJobId(null);
+    }
+  }
+
+  const primaryActiveVideoId =
+    videos.find(
+      (item) => item.status === "processing" || item.status === "queued",
+    )?.job_id ?? null;
+  const hasActiveVideoJobs =
+    primaryActiveVideoId !== null || (concurrency?.active_jobs ?? 0) > 0;
+
+  // Live SSE stream for primary active job + background multi-job sync poll
+  useEffect(() => {
+    if (!token || activeTab !== "videos" || !hasActiveVideoJobs) return;
+
+    const abortController = new AbortController();
+
+    if (primaryActiveVideoId) {
+      void (async () => {
+        try {
+          const response = await fetch(
+            `/api/v1/videos/${encodeURIComponent(primaryActiveVideoId)}/events`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: "text/event-stream",
+              },
+              cache: "no-store",
+              signal: abortController.signal,
+            },
+          );
+          if (!response.ok || !response.body) return;
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (!abortController.signal.aborted) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const frames = buffer.split("\n\n");
+            buffer = frames.pop() ?? "";
+            for (const frame of frames) {
+              const dataLine = frame
+                .split("\n")
+                .find((line) => line.startsWith("data: "));
+              if (!dataLine) continue;
+              try {
+                const jobUpdate = JSON.parse(
+                  dataLine.slice(6),
+                ) as VideoJobItem;
+                setVideos((prev) =>
+                  prev.map((item) =>
+                    item.job_id === jobUpdate.job_id ? jobUpdate : item,
+                  ),
+                );
+                if (
+                  jobUpdate.status === "completed" ||
+                  jobUpdate.status === "failed" ||
+                  jobUpdate.status === "cancelled"
+                ) {
+                  void fetchConcurrency();
+                  window.dispatchEvent(new Event("prismxp:credits-updated"));
+                }
+              } catch {
+                // Ignore malformed keepalive frames
+              }
+            }
+          }
+        } catch {
+          // Stream closed or aborted on tab change
+        }
+      })();
+    }
+
+    const intervalId = window.setInterval(() => {
+      void fetchVideos(videosOffset, { silent: true });
+      void fetchConcurrency();
+    }, 3500);
+
+    return () => {
+      abortController.abort();
+      window.clearInterval(intervalId);
+    };
+  }, [
+    token,
+    activeTab,
+    hasActiveVideoJobs,
+    primaryActiveVideoId,
+    videosOffset,
+    fetchVideos,
+    fetchConcurrency,
+  ]);
+
   // Format date helper
   function formatDate(isoString?: string | null) {
     if (!isoString) return "—";
@@ -884,6 +1047,35 @@ export default function DashboardPage() {
 
             {!videosLoading && !videosError && videos.length > 0 && (
               <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                    {hasActiveVideoJobs ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-300">
+                        <span className="h-1.5 w-1.5 animate-ping rounded-full bg-blue-400" />
+                        Live progress stream active
+                      </span>
+                    ) : (
+                      <span>All generations up to date</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void fetchVideos(videosOffset, { silent: true });
+                      void fetchConcurrency();
+                    }}
+                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10"
+                  >
+                    Refresh
+                  </button>
+                </div>
+
+                {videoActionMessage && (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200">
+                    {videoActionMessage}
+                  </div>
+                )}
+
                 <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1c38]/70 shadow-sm backdrop-blur-sm">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -966,6 +1158,22 @@ export default function DashboardPage() {
                                     Download
                                   </button>
                                 </div>
+                              ) : job.status === "queued" ||
+                                job.status === "processing" ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCancelVideoJob(job.job_id)
+                                  }
+                                  disabled={
+                                    cancellingVideoJobId === job.job_id
+                                  }
+                                  className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-2.5 py-1 font-medium text-rose-200 transition hover:bg-rose-900/40 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {cancellingVideoJobId === job.job_id
+                                    ? "Cancelling..."
+                                    : "Cancel"}
+                                </button>
                               ) : (
                                 <span className="text-slate-500">—</span>
                               )}

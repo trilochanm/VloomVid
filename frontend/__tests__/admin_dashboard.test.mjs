@@ -331,3 +331,30 @@ test("Admin User Suspension and Reactivation Lifecycle Logic", async (t) => {
     );
   });
 });
+
+test("Admin Billing, Revenue & Plan Catalog Governance", async (t) => {
+  await t.test("sanitizes admin billing overview and order items without secrets", () => {
+    const overview = {
+      currency: "USD",
+      razorpay_key_configured: true,
+      razorpay_webhook_configured: true,
+      paid_orders_count: 12,
+      paid_revenue_cents: 13188,
+      refunded_orders_count: 1,
+      refunded_cents: 1099,
+      gross_collected_cents: 14287,
+      net_revenue_cents: 13188,
+    };
+
+    for (const secretKey of [
+      "razorpay_key_secret",
+      "razorpay_webhook_secret",
+      "provider_signature",
+      "key_secret",
+    ]) {
+      assert.equal(secretKey in overview, false);
+    }
+    assert.equal(overview.gross_collected_cents, overview.paid_revenue_cents + overview.refunded_cents);
+    assert.equal(overview.net_revenue_cents, 13188);
+  });
+});

@@ -726,3 +726,56 @@ def test_pg_concurrent_period_end_expiry_and_refund_clawback_preserve_bonus(
         assert order_row is not None and order_row.status == "refunded"
     finally:
         verify_db.close()
+
+
+def test_pg_admin_plan_price_version_rotation_partial_unique_index(
+    pg_session_factory,
+):
+    """Rotating active monthly & annual PlanPriceDB versions on live PostgreSQL
+    must satisfy the partial unique index uq_plan_prices_active_interval."""
+    from backend.api.admin_billing_routes import _rotate_interval_price
+
+    plan_id = f"pg-studio-{uuid4().hex[:8]}"
+    now = datetime.now(timezone.utc)
+
+    db = pg_session_factory()
+    try:
+        db.add(
+            PlanDB(
+                id=plan_id,
+                name=f"PG Studio {plan_id}",
+                monthly_credits=2000,
+                price_cents=1999,
+                is_active=True,
+                created_at=now,
+            )
+        )
+        db.flush()
+
+        v1 = _rotate_interval_price(
+            db,
+            plan_id=plan_id,
+            billing_interval="monthly",
+            amount_cents=1999,
+            currency="USD",
+            monthly_credit_release=2000,
+            now=now,
+        )
+        db.commit()
+        assert v1.version == 1 and v1.is_active is True
+
+        v2 = _rotate_interval_price(
+            db,
+            plan_id=plan_id,
+            billing_interval="monthly",
+            amount_cents=2499,
+            currency="USD",
+            monthly_credit_release=2500,
+            now=now + timedelta(seconds=5),
+        )
+        db.commit()
+        db.refresh(v1)
+        assert v1.is_active is False
+        assert v2.version == 2 and v2.is_active is True
+    finally:
+        db.close()

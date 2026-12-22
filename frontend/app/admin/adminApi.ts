@@ -615,3 +615,304 @@ export async function deleteAdminModel(
   });
   return handleResponse<void>(res);
 }
+
+// -----------------------------------------------------------------------------
+// Administrative Billing, Revenue & Plan Catalog Interfaces & Functions
+// -----------------------------------------------------------------------------
+
+export interface AdminBillingOverviewResponse {
+  currency: string;
+  razorpay_key_configured: boolean;
+  razorpay_webhook_configured: boolean;
+  paid_orders_count: number;
+  paid_revenue_cents: number;
+  refunded_orders_count: number;
+  refunded_cents: number;
+  gross_collected_cents: number;
+  net_revenue_cents: number;
+  paid_revenue_30d_cents: number;
+  failed_orders_count: number;
+  pending_orders_count: number;
+  active_subscriptions: number;
+  expired_subscriptions: number;
+  cancelled_subscriptions: number;
+  active_subscriptions_by_plan: Record<string, number>;
+  total_webhook_events: number;
+  processed_webhook_events: number;
+  ignored_webhook_events: number;
+}
+
+export interface AdminBillingOrderItem {
+  order_id: string;
+  user_id: string;
+  user_email?: string | null;
+  plan_id: string;
+  plan_name: string;
+  plan_price_id?: string | null;
+  billing_interval: string;
+  provider: string;
+  razorpay_order_id: string;
+  razorpay_payment_id?: string | null;
+  subscription_id?: string | null;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  paid_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface AdminBillingOrderListResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: AdminBillingOrderItem[];
+}
+
+export interface AdminSubscriptionItem {
+  subscription_id: string;
+  user_id: string;
+  user_email?: string | null;
+  plan_id: string;
+  plan_name: string;
+  billing_interval: string;
+  status: string;
+  started_at: string;
+  current_period_start: string;
+  current_period_end: string;
+  cancelled_at?: string | null;
+  created_at: string;
+}
+
+export interface AdminSubscriptionListResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: AdminSubscriptionItem[];
+}
+
+export interface AdminWebhookEventItem {
+  id: string;
+  provider: string;
+  event_id: string;
+  event_type: string;
+  provider_order_id?: string | null;
+  provider_payment_id?: string | null;
+  status: string;
+  received_at: string;
+}
+
+export interface AdminWebhookEventListResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: AdminWebhookEventItem[];
+}
+
+export interface AdminPlanPriceVersion {
+  id: string;
+  billing_interval: "monthly" | "annual" | string;
+  amount_cents: number;
+  currency: string;
+  monthly_credit_release: number;
+  version: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AdminPlanCatalogItem {
+  id: string;
+  name: string;
+  monthly_credits: number;
+  effective_monthly_credit_release: number;
+  price_cents: number;
+  is_active: boolean;
+  concurrency_limit: number;
+  active_subscriber_count: number;
+  created_at: string;
+  active_prices: AdminPlanPriceVersion[];
+  price_history: AdminPlanPriceVersion[];
+}
+
+export interface AdminCreatePlanPayload {
+  id: string;
+  name: string;
+  monthly_credit_release: number;
+  monthly_amount_cents: number;
+  annual_amount_cents?: number | null;
+  currency?: string;
+  is_active?: boolean;
+  reason: string;
+}
+
+export interface AdminUpdatePlanPayload {
+  name?: string;
+  is_active?: boolean;
+  monthly_credit_release?: number;
+  monthly_amount_cents?: number;
+  annual_amount_cents?: number | null;
+  disable_annual?: boolean;
+  currency?: string;
+  reason: string;
+}
+
+export async function fetchAdminBillingOverview(
+  token: string
+): Promise<AdminBillingOverviewResponse> {
+  const res = await fetch("/api/v1/admin/billing/overview", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<AdminBillingOverviewResponse>(res);
+}
+
+export async function fetchAdminBillingOrders(
+  token: string,
+  params: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+    plan_id?: string;
+    billing_interval?: string;
+    search?: string;
+  } = {}
+): Promise<AdminBillingOrderListResponse> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  if (params.status) query.set("status", params.status);
+  if (params.plan_id) query.set("plan_id", params.plan_id);
+  if (params.billing_interval) query.set("billing_interval", params.billing_interval);
+  if (params.search) query.set("search", params.search);
+  const qs = query.toString();
+  const res = await fetch(`/api/v1/admin/billing/orders${qs ? `?${qs}` : ""}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<AdminBillingOrderListResponse>(res);
+}
+
+export async function fetchAdminBillingSubscriptions(
+  token: string,
+  params: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+    plan_id?: string;
+    search?: string;
+  } = {}
+): Promise<AdminSubscriptionListResponse> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  if (params.status) query.set("status", params.status);
+  if (params.plan_id) query.set("plan_id", params.plan_id);
+  if (params.search) query.set("search", params.search);
+  const qs = query.toString();
+  const res = await fetch(`/api/v1/admin/billing/subscriptions${qs ? `?${qs}` : ""}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<AdminSubscriptionListResponse>(res);
+}
+
+export async function fetchAdminBillingWebhooks(
+  token: string,
+  params: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+    event_type?: string;
+  } = {}
+): Promise<AdminWebhookEventListResponse> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  if (params.status) query.set("status", params.status);
+  if (params.event_type) query.set("event_type", params.event_type);
+  const qs = query.toString();
+  const res = await fetch(`/api/v1/admin/billing/webhooks${qs ? `?${qs}` : ""}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<AdminWebhookEventListResponse>(res);
+}
+
+export async function triggerAdminSubscriptionSweep(
+  token: string,
+  reason: string,
+  batchSize = 100
+): Promise<{ processed: number; expired: number; released: number; errors: number }> {
+  const res = await fetch("/api/v1/admin/billing/sweep-subscriptions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ reason, batch_size: batchSize }),
+    cache: "no-store",
+  });
+  return handleResponse(res);
+}
+
+export async function fetchAdminPlans(
+  token: string
+): Promise<{ plans: AdminPlanCatalogItem[] }> {
+  const res = await fetch("/api/v1/admin/billing/plans", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<{ plans: AdminPlanCatalogItem[] }>(res);
+}
+
+export async function createAdminPlan(
+  token: string,
+  payload: AdminCreatePlanPayload
+): Promise<AdminPlanCatalogItem> {
+  const res = await fetch("/api/v1/admin/billing/plans", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  return handleResponse<AdminPlanCatalogItem>(res);
+}
+
+export async function updateAdminPlan(
+  token: string,
+  planId: string,
+  payload: AdminUpdatePlanPayload
+): Promise<AdminPlanCatalogItem> {
+  const res = await fetch(`/api/v1/admin/billing/plans/${encodeURIComponent(planId)}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  return handleResponse<AdminPlanCatalogItem>(res);
+}

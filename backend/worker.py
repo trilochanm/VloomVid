@@ -374,16 +374,59 @@ class VideoWorker:
                             **generation_arguments
                         )
 
-                    # Phase 3A: Persist completion in a fresh short-lived session.
+                    # Phase 3A: Persist completion in a fresh short-lived session,
+                    # guarding against mid-flight user cancellation.
+                    cancelled_domain_job = None
                     with self._session_scope() as complete_db:
-                        completed_job = JobManager(complete_db).complete_job(
-                            job_id=job_id,
-                            output_path=output_path,
-                            latency_ms=int(
-                                (time.monotonic() - attempt_started) * 1000
-                            ),
-                        )
+                        complete_mgr = JobManager(complete_db)
+                        current_before_complete = complete_mgr.get_job(job_id)
+                        if (
+                            current_before_complete is not None
+                            and current_before_complete.status
+                            == JobStatus.CANCELLED.value
+                        ):
+                            CreditService(complete_db).refund_failed_generation(
+                                job_id=job_id
+                            )
+                            complete_db.commit()
+                            cancelled_domain_job = complete_mgr._to_domain(
+                                current_before_complete
+                            )
+                        else:
+                            try:
+                                completed_job = complete_mgr.complete_job(
+                                    job_id=job_id,
+                                    output_path=output_path,
+                                    latency_ms=int(
+                                        (time.monotonic() - attempt_started)
+                                        * 1000
+                                    ),
+                                )
+                            except ValueError:
+                                latest = complete_mgr.get_job(job_id)
+                                if (
+                                    latest is not None
+                                    and latest.status
+                                    == JobStatus.CANCELLED.value
+                                ):
+                                    CreditService(
+                                        complete_db
+                                    ).refund_failed_generation(job_id=job_id)
+                                    complete_db.commit()
+                                    cancelled_domain_job = (
+                                        complete_mgr._to_domain(latest)
+                                    )
+                                else:
+                                    raise
+
                     cleanup_image = True
+                    if cancelled_domain_job is not None:
+                        self._remove_cancelled_output(output_path)
+                        logger.info(
+                            "Video job %s was cancelled before completion; discarded output.",
+                            job_id,
+                        )
+                        return cancelled_domain_job
 
                     logger.info(
                         "Video job completed: %s",
@@ -493,6 +536,42 @@ class VideoWorker:
             logger.exception(
                 "Could not remove uploaded source image: %s",
                 image_path,
+            )
+
+    @staticmethod
+    def _remove_cancelled_output(output_path: str | None) -> None:
+        if not output_path:
+            return
+        output_root = Path(settings.OUTPUT_DIR).resolve()
+        candidate = Path(output_path)
+        if not candidate.is_absolute():
+            configured_parts = tuple(
+                p for p in Path(settings.OUTPUT_DIR).parts if p not in (".", "")
+            )
+            if (
+                configured_parts
+                and candidate.parts[: len(configured_parts)] == configured_parts
+            ):
+                candidate = Path(*candidate.parts[len(configured_parts) :])
+            elif candidate.parts and candidate.parts[0] == output_root.name:
+                candidate = Path(*candidate.parts[1:])
+            candidate = output_root / candidate
+        resolved = candidate.resolve(strict=False)
+        try:
+            resolved.relative_to(output_root)
+        except ValueError:
+            logger.error(
+                "Refusing to remove cancelled output outside output directory: %s",
+                output_path,
+            )
+            return
+        try:
+            if resolved.is_file():
+                resolved.unlink(missing_ok=True)
+        except OSError:
+            logger.exception(
+                "Could not remove cancelled job output: %s",
+                output_path,
             )
 
     # =========================================================

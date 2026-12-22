@@ -67,7 +67,12 @@ class VideoJobRepository:
 
         return job
 
-    def mark_cancelled(self, job_id: str) -> VideoJobDB:
+    def mark_cancelled(
+        self,
+        job_id: str,
+        *,
+        commit: bool = True,
+    ) -> VideoJobDB:
         result = self.db.execute(
             update(VideoJobDB)
             .where(
@@ -87,11 +92,18 @@ class VideoJobRepository:
             raise ValueError(
                 f"Video job cannot be cancelled from status {job.status}."
             )
-        self.db.commit()
         job = self.get(job_id)
         if job is None:
             raise ValueError(f"Video job not found: {job_id}")
-        self.db.refresh(job)
+        if commit:
+            self.db.commit()
+            self.db.refresh(job)
+        else:
+            self.db.flush()
+            self.db.expire(job)
+            job = self.get(job_id)
+            if job is None:
+                raise ValueError(f"Video job not found: {job_id}")
         return job
 
 

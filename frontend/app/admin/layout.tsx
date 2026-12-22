@@ -23,6 +23,7 @@ function AdminNavHeader() {
     { label: "Users", href: "/admin/users", exact: false },
     { label: "Jobs", href: "/admin/jobs", exact: false },
     { label: "Models", href: "/admin/models", exact: false },
+    { label: "Billing", href: "/admin/billing", exact: false },
     { label: "Audit Logs", href: "/admin/audit-logs", exact: false },
   ];
 

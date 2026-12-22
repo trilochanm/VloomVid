@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from backend.api.admin_billing_routes import router as admin_billing_router
 from backend.api.admin_model_routes import router as admin_model_router
 from backend.api.admin_routes import router as admin_router
 from backend.api.auth_routes import router as auth_router
@@ -96,3 +97,4 @@ app.include_router(plan_router)
 app.include_router(user_router)
 app.include_router(admin_router)
 app.include_router(admin_model_router)
+app.include_router(admin_billing_router)
