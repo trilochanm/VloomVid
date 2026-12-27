@@ -322,3 +322,79 @@ def test_direct_paid_subscription_endpoint_still_fails_closed(client, db):
     )
     assert res.status_code == 503
     assert CreditRepository(db).get_balance(user.id) == 0
+
+
+def test_inr_upi_checkout_order_converts_server_side_and_verifies_webhook(
+    client, db, monkeypatch
+):
+    from decimal import Decimal
+
+    monkeypatch.setattr(settings, "RAZORPAY_KEY_ID", TEST_KEY_ID)
+    monkeypatch.setattr(settings, "RAZORPAY_KEY_SECRET", TEST_KEY_SECRET)
+    monkeypatch.setattr(settings, "RAZORPAY_WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
+    monkeypatch.setattr(settings, "RAZORPAY_USD_TO_INR_RATE", Decimal("86.00"))
+    user, token = _seed_catalog_and_user(db)
+
+    curr_res = client.get("/api/v1/billing/currencies")
+    assert curr_res.status_code == 200
+    assert curr_res.json() == {
+        "default_currency": "USD",
+        "supported_currencies": ["USD", "INR"],
+        "usd_to_inr_rate": 86.0,
+    }
+
+    fake_rzp_order_id = f"order_inr_{uuid4().hex[:10]}"
+    captured_provider: dict = {}
+
+    def fake_create_order(self, *, amount_subunits, currency, receipt, notes):
+        captured_provider.update(amount_subunits=amount_subunits, currency=currency)
+        return {"id": fake_rzp_order_id, "amount": amount_subunits, "currency": currency}
+
+    monkeypatch.setattr(RazorpayClient, "create_order", fake_create_order)
+
+    # Creator monthly ($10.99 * 86.00 = Rs 945.14 -> whole Rs 945 = 94,500 paise)
+    order_res = client.post(
+        "/api/v1/billing/razorpay/orders",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "plan_id": "creator",
+            "billing_interval": "monthly",
+            "currency": "INR",
+        },
+    )
+    assert order_res.status_code == 200
+    order_body = order_res.json()
+    assert order_body["currency"] == "INR"
+    assert order_body["amount_cents"] == 94_500
+    assert captured_provider == {"amount_subunits": 94_500, "currency": "INR"}
+
+    # Signed INR UPI payment.captured webhook fulfills the exact same 1,099 monthly credits
+    pay_id = f"pay_upi_{uuid4().hex[:10]}"
+    wh_payload = {
+        "event": "payment.captured",
+        "payload": {
+            "payment": {
+                "entity": {
+                    "id": pay_id,
+                    "order_id": fake_rzp_order_id,
+                    "amount": 94_500,
+                    "currency": "INR",
+                    "method": "upi",
+                    "status": "captured",
+                }
+            }
+        },
+    }
+    raw = json.dumps(wh_payload).encode("utf-8")
+    wh_res = client.post(
+        "/api/v1/billing/razorpay/webhook",
+        content=raw,
+        headers={
+            "Content-Type": "application/json",
+            "X-Razorpay-Signature": _sign_webhook(raw),
+            "X-Razorpay-Event-Id": "evt_inr_upi_001",
+        },
+    )
+    assert wh_res.status_code == 200
+    assert wh_res.json()["status"] == "processed"
+    assert CreditRepository(db).get_balance(user.id) == 109_900

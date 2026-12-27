@@ -28,6 +28,7 @@ router = APIRouter(
 class CreateRazorpayOrderRequest(BaseModel):
     plan_id: str = Field(..., min_length=1, max_length=100)
     billing_interval: Literal["monthly", "annual"] = "monthly"
+    currency: Literal["USD", "INR"] = "USD"
 
 
 class VerifyRazorpayPaymentRequest(BaseModel):
@@ -62,6 +63,13 @@ def get_billing_orders(
     )
 
 
+@router.get("/currencies")
+def get_billing_currencies(db: Session = Depends(get_db)):
+    """Return supported checkout currencies (USD, INR) and server conversion rate."""
+    service = RazorpayBillingService(db)
+    return service.get_currency_options()
+
+
 @router.get("/razorpay/config")
 def get_razorpay_config(db: Session = Depends(get_db)):
     """Return safe public Razorpay checkout configuration (never exposes secret)."""
@@ -82,6 +90,7 @@ def create_razorpay_order(
             user=current_user,
             plan_id=payload.plan_id,
             billing_interval=payload.billing_interval,
+            currency=payload.currency,
         )
     except RazorpayConfigurationError as err:
         raise HTTPException(

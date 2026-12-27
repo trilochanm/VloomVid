@@ -1,5 +1,5 @@
 /**
- * PRISMXP AI — Administrative API Client
+ * TRELON — Administrative API Client
  *
  * Interacts with /api/v1/admin/* endpoints using the session JWT.
  * Security Note: Frontend checks are for usability; backend enforces RBAC.

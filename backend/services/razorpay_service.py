@@ -16,6 +16,7 @@ Security & idempotency invariants:
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import hmac
 import json
@@ -64,6 +65,38 @@ class RazorpaySignatureError(ValueError):
 
 class RazorpayProviderError(RuntimeError):
     """Raised when Razorpay's REST API returns an unexpected error."""
+
+
+SUPPORTED_CHECKOUT_CURRENCIES = ("USD", "INR")
+
+
+def convert_usd_cents_to_inr_paise(
+    usd_cents: int,
+    rate: Decimal | float | str | None = None,
+) -> int:
+    """
+    Convert authoritative USD cents into whole-rupee INR paise (minimum ₹1 = 100 paise)
+    so Indian UPI, Netbanking, and Wallets appear cleanly in Razorpay Checkout.
+    """
+    if usd_cents <= 0:
+        raise ValueError("USD amount must be positive.")
+    effective_rate = Decimal(
+        str(
+            rate
+            if rate is not None
+            else settings.RAZORPAY_USD_TO_INR_RATE
+        )
+    )
+    if effective_rate <= 0:
+        raise ValueError("USD-to-INR conversion rate must be positive.")
+    usd_dollars = Decimal(int(usd_cents)) / Decimal("100")
+    whole_rupees = int(
+        (usd_dollars * effective_rate).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP,
+        )
+    )
+    return max(100, whole_rupees * 100)
 
 
 def verify_checkout_signature(
@@ -186,12 +219,20 @@ class RazorpayBillingService:
             "key_id": self.client.key_id if enabled else None,
         }
 
+    def get_currency_options(self) -> dict[str, Any]:
+        return {
+            "default_currency": "USD",
+            "supported_currencies": list(SUPPORTED_CHECKOUT_CURRENCIES),
+            "usd_to_inr_rate": float(settings.RAZORPAY_USD_TO_INR_RATE),
+        }
+
     def create_checkout_order(
         self,
         *,
         user: UserDB,
         plan_id: str,
         billing_interval: str,
+        currency: str = "USD",
     ) -> dict[str, Any]:
         if not self.client.is_configured():
             raise RazorpayConfigurationError(
@@ -200,6 +241,10 @@ class RazorpayBillingService:
 
         if billing_interval not in {"monthly", "annual"}:
             raise ValueError("Billing interval must be 'monthly' or 'annual'.")
+
+        requested_currency = (currency or "USD").strip().upper()
+        if requested_currency not in SUPPORTED_CHECKOUT_CURRENCIES:
+            raise ValueError("Checkout currency must be 'USD' or 'INR'.")
 
         plan = self.plan_repository.get_by_id(plan_id)
         if plan is None or not plan.is_active:
@@ -219,18 +264,33 @@ class RazorpayBillingService:
                 f"No active {billing_interval} price configured for plan {plan.id}."
             )
 
+        catalog_currency = active_price.currency.upper()
+        if requested_currency == catalog_currency:
+            checkout_amount_subunits = active_price.amount_cents
+            checkout_currency = catalog_currency
+        elif catalog_currency == "USD" and requested_currency == "INR":
+            checkout_amount_subunits = convert_usd_cents_to_inr_paise(
+                active_price.amount_cents
+            )
+            checkout_currency = "INR"
+        else:
+            raise ValueError(
+                f"Cannot convert plan price from {catalog_currency} to {requested_currency}."
+            )
+
         internal_order_id = str(uuid4())
         receipt = f"pxp_{internal_order_id.replace('-', '')[:32]}"
 
         provider_order = self.client.create_order(
-            amount_subunits=active_price.amount_cents,
-            currency=active_price.currency,
+            amount_subunits=checkout_amount_subunits,
+            currency=checkout_currency,
             receipt=receipt,
             notes={
                 "internal_order_id": internal_order_id,
                 "user_id": user.id,
                 "plan_id": plan.id,
                 "billing_interval": billing_interval,
+                "currency": checkout_currency,
             },
         )
         provider_order_id = str(provider_order["id"])
@@ -243,8 +303,8 @@ class RazorpayBillingService:
             billing_interval=billing_interval,
             provider="razorpay",
             provider_order_id=provider_order_id,
-            amount_cents=active_price.amount_cents,
-            currency=active_price.currency,
+            amount_cents=checkout_amount_subunits,
+            currency=checkout_currency,
             status="created",
         )
         self.db.add(order_row)

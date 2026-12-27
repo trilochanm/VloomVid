@@ -204,7 +204,7 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
       ref={containerRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="PRISMXP AI Creative Studio Highlights"
+      aria-label="TRELON Creative Studio Highlights"
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onMouseEnter={() => setIsPaused(true)}

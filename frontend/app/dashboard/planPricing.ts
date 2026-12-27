@@ -1,4 +1,5 @@
 export type BillingInterval = "monthly" | "annual";
+export type CheckoutCurrency = "USD" | "INR";
 
 export interface PlanPriceOption {
   billing_interval: BillingInterval;
@@ -165,4 +166,26 @@ export function formatPlanPrice(
     style: "currency",
     currency,
   }).format(amountCents / 100);
+}
+
+export function convertPlanAmountForCurrency(
+  amountCents: number,
+  sourceCurrency: string,
+  targetCurrency: CheckoutCurrency,
+  usdToInrRate = 86,
+): { amountSubunits: number; currency: string } {
+  const src = (sourceCurrency || "USD").toUpperCase();
+  const dst = (targetCurrency || "USD").toUpperCase();
+  if (src === dst || amountCents <= 0) {
+    return { amountSubunits: amountCents, currency: src };
+  }
+  if (src === "USD" && dst === "INR") {
+    const rate = Number.isFinite(usdToInrRate) && usdToInrRate > 0 ? usdToInrRate : 86;
+    const wholeRupees = Math.floor((amountCents / 100) * rate + 0.5);
+    return {
+      amountSubunits: Math.max(100, wholeRupees * 100),
+      currency: "INR",
+    };
+  }
+  return { amountSubunits: amountCents, currency: src };
 }

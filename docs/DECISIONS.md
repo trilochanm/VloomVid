@@ -1,4 +1,4 @@
-# PRISMXP AI Video Generator — Architecture Decision Records (ADRs)
+# TRELON Video Generator — Architecture Decision Records (ADRs)
 
 **Last Updated:** 2026-10-27  
 **Workspace:** `F:\Trilochan\ai-video-generator`  

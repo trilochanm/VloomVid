@@ -133,7 +133,7 @@ def create_test_user(
 # ===========================================================================
 
 def test_admin_authorization_valid(test_db_session, client):
-    admin = create_test_user(test_db_session, "admin@prismxp.com", role="admin")
+    admin = create_test_user(test_db_session, "admin@trelonlabs.com", role="admin")
     token = create_access_token(admin.id)
 
     response = client.get(
@@ -149,7 +149,7 @@ def test_admin_authorization_valid(test_db_session, client):
 
 
 def test_superadmin_authorization_valid(test_db_session, client):
-    superadmin = create_test_user(test_db_session, "superadmin@prismxp.com", role="superadmin")
+    superadmin = create_test_user(test_db_session, "superadmin@trelonlabs.com", role="superadmin")
     token = create_access_token(superadmin.id)
 
     # Superadmin can access standard admin endpoints
@@ -169,7 +169,7 @@ def test_superadmin_authorization_valid(test_db_session, client):
 
 
 def test_customer_access_denied_with_403(test_db_session, client):
-    customer = create_test_user(test_db_session, "customer@prismxp.com", role="customer")
+    customer = create_test_user(test_db_session, "customer@trelonlabs.com", role="customer")
     token = create_access_token(customer.id)
 
     # Customer accessing admin route receives 403 Forbidden
@@ -191,7 +191,7 @@ def test_customer_access_denied_with_403(test_db_session, client):
 
 
 def test_standard_admin_denied_superadmin_endpoint_with_403(test_db_session, client):
-    admin = create_test_user(test_db_session, "standard_admin@prismxp.com", role="admin")
+    admin = create_test_user(test_db_session, "standard_admin@trelonlabs.com", role="admin")
     token = create_access_token(admin.id)
 
     response = client.get(
@@ -220,7 +220,7 @@ def test_admin_endpoint_invalid_token_returns_401(client):
 def test_inactive_admin_denied_with_401(test_db_session, client):
     inactive_admin = create_test_user(
         test_db_session,
-        "inactive_admin@prismxp.com",
+        "inactive_admin@trelonlabs.com",
         role="admin",
         is_active=False,
     )
@@ -238,7 +238,7 @@ def test_inactive_admin_denied_with_401(test_db_session, client):
 def test_suspended_admin_denied_with_401(test_db_session, client):
     suspended_admin = create_test_user(
         test_db_session,
-        "suspended_admin@prismxp.com",
+        "suspended_admin@trelonlabs.com",
         role="admin",
         account_status="suspended",
     )

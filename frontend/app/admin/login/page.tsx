@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 text-white font-extrabold text-lg shadow-lg shadow-violet-500/30">
             XP
           </span>
-          <span className="text-white font-extrabold text-2xl tracking-tight">PRISMXP AI</span>
+          <span className="text-white font-extrabold text-2xl tracking-tight">TRELON</span>
         </Link>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-950/80 text-violet-300 border border-violet-800/60 mb-3">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-400 animate-pulse" />
@@ -113,7 +113,7 @@ export default function AdminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@prismxp.com"
+                  placeholder="admin@trelonlabs.com"
                   className="block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-white placeholder-slate-500 shadow-sm focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 text-sm transition"
                 />
               </div>
@@ -170,7 +170,7 @@ export default function AdminLoginPage() {
               href="/"
               className="text-xs font-medium text-slate-400 hover:text-slate-200 transition"
             >
-              ← Return to PRISMXP Customer Home
+              ← Return to TRELON Customer Home
             </Link>
           </div>
         </div>

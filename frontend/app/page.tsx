@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Compass,
@@ -34,12 +35,15 @@ import VideoGenerator from "./VideoGenerator";
 import NavAuthButtons from "./NavAuthButtons";
 import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
+import { startRazorpayCheckout } from "./razorpayCheckout";
 import { useAuthSession } from "./useAuthSession";
 import {
+  convertPlanAmountForCurrency,
   fetchPlanCatalog,
   formatPlanPrice,
   resolvePlanPricing,
   type BillingInterval,
+  type CheckoutCurrency,
   type PlanItem,
 } from "./dashboard/planPricing";
 
@@ -244,6 +248,7 @@ const CREATIVE_TOOLS = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const [activeView, setActiveView] = useState<ActiveView>("studio");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [creationFilter, setCreationFilter] = useState<"All" | "Videos" | "Images" | "Audio" | "Projects">("All");
@@ -252,9 +257,22 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>("monthly");
+  const [checkoutCurrency, setCheckoutCurrency] =
+    useState<CheckoutCurrency>("USD");
+  const [usdToInrRate, setUsdToInrRate] = useState<number>(86);
   const [plans, setPlans] = useState<PlanItem[] | null>(null);
   const [plansLoading, setPlansLoading] = useState(false);
   const [plansError, setPlansError] = useState("");
+  const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutSuccess, setCheckoutSuccess] = useState("");
+  const [razorpayConfigured, setRazorpayConfigured] = useState<boolean | null>(
+    null,
+  );
+  const [subscribedPlanId, setSubscribedPlanId] = useState<string | null>(null);
+  const [subscribedInterval, setSubscribedInterval] = useState<string | null>(
+    null,
+  );
 
   const { credits, token, isValidated, networkError } = useAuthSession();
   const isAuthenticated = Boolean(token && (isValidated || networkError));
@@ -275,16 +293,114 @@ export default function Home() {
     }
   }, []);
 
+  const fetchBillingState = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const cfgRes = await fetch("/api/v1/billing/razorpay/config", {
+          cache: "no-store",
+          signal,
+        });
+        if (cfgRes.ok) {
+          const cfg = (await cfgRes.json()) as { enabled?: boolean };
+          setRazorpayConfigured(Boolean(cfg.enabled));
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      try {
+        const currRes = await fetch("/api/v1/billing/currencies", {
+          cache: "no-store",
+          signal,
+        });
+        if (currRes.ok) {
+          const curr = (await currRes.json()) as { usd_to_inr_rate?: number };
+          if (
+            typeof curr.usd_to_inr_rate === "number" &&
+            curr.usd_to_inr_rate > 0
+          ) {
+            setUsdToInrRate(curr.usd_to_inr_rate);
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      if (!token) {
+        setSubscribedPlanId(null);
+        setSubscribedInterval(null);
+        return;
+      }
+      try {
+        const sumRes = await fetch("/api/v1/billing/summary", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+          signal,
+        });
+        if (sumRes.ok) {
+          const sum = (await sumRes.json()) as {
+            active_subscription?: {
+              plan_id?: string;
+              billing_interval?: string;
+            } | null;
+          };
+          setSubscribedPlanId(sum.active_subscription?.plan_id ?? null);
+          setSubscribedInterval(
+            sum.active_subscription?.billing_interval ?? null,
+          );
+        }
+      } catch {
+        // Non-fatal
+      }
+    },
+    [token],
+  );
+
   useEffect(() => {
     if (activeView !== "billing") return;
     const controller = new AbortController();
     queueMicrotask(() => {
       if (!controller.signal.aborted) {
         void fetchPlans(controller.signal);
+        void fetchBillingState(controller.signal);
       }
     });
     return () => controller.abort();
-  }, [activeView, fetchPlans]);
+  }, [activeView, fetchPlans, fetchBillingState]);
+
+  async function handleStudioPlanCheckout(planId: string, planName: string) {
+    setCheckoutError("");
+    setCheckoutSuccess("");
+    if (!token || !isAuthenticated) {
+      router.push("/login?redirect=%2F%3Fview%3Dbilling");
+      return;
+    }
+    setCheckoutPlanId(planId);
+    try {
+      const res = await startRazorpayCheckout({
+        token,
+        planId,
+        billingInterval,
+        currency: checkoutCurrency,
+      });
+      setCheckoutSuccess(
+        `${planName} (${billingInterval}) activated! New balance: ${res.balance_credits.toLocaleString()} credits.`,
+      );
+      setSubscribedPlanId(planId);
+      setSubscribedInterval(billingInterval);
+      window.dispatchEvent(new Event("prismxp:credits-updated"));
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Checkout could not be completed.";
+      if (msg !== "Checkout cancelled.") {
+        setCheckoutError(msg);
+      }
+    } finally {
+      setCheckoutPlanId(null);
+    }
+  }
 
   // Listen to navigation events and query params
   useEffect(() => {
@@ -426,7 +542,7 @@ export default function Home() {
               </div>
               <div>
                 <span className="text-sm font-extrabold tracking-tight text-white block leading-none">
-                  PRISMXP <span className="bg-gradient-to-r from-pink-500 to-purple-400 bg-clip-text text-transparent">AI</span>
+                  TRELON
                 </span>
                 <span className="text-[9px] font-semibold tracking-wider text-slate-400 block mt-1 uppercase">
                   AI Creative Studio
@@ -645,7 +761,7 @@ export default function Home() {
                       <span className="text-xs font-bold text-white">✦</span>
                     </div>
                     <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight">
-                      PRISMXP <span className="text-pink-500">AI</span>
+                      TRELON
                     </span>
                   </div>
                 </div>
@@ -1227,44 +1343,106 @@ export default function Home() {
                 <div className="text-center max-w-xl mx-auto">
                   <h2 className="text-xl sm:text-2xl font-bold text-white">Plans & Billing</h2>
                   <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Pricing and credit releases from the current plan catalog.
+                    Instant USD plan upgrades via Razorpay Checkout.{" "}
+                    {isAuthenticated && (
+                      <Link
+                        href="/dashboard"
+                        className="font-semibold text-violet-400 hover:text-violet-300 underline"
+                      >
+                        Manage subscription &amp; payment history →
+                      </Link>
+                    )}
                   </p>
 
-                  <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200">
-                    Paid checkout is not yet available. Prices are shown for
-                    information only.
-                  </div>
+                  {razorpayConfigured === false && (
+                    <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-center text-xs text-amber-200">
+                      Razorpay keys are not configured on the backend yet. Set{" "}
+                      <code className="font-mono text-amber-100">RAZORPAY_KEY_ID</code> and{" "}
+                      <code className="font-mono text-amber-100">RAZORPAY_KEY_SECRET</code>{" "}
+                      in <code className="font-mono text-amber-100">.env</code> and restart Uvicorn to accept payments.
+                    </div>
+                  )}
 
-                  <div
-                    aria-label="Billing interval"
-                    className="mt-4 inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
-                    role="group"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={billingInterval === "monthly"}
-                      onClick={() => setBillingInterval("monthly")}
-                      className={`rounded-lg px-3 py-1 font-semibold transition ${
-                        billingInterval === "monthly"
-                          ? "bg-violet-600 text-white"
-                          : "text-slate-400 hover:text-white"
-                      }`}
+                  {checkoutError && (
+                    <div className="mt-3 rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-2.5 text-center text-xs text-red-200">
+                      {checkoutError}
+                    </div>
+                  )}
+
+                  {checkoutSuccess && (
+                    <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-2.5 text-center text-xs text-emerald-200">
+                      {checkoutSuccess}
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                    <div
+                      aria-label="Billing interval"
+                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
+                      role="group"
                     >
-                      Monthly
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={billingInterval === "annual"}
-                      onClick={() => setBillingInterval("annual")}
-                      className={`rounded-lg px-3 py-1 font-semibold transition ${
-                        billingInterval === "annual"
-                          ? "bg-violet-600 text-white"
-                          : "text-slate-400 hover:text-white"
-                      }`}
+                      <button
+                        type="button"
+                        aria-pressed={billingInterval === "monthly"}
+                        onClick={() => setBillingInterval("monthly")}
+                        className={`rounded-lg px-3 py-1 font-semibold transition ${
+                          billingInterval === "monthly"
+                            ? "bg-violet-600 text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={billingInterval === "annual"}
+                        onClick={() => setBillingInterval("annual")}
+                        className={`rounded-lg px-3 py-1 font-semibold transition ${
+                          billingInterval === "annual"
+                            ? "bg-violet-600 text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        Annual
+                      </button>
+                    </div>
+
+                    <div
+                      aria-label="Checkout currency"
+                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
+                      role="group"
                     >
-                      Annual
-                    </button>
+                      <button
+                        type="button"
+                        aria-pressed={checkoutCurrency === "USD"}
+                        onClick={() => setCheckoutCurrency("USD")}
+                        className={`rounded-lg px-3 py-1 font-semibold transition ${
+                          checkoutCurrency === "USD"
+                            ? "bg-violet-600 text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        USD (Cards)
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={checkoutCurrency === "INR"}
+                        onClick={() => setCheckoutCurrency("INR")}
+                        className={`rounded-lg px-3 py-1 font-semibold transition ${
+                          checkoutCurrency === "INR"
+                            ? "bg-violet-600 text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        INR (UPI &amp; Netbanking)
+                      </button>
+                    </div>
                   </div>
+                  {checkoutCurrency === "INR" && (
+                    <p className="mt-2 text-xs text-emerald-300">
+                      INR checkout enables UPI (Google Pay, PhonePe, Paytm), Netbanking, Wallets, and Indian Cards.
+                    </p>
+                  )}
                   {billingInterval === "annual" && (
                     <p className="mt-3 text-xs text-slate-300">
                       Credits are released monthly – same amount as the monthly plan.
@@ -1304,6 +1482,15 @@ export default function Home() {
                   <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {plans.map((plan) => {
                       const pricing = resolvePlanPricing(plan, billingInterval);
+                      const convertedPrice =
+                        !pricing.is_free && pricing.amount_cents !== null
+                          ? convertPlanAmountForCurrency(
+                              pricing.amount_cents,
+                              pricing.currency,
+                              checkoutCurrency,
+                              usdToInrRate,
+                            )
+                          : null;
                       return (
                       <div
                         key={plan.id}
@@ -1321,10 +1508,10 @@ export default function Home() {
                           <p className="mt-3 text-2xl font-black text-white">
                             {pricing.is_free
                               ? "Free"
-                              : pricing.amount_cents !== null
+                              : convertedPrice !== null
                                 ? formatPlanPrice(
-                                    pricing.amount_cents,
-                                    pricing.currency,
+                                    convertedPrice.amountSubunits,
+                                    convertedPrice.currency,
                                   )
                                 : "Unavailable"}
                             {!pricing.is_free &&
@@ -1386,10 +1573,26 @@ export default function Home() {
                         ) : (
                           <button
                             type="button"
-                            disabled
-                            className="mt-6 w-full cursor-not-allowed rounded-xl bg-white/10 py-2 text-xs font-semibold text-slate-400"
+                            disabled={
+                              pricing.amount_cents === null ||
+                              checkoutPlanId !== null ||
+                              razorpayConfigured === false ||
+                              (subscribedPlanId === plan.id &&
+                                subscribedInterval === billingInterval)
+                            }
+                            onClick={() =>
+                              void handleStudioPlanCheckout(plan.id, plan.name)
+                            }
+                            className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-xs font-semibold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            Checkout not available
+                            {checkoutPlanId === plan.id
+                              ? "Opening Razorpay..."
+                              : subscribedPlanId === plan.id &&
+                                  subscribedInterval === billingInterval
+                                ? `Subscribed (${billingInterval})`
+                                : !isAuthenticated
+                                  ? `Sign in to Upgrade`
+                                  : `Upgrade to ${plan.name}`}
                           </button>
                         )}
                       </div>
@@ -1440,11 +1643,11 @@ export default function Home() {
               <div className="mx-auto max-w-3xl divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#0d1424] px-4 sm:px-6 text-xs sm:text-sm text-slate-300">
                 <details className="group py-3.5">
                   <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-white">
-                    What is PRISMXP AI?
+                    What is TRELON?
                     <span className="text-violet-400 font-bold">＋</span>
                   </summary>
                   <p className="mt-2 text-[13px] leading-relaxed text-slate-400 sm:text-xs">
-                    PRISMXP AI is an AI creative studio designed for creators, marketers, and filmmakers to generate high-resolution cinematic videos from text prompts or reference images.
+                    TRELON is an AI creative studio designed for creators, marketers, and filmmakers to generate high-resolution cinematic videos from text prompts or reference images.
                   </p>
                 </details>
 
@@ -1478,10 +1681,10 @@ export default function Home() {
                 <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-pink-500 to-indigo-600 text-[10px] font-bold text-white">
                   ✦
                 </div>
-                <span className="font-bold text-slate-300">PRISMXP AI</span>
+                <span className="font-bold text-slate-300">TRELON</span>
                 <span>— Creative Studio</span>
               </div>
-              <p className="text-[11px] sm:text-xs text-center">© 2026 PRISMXP AI. All rights reserved.</p>
+              <p className="text-[11px] sm:text-xs text-center">© 2026 TRELON. All rights reserved.</p>
               <div className="flex gap-4 text-[11px] sm:text-xs">
                 <a href="#faq" className="hover:text-slate-300">
                   FAQ

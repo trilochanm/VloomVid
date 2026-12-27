@@ -40,7 +40,7 @@ function AdminNavHeader() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-violet-600 to-indigo-500 text-white font-extrabold text-sm shadow-md shadow-violet-500/20">
                 XP
               </span>
-              <span>PRISMXP AI</span>
+              <span>TRELON</span>
             </Link>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-950 text-violet-300 border border-violet-800/60">
               ADMIN PORTAL
@@ -134,7 +134,7 @@ export default function AdminLayout({
       </main>
 
       <footer className="border-t border-slate-800/60 bg-slate-950 py-4 text-center text-xs text-slate-500">
-        PRISMXP AI Administration Engine • Authorized Administrators Only • All Actions Audited
+        TRELON Administration Engine • Authorized Administrators Only • All Actions Audited
       </footer>
     </div>
   );

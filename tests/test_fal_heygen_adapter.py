@@ -33,12 +33,12 @@ def test_fal_heygen_avatar_argument_building_success(fal_credentials):
     provider = FalVideoProvider(model)
 
     args = provider._build_generation_arguments(
-        prompt="Welcome to PRISMXP video platform.",
+        prompt="Welcome to TRELON video platform.",
         duration_seconds=5,
         generation_settings={"avatar": "Abigail Office Front"},
     )
 
-    assert args["prompt"] == "Welcome to PRISMXP video platform."
+    assert args["prompt"] == "Welcome to TRELON video platform."
     assert args["avatar"] == "Abigail Office Front"
     assert "duration" not in args  # Fixed duration omitted for HeyGen digital twin
 

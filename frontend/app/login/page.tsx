@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import AuthPageClient from "../AuthPageClient";
+import TrelonWordmark from "../TrelonWordmark";
 
 export default function LoginPage() {
   return (
@@ -8,15 +8,8 @@ export default function LoginPage() {
       {/* Header */}
       <header className="border-b border-white/10 px-4 py-4 sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" aria-label="PRISMXP AI home" className="flex items-center gap-2">
-            <Image
-              src="/images/prismxp-ai-logo-wht.png"
-              alt="PRISMXP AI"
-              width={180}
-              height={50}
-              priority
-              className="h-auto w-36 sm:w-44"
-            />
+          <Link href="/" aria-label="TRELON home" className="flex items-center gap-2">
+            <TrelonWordmark className="text-xl sm:text-2xl" />
           </Link>
           <Link
             href="/"
@@ -35,7 +28,7 @@ export default function LoginPage() {
 
       {/* Footer */}
       <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-        <p>© 2026 PRISMXP AI. All rights reserved.</p>
+        <p>© 2026 TRELON. All rights reserved.</p>
       </footer>
     </main>
   );

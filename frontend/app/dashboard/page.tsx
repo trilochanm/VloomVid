@@ -1,14 +1,16 @@
 "use client";
 
-import Image from "next/image";
+import TrelonWordmark from "../TrelonWordmark";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuthSession } from "../useAuthSession";
 import { startRazorpayCheckout } from "../razorpayCheckout";
 import {
+  convertPlanAmountForCurrency,
   formatPlanPrice,
   resolvePlanPricing,
   type BillingInterval,
+  type CheckoutCurrency,
   type PlanItem,
 } from "./planPricing";
 
@@ -138,6 +140,9 @@ export default function DashboardPage() {
   const [plansError, setPlansError] = useState("");
   const [billingInterval, setBillingInterval] =
     useState<BillingInterval>("monthly");
+  const [checkoutCurrency, setCheckoutCurrency] =
+    useState<CheckoutCurrency>("USD");
+  const [usdToInrRate, setUsdToInrRate] = useState<number>(86);
   const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutSuccess, setCheckoutSuccess] = useState("");
@@ -333,6 +338,22 @@ export default function DashboardPage() {
 
   // Load authenticated subscription & billing summary
   const fetchBillingSummary = useCallback(async () => {
+    try {
+      const currRes = await fetch("/api/v1/billing/currencies", {
+        cache: "no-store",
+      });
+      if (currRes.ok) {
+        const curr = (await currRes.json()) as { usd_to_inr_rate?: number };
+        if (
+          typeof curr.usd_to_inr_rate === "number" &&
+          curr.usd_to_inr_rate > 0
+        ) {
+          setUsdToInrRate(curr.usd_to_inr_rate);
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
     if (!token) return;
     try {
       const response = await fetch("/api/v1/billing/summary", {
@@ -433,6 +454,7 @@ export default function DashboardPage() {
         token,
         planId,
         billingInterval: interval,
+        currency: checkoutCurrency,
       });
       setCheckoutSuccess(
         `${planName} (${interval}) activated! New balance: ${res.balance_credits.toLocaleString()} credits.`,
@@ -798,14 +820,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen flex-col bg-[#071326] text-white">
         <header className="border-b border-white/10 px-6 py-4">
           <Link href="/" className="inline-block">
-            <Image
-              src="/images/prismxp-ai-logo-wht.png"
-              alt="PRISMXP AI"
-              width={180}
-              height={50}
-              priority
-              className="h-auto w-[160px]"
-            />
+            <TrelonWordmark className="text-xl" />
           </Link>
         </header>
         <main className="flex flex-1 items-center justify-center p-4">
@@ -856,14 +871,7 @@ export default function DashboardPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-block">
-              <Image
-                src="/images/prismxp-ai-logo-wht.png"
-                alt="PRISMXP AI"
-                width={180}
-                height={50}
-                priority
-                className="h-auto w-[150px] sm:w-[180px]"
-              />
+              <TrelonWordmark className="text-lg sm:text-xl" />
             </Link>
             <Link
               href="/#try-generator"
@@ -1443,27 +1451,65 @@ export default function DashboardPage() {
             })()}
 
             <div className="mb-6 flex flex-col items-center gap-3">
-              <div
-                aria-label="Billing interval"
-                className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
-                role="group"
-              >
-                {(["monthly", "annual"] as const).map((interval) => (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <div
+                  aria-label="Billing interval"
+                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
+                  role="group"
+                >
+                  {(["monthly", "annual"] as const).map((interval) => (
+                    <button
+                      key={interval}
+                      type="button"
+                      aria-pressed={billingInterval === interval}
+                      onClick={() => setBillingInterval(interval)}
+                      className={`rounded-lg px-4 py-2 font-semibold capitalize transition ${
+                        billingInterval === interval
+                          ? "bg-violet-600 text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {interval === "annual" ? "Annual" : "Monthly"}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  aria-label="Checkout currency"
+                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
+                  role="group"
+                >
                   <button
-                    key={interval}
                     type="button"
-                    aria-pressed={billingInterval === interval}
-                    onClick={() => setBillingInterval(interval)}
-                    className={`rounded-lg px-4 py-2 font-semibold capitalize transition ${
-                      billingInterval === interval
+                    aria-pressed={checkoutCurrency === "USD"}
+                    onClick={() => setCheckoutCurrency("USD")}
+                    className={`rounded-lg px-4 py-2 font-semibold transition ${
+                      checkoutCurrency === "USD"
                         ? "bg-violet-600 text-white"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    {interval === "annual" ? "Annual" : "Monthly"}
+                    USD (Cards)
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    aria-pressed={checkoutCurrency === "INR"}
+                    onClick={() => setCheckoutCurrency("INR")}
+                    className={`rounded-lg px-4 py-2 font-semibold transition ${
+                      checkoutCurrency === "INR"
+                        ? "bg-violet-600 text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    INR (UPI &amp; Netbanking)
+                  </button>
+                </div>
               </div>
+              {checkoutCurrency === "INR" && (
+                <p className="text-center text-xs text-emerald-300">
+                  INR checkout unlocks UPI (Google Pay, PhonePe, Paytm), Netbanking, Wallets, and Indian Cards.
+                </p>
+              )}
               {billingInterval === "annual" && (
                 <p className="text-center text-xs text-slate-300">
                   Credits are released monthly – same amount as the monthly plan.
@@ -1511,6 +1557,15 @@ export default function DashboardPage() {
                     plan,
                     billingInterval,
                   );
+                  const convertedPrice =
+                    !pricing.is_free && pricing.amount_cents !== null
+                      ? convertPlanAmountForCurrency(
+                          pricing.amount_cents,
+                          pricing.currency,
+                          checkoutCurrency,
+                          usdToInrRate,
+                        )
+                      : null;
                   const activeSub = billingSummary?.active_subscription ?? null;
                   const latestSub = billingSummary?.latest_subscription ?? null;
                   const isCurrentPlanId = activeSub?.plan_id === plan.id;
@@ -1550,11 +1605,11 @@ export default function DashboardPage() {
                               <span className="text-3xl font-extrabold text-white">
                                 Free
                               </span>
-                            ) : pricing.amount_cents !== null ? (
+                            ) : convertedPrice !== null ? (
                               <span className="text-3xl font-extrabold text-white">
                                 {formatPlanPrice(
-                                  pricing.amount_cents,
-                                  pricing.currency,
+                                  convertedPrice.amountSubunits,
+                                  convertedPrice.currency,
                                 )}
                               </span>
                             ) : (

@@ -1,4 +1,4 @@
-"""PRISMXP AI — Model Management Service
+"""TRELON — Model Management Service
 
 Encapsulates administrative provider discovery, model registry lifecycle,
 guided replacement, safe deletion, audit logging, and dual-layer catalog resolution.

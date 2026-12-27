@@ -36,7 +36,7 @@ export default function AdminForgotPasswordPage() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 text-white font-extrabold text-lg shadow-lg shadow-violet-500/30">
             XP
           </span>
-          <span className="text-white font-extrabold text-2xl tracking-tight">PRISMXP AI</span>
+          <span className="text-white font-extrabold text-2xl tracking-tight">TRELON</span>
         </Link>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-950/80 text-violet-300 border border-violet-800/60 mb-3">
           ADMINISTRATION PORTAL

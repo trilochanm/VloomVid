@@ -92,17 +92,17 @@ test("Admin Directory Filtering and Sanitization", async (t) => {
       offset: 0,
       role: "admin",
       account_status: "active",
-      search: "alice@prismxp.com",
+      search: "alice@trelonlabs.com",
     });
     assert.ok(qsFiltered.includes("role=admin"));
     assert.ok(qsFiltered.includes("account_status=active"));
-    assert.ok(qsFiltered.includes("search=alice%40prismxp.com"));
+    assert.ok(qsFiltered.includes("search=alice%40trelonlabs.com"));
   });
 
   await t.test("strictly verifies that sanitized user model excludes password hashes and secrets", () => {
     const sanitizedUser = {
       id: "usr_uuid_12345",
-      email: "director@prismxp.com",
+      email: "director@trelonlabs.com",
       role: "admin",
       account_status: "active",
       is_active: true,
@@ -194,7 +194,7 @@ test("Admin Audit Trail and Non-Repudiation Formatting", async (t) => {
       reason: "Initial administrator promotion",
       outcome: "success",
       details: {
-        target_email: "lead_admin@prismxp.com",
+        target_email: "lead_admin@trelonlabs.com",
         previous_role: "customer",
         new_role: "admin",
         channel: "cli",
@@ -205,7 +205,7 @@ test("Admin Audit Trail and Non-Repudiation Formatting", async (t) => {
     const serialized = JSON.stringify(logEntry.details);
     const parsed = JSON.parse(serialized);
 
-    assert.equal(parsed.target_email, "lead_admin@prismxp.com");
+    assert.equal(parsed.target_email, "lead_admin@trelonlabs.com");
     assert.equal(parsed.previous_role, "customer");
     assert.equal(parsed.new_role, "admin");
     assert.equal(parsed.channel, "cli");

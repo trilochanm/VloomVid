@@ -117,7 +117,7 @@ def create_audit_log(
 # ===========================================================================
 
 def test_admin_overview_metrics_success(test_db_session, client):
-    admin = create_user(test_db_session, "superadmin@prismxp.com", role="superadmin")
+    admin = create_user(test_db_session, "superadmin@trelonlabs.com", role="superadmin")
     create_user(test_db_session, "active_cust@example.com", role="customer", account_status="active")
     create_user(test_db_session, "suspended_cust@example.com", role="customer", account_status="suspended")
     create_user(test_db_session, "deactivated_cust@example.com", role="customer", account_status="deactivated")
@@ -160,7 +160,7 @@ def test_admin_overview_metrics_success(test_db_session, client):
 
 
 def test_admin_overview_new_registration_windows(test_db_session, client):
-    admin = create_user(test_db_session, "overview_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "overview_admin@trelonlabs.com", role="admin")
     token = create_access_token(admin.id)
 
     now = datetime.now(timezone.utc)
@@ -190,7 +190,7 @@ def test_admin_overview_new_registration_windows(test_db_session, client):
 
 
 def test_admin_overview_video_job_operations(test_db_session, client):
-    admin = create_user(test_db_session, "ops_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "ops_admin@trelonlabs.com", role="admin")
     customer = create_user(test_db_session, "job_cust@example.com", role="customer")
     token = create_access_token(admin.id)
 
@@ -306,7 +306,7 @@ def test_admin_overview_unauthenticated(client):
 # ===========================================================================
 
 def test_list_admin_users_pagination_bounds_validation(test_db_session, client):
-    admin = create_user(test_db_session, "admin_user@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_user@trelonlabs.com", role="admin")
     token = create_access_token(admin.id)
 
     # limit < 1
@@ -332,7 +332,7 @@ def test_list_admin_users_pagination_bounds_validation(test_db_session, client):
 
 
 def test_list_admin_users_filtering_by_role_and_status(test_db_session, client):
-    admin = create_user(test_db_session, "primary_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "primary_admin@trelonlabs.com", role="admin")
     create_user(test_db_session, "alice@customer.com", role="customer", account_status="active")
     create_user(test_db_session, "bob@customer.com", role="customer", account_status="suspended")
 
@@ -361,7 +361,7 @@ def test_list_admin_users_filtering_by_role_and_status(test_db_session, client):
 
 
 def test_list_admin_users_safe_search_and_escaping(test_db_session, client):
-    admin = create_user(test_db_session, "search_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "search_admin@trelonlabs.com", role="admin")
     create_user(test_db_session, "test_100%_special@example.com", role="customer")
     create_user(test_db_session, "other_user@example.com", role="customer")
 
@@ -379,7 +379,7 @@ def test_list_admin_users_safe_search_and_escaping(test_db_session, client):
 
 
 def test_list_admin_users_no_sensitive_fields_leaked(test_db_session, client):
-    admin = create_user(test_db_session, "privacy_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "privacy_admin@trelonlabs.com", role="admin")
     user = create_user(test_db_session, "oauth_linked@example.com", role="customer", has_password=False)
 
     # Link OAuth account
@@ -423,7 +423,7 @@ def test_list_admin_users_no_sensitive_fields_leaked(test_db_session, client):
 # ===========================================================================
 
 def test_get_admin_user_by_id_success(test_db_session, client):
-    admin = create_user(test_db_session, "lookup_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "lookup_admin@trelonlabs.com", role="admin")
     target = create_user(test_db_session, "target_user@example.com", role="customer")
 
     token = create_access_token(admin.id)
@@ -440,7 +440,7 @@ def test_get_admin_user_by_id_success(test_db_session, client):
 
 
 def test_get_admin_user_by_id_not_found(test_db_session, client):
-    admin = create_user(test_db_session, "lookup_admin2@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "lookup_admin2@trelonlabs.com", role="admin")
     token = create_access_token(admin.id)
 
     res = client.get(
@@ -456,7 +456,7 @@ def test_get_admin_user_by_id_not_found(test_db_session, client):
 # ===========================================================================
 
 def test_list_admin_audit_logs_success_and_filtering(test_db_session, client):
-    admin = create_user(test_db_session, "audit_viewer@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "audit_viewer@trelonlabs.com", role="admin")
     target1 = create_user(test_db_session, "target1@example.com", role="customer")
     target2 = create_user(test_db_session, "target2@example.com", role="customer")
 
@@ -504,7 +504,7 @@ def test_customer_cannot_access_audit_logs(test_db_session, client):
 # ===========================================================================
 
 def test_list_admin_video_jobs_success_and_filtering(test_db_session, client):
-    admin = create_user(test_db_session, "job_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "job_admin@trelonlabs.com", role="admin")
     cust1 = create_user(test_db_session, "cust1_jobs@example.com", role="customer")
     cust2 = create_user(test_db_session, "cust2_jobs@example.com", role="customer")
     token = create_access_token(admin.id)
@@ -574,7 +574,7 @@ def test_list_admin_video_jobs_success_and_filtering(test_db_session, client):
 
 
 def test_get_admin_video_job_by_id_success_and_not_found(test_db_session, client):
-    admin = create_user(test_db_session, "job_detail_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "job_detail_admin@trelonlabs.com", role="admin")
     cust = create_user(test_db_session, "cust_detail@example.com", role="customer")
     token = create_access_token(admin.id)
     now = datetime.now(timezone.utc)
@@ -637,7 +637,7 @@ def test_list_admin_video_jobs_sanitizes_errors_and_preserves_db_records(test_db
     parameters from error messages while preserving non-secret error context and leaving
     the underlying database record completely unaltered.
     """
-    admin = create_user(test_db_session, "sanitize_list_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "sanitize_list_admin@trelonlabs.com", role="admin")
     cust = create_user(test_db_session, "cust_sanitize_list@example.com", role="customer")
     token = create_access_token(admin.id)
     now = datetime.now(timezone.utc)
@@ -712,7 +712,7 @@ def test_get_admin_video_job_by_id_sanitizes_diagnostics_and_preserves_db_record
     Validates that /api/v1/admin/video-jobs/{job_id} redacts secrets from both
     error diagnostics and provider_request_id while keeping the stored record untouched.
     """
-    admin = create_user(test_db_session, "sanitize_detail_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "sanitize_detail_admin@trelonlabs.com", role="admin")
     cust = create_user(test_db_session, "cust_sanitize_detail@example.com", role="customer")
     token = create_access_token(admin.id)
     now = datetime.now(timezone.utc)
@@ -768,7 +768,7 @@ def test_get_admin_overview_sanitizes_failed_jobs(test_db_session, client):
     """
     Validates that /api/v1/admin/overview redacts secrets from recent_failed_jobs.
     """
-    admin = create_user(test_db_session, "sanitize_overview_admin@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "sanitize_overview_admin@trelonlabs.com", role="admin")
     cust = create_user(test_db_session, "cust_overview@example.com", role="customer")
     token = create_access_token(admin.id)
     now = datetime.now(timezone.utc)

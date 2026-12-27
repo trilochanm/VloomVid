@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PRISMXP AI — Administrator Provisioning CLI
+TRELON — Administrator Provisioning CLI
 
 Secure, auditable tool for promoting existing user accounts to administrative roles
 ('admin' or 'superadmin') or inspecting current administrative accounts.
@@ -60,7 +60,7 @@ def list_administrators(db) -> int:
     admins = list(db.scalars(statement).all())
 
     print("\n========================================================")
-    print("PRISMXP AI — Existing Administrative Accounts")
+    print("TRELON — Existing Administrative Accounts")
     print(f"Target Database: {safe_db}")
     print("========================================================")
     if not admins:
@@ -84,7 +84,7 @@ def list_administrators(db) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="PRISMXP AI — Secure Administrator Provisioning Tool",
+        description="TRELON — Secure Administrator Provisioning Tool",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -144,7 +144,7 @@ def main() -> int:
                 return 1
 
             print("\n========================================================")
-            print("PRISMXP AI — Initial Password Setup for OAuth-Only Account")
+            print("TRELON — Initial Password Setup for OAuth-Only Account")
             print(f"Target Database: {safe_db}")
             print(f"Target Account:  {target_email}")
             print("========================================================\n")

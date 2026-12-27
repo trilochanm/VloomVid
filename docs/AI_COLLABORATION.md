@@ -1,6 +1,6 @@
 # AI Collaboration Framework & Handoff Protocol
 
-**Project:** PRISMXP AI Video Generator  
+**Project:** TRELON Video Generator  
 **Workspace:** `F:\Trilochan\ai-video-generator`  
 **Last Updated:** October 27, 2026  
 

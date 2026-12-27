@@ -1,5 +1,5 @@
 """
-Diagnostic String Sanitizer for PRISMXP Administration APIs.
+Diagnostic String Sanitizer for TRELON Administration APIs.
 
 Provides server-side sanitization for video job diagnostic strings (such as job
 errors and provider request identifiers) before they are serialized to administrative

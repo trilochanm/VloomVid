@@ -1,6 +1,6 @@
 # Project State & Verified Status
 
-**Project:** PRISMXP AI Video Generator  
+**Project:** TRELON Video Generator  
 **Workspace:** `F:\Trilochan\ai-video-generator`  
 **Last Updated:** October 29, 2026  
 **Status Baseline:** HeyGen Video & FLUX 3 Max Integration Complete  

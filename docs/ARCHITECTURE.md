@@ -1,4 +1,4 @@
-# PRISMXP AI Video Generator — System Architecture
+# TRELON Video Generator — System Architecture
 
 **Last Updated:** 2026-10-27  
 **Workspace:** `F:\Trilochan\ai-video-generator`  
@@ -13,7 +13,7 @@
 
 ## 1. System Overview
 
-PRISMXP AI Video Generator is a full-stack generative AI video platform enabling users to generate, render, and manage video outputs across multiple third-party providers (Fal.ai, HeyGen, HuggingFace) or in a local zero-cost mock environment.
+TRELON Video Generator is a full-stack generative AI video platform enabling users to generate, render, and manage video outputs across multiple third-party providers (Fal.ai, HeyGen, HuggingFace) or in a local zero-cost mock environment.
 
 ```
 +-----------------------------------------------------------------------------------------+
@@ -113,7 +113,7 @@ To allow runtime administration (enable/disable, custom pricing, parameter bound
 
 ## 3. Pricing Calculation & Cost Control Guard
 
-PRISMXP employs a strict, fail-closed financial protection model for generation requests.
+TRELON employs a strict, fail-closed financial protection model for generation requests.
 
 ### Currency & Unit Precision:
 - All financial transactions and balances are stored as **microcredits** ($1\text{ credit} = 100\text{ microcredits}$, where $1\text{ credit} = \$0.01$).

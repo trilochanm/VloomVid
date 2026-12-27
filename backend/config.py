@@ -432,7 +432,7 @@ class Settings(BaseSettings):
         description="Gmail App Password; do not use the normal Gmail password.",
     )
     MAIL_FROM_EMAIL: str = ""
-    MAIL_FROM_NAME: str = "PRISMXP"
+    MAIL_FROM_NAME: str = "TRELON"
     MAIL_USE_TLS: bool = True
 
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 20
@@ -468,6 +468,11 @@ class Settings(BaseSettings):
         description="Razorpay Webhook signing secret for X-Razorpay-Signature verification.",
     )
     RAZORPAY_API_BASE_URL: str = "https://api.razorpay.com/v1"
+    RAZORPAY_USD_TO_INR_RATE: Decimal = Field(
+        default=Decimal("86.00"),
+        gt=0,
+        description="Server-side USD-to-INR conversion rate for INR (UPI / Netbanking / Cards) checkout.",
+    )
 
     # =========================================================
     # Application

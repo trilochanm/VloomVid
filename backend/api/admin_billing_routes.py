@@ -14,6 +14,7 @@ Security & governance invariants:
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
 import re
 from typing import Literal, Optional
 from uuid import uuid4
@@ -220,20 +221,53 @@ def get_admin_billing_overview(
     """Return aggregate revenue, order status, subscription, and webhook metrics."""
     now = datetime.now(timezone.utc)
     cutoff_30d = now - timedelta(days=30)
+    inr_rate = Decimal(str(settings.RAZORPAY_USD_TO_INR_RATE))
 
-    paid_orders_count, paid_revenue_cents = db.execute(
+    def _to_usd_cents(subunits: int, currency_code: str) -> int:
+        if (currency_code or "USD").upper() == "INR" and inr_rate > 0:
+            return int(
+                (Decimal(int(subunits)) / inr_rate).quantize(
+                    Decimal("1"),
+                    rounding=ROUND_HALF_UP,
+                )
+            )
+        return int(subunits)
+
+    paid_by_curr_rows = db.execute(
         select(
+            PaymentOrderDB.currency,
             func.count(PaymentOrderDB.id),
             func.coalesce(func.sum(PaymentOrderDB.amount_cents), 0),
-        ).where(PaymentOrderDB.status == "paid")
-    ).one()
+        )
+        .where(PaymentOrderDB.status == "paid")
+        .group_by(PaymentOrderDB.currency)
+    ).all()
+    paid_orders_count = 0
+    paid_cents_int = 0
+    paid_revenue_by_currency: dict[str, int] = {}
+    for curr, cnt, amt in paid_by_curr_rows:
+        code = (curr or "USD").upper()
+        paid_orders_count += int(cnt or 0)
+        paid_revenue_by_currency[code] = int(amt or 0)
+        paid_cents_int += _to_usd_cents(int(amt or 0), code)
 
-    refunded_orders_count, refunded_cents = db.execute(
+    refunded_by_curr_rows = db.execute(
         select(
+            PaymentOrderDB.currency,
             func.count(PaymentOrderDB.id),
             func.coalesce(func.sum(PaymentOrderDB.amount_cents), 0),
-        ).where(PaymentOrderDB.status == "refunded")
-    ).one()
+        )
+        .where(PaymentOrderDB.status == "refunded")
+        .group_by(PaymentOrderDB.currency)
+    ).all()
+    refunded_orders_count = 0
+    refunded_cents_int = 0
+    refunded_by_currency: dict[str, int] = {}
+    for curr, cnt, amt in refunded_by_curr_rows:
+        code = (curr or "USD").upper()
+        refunded_orders_count += int(cnt or 0)
+        refunded_by_currency[code] = int(amt or 0)
+        refunded_cents_int += _to_usd_cents(int(amt or 0), code)
 
     failed_orders_count = (
         db.scalar(
@@ -251,14 +285,21 @@ def get_admin_billing_overview(
         )
         or 0
     )
-    paid_revenue_30d_cents = (
-        db.scalar(
-            select(func.coalesce(func.sum(PaymentOrderDB.amount_cents), 0)).where(
-                PaymentOrderDB.status == "paid",
-                PaymentOrderDB.created_at >= cutoff_30d,
-            )
+
+    paid_30d_rows = db.execute(
+        select(
+            PaymentOrderDB.currency,
+            func.coalesce(func.sum(PaymentOrderDB.amount_cents), 0),
         )
-        or 0
+        .where(
+            PaymentOrderDB.status == "paid",
+            PaymentOrderDB.created_at >= cutoff_30d,
+        )
+        .group_by(PaymentOrderDB.currency)
+    ).all()
+    paid_revenue_30d_cents = sum(
+        _to_usd_cents(int(amt or 0), (curr or "USD").upper())
+        for curr, amt in paid_30d_rows
     )
 
     sub_status_rows = db.execute(
@@ -294,24 +335,24 @@ def get_admin_billing_overview(
         if st in wh_counts:
             wh_counts[st] = c
 
-    paid_cents_int = int(paid_revenue_cents or 0)
-    refunded_cents_int = int(refunded_cents or 0)
-
     return {
         "currency": "USD",
+        "usd_to_inr_rate": float(inr_rate),
         "razorpay_key_configured": bool(
             settings.RAZORPAY_KEY_ID.strip() and settings.RAZORPAY_KEY_SECRET.strip()
         ),
         "razorpay_webhook_configured": bool(
             settings.RAZORPAY_WEBHOOK_SECRET.strip()
         ),
-        "paid_orders_count": int(paid_orders_count or 0),
+        "paid_orders_count": paid_orders_count,
         "paid_revenue_cents": paid_cents_int,
-        "refunded_orders_count": int(refunded_orders_count or 0),
+        "paid_revenue_by_currency": paid_revenue_by_currency,
+        "refunded_orders_count": refunded_orders_count,
         "refunded_cents": refunded_cents_int,
+        "refunded_by_currency": refunded_by_currency,
         "gross_collected_cents": paid_cents_int + refunded_cents_int,
         "net_revenue_cents": paid_cents_int,
-        "paid_revenue_30d_cents": int(paid_revenue_30d_cents or 0),
+        "paid_revenue_30d_cents": int(paid_revenue_30d_cents),
         "failed_orders_count": int(failed_orders_count),
         "pending_orders_count": int(pending_orders_count),
         "active_subscriptions": sub_counts.get("active", 0),

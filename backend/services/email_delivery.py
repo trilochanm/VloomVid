@@ -45,13 +45,13 @@ class GmailSMTPAdapter:
             raise EmailDeliveryError("Gmail SMTP is not fully configured.")
 
         message = EmailMessage()
-        message["Subject"] = "PRISMXP AI Admin Password Reset"
+        message["Subject"] = "TRELON Admin Password Reset"
         message["From"] = formataddr(
             (settings.MAIL_FROM_NAME, settings.MAIL_FROM_EMAIL)
         )
         message["To"] = recipient
         message.set_content(
-            "A password reset was requested for your PRISMXP AI administrator "
+            "A password reset was requested for your TRELON administrator "
             "account.\n\n"
             f"Use this link to choose a new password: {reset_url}\n\n"
             f"This link expires in {expires_in_minutes} minutes and can be used "

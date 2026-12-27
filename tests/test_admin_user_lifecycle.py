@@ -106,7 +106,7 @@ def create_user(
 # ---------------------------------------------------------------------------
 
 def test_admin_suspend_customer_success(test_db_session, client):
-    admin = create_user(test_db_session, "admin_user@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_user@trelonlabs.com", role="admin")
     customer = create_user(test_db_session, "customer_target@example.com", role="customer")
 
     # Add mock credits, video job, and OAuth account to verify preservation
@@ -155,7 +155,7 @@ def test_admin_suspend_customer_success(test_db_session, client):
 
 
 def test_suspended_user_session_immediately_invalidated(test_db_session, client):
-    admin = create_user(test_db_session, "admin_operator@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_operator@trelonlabs.com", role="admin")
     customer = create_user(test_db_session, "active_customer@example.com", role="customer")
 
     customer_token = create_access_token(customer.id)
@@ -186,7 +186,7 @@ def test_suspended_user_session_immediately_invalidated(test_db_session, client)
 
 
 def test_admin_reactivate_customer_success(test_db_session, client):
-    admin = create_user(test_db_session, "admin_reactivator@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_reactivator@trelonlabs.com", role="admin")
     customer = create_user(
         test_db_session,
         "suspended_target@example.com",
@@ -234,7 +234,7 @@ def test_admin_reactivate_customer_success(test_db_session, client):
 
 
 def test_reactivate_default_reason_when_omitted(test_db_session, client):
-    admin = create_user(test_db_session, "admin_fast@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_fast@trelonlabs.com", role="admin")
     customer = create_user(
         test_db_session,
         "fast_target@example.com",
@@ -267,8 +267,8 @@ def test_reactivate_default_reason_when_omitted(test_db_session, client):
 
 def test_self_suspension_strictly_prohibited(test_db_session, client):
     # Ensure multiple admins exist so last-admin check is not triggered
-    admin1 = create_user(test_db_session, "admin_self@prismxp.com", role="admin")
-    create_user(test_db_session, "admin_peer@prismxp.com", role="admin")
+    admin1 = create_user(test_db_session, "admin_self@trelonlabs.com", role="admin")
+    create_user(test_db_session, "admin_peer@trelonlabs.com", role="admin")
 
     token = create_access_token(admin1.id)
     res = client.post(
@@ -282,8 +282,8 @@ def test_self_suspension_strictly_prohibited(test_db_session, client):
 
 def test_last_active_admin_protection(test_db_session, client):
     # Only 1 active superadmin exists
-    superadmin = create_user(test_db_session, "only_superadmin@prismxp.com", role="superadmin")
-    admin = create_user(test_db_session, "only_admin@prismxp.com", role="admin")
+    superadmin = create_user(test_db_session, "only_superadmin@trelonlabs.com", role="superadmin")
+    admin = create_user(test_db_session, "only_admin@trelonlabs.com", role="admin")
 
     # If only 1 admin remains (excluding superadmin or total admins), let's test last admin protection
     token = create_access_token(superadmin.id)
@@ -304,7 +304,7 @@ def test_last_active_admin_protection(test_db_session, client):
     # Attempting to suspend the last remaining active admin account must fail
     with pytest.raises(AdminUserServiceError) as exc:
         # Create dummy operator to test last admin rule
-        dummy_op = create_user(test_db_session, "dummy_op@prismxp.com", role="superadmin")
+        dummy_op = create_user(test_db_session, "dummy_op@trelonlabs.com", role="superadmin")
         # Now active_admins is 2. Let's make only 1 active admin:
         test_db_session.delete(dummy_op)
         test_db_session.commit()
@@ -313,9 +313,9 @@ def test_last_active_admin_protection(test_db_session, client):
 
 
 def test_standard_admin_cannot_suspend_or_reactivate_peer_admin(test_db_session, client):
-    admin1 = create_user(test_db_session, "admin1@prismxp.com", role="admin")
-    admin2 = create_user(test_db_session, "admin2@prismxp.com", role="admin")
-    create_user(test_db_session, "admin3@prismxp.com", role="admin")
+    admin1 = create_user(test_db_session, "admin1@trelonlabs.com", role="admin")
+    admin2 = create_user(test_db_session, "admin2@trelonlabs.com", role="admin")
+    create_user(test_db_session, "admin3@trelonlabs.com", role="admin")
 
     token1 = create_access_token(admin1.id)
 
@@ -330,9 +330,9 @@ def test_standard_admin_cannot_suspend_or_reactivate_peer_admin(test_db_session,
 
 
 def test_superadmin_can_suspend_standard_admin(test_db_session, client):
-    superadmin = create_user(test_db_session, "chief_super@prismxp.com", role="superadmin")
-    admin1 = create_user(test_db_session, "staff_admin1@prismxp.com", role="admin")
-    create_user(test_db_session, "staff_admin2@prismxp.com", role="admin")
+    superadmin = create_user(test_db_session, "chief_super@trelonlabs.com", role="superadmin")
+    admin1 = create_user(test_db_session, "staff_admin1@trelonlabs.com", role="admin")
+    create_user(test_db_session, "staff_admin2@trelonlabs.com", role="admin")
 
     super_token = create_access_token(superadmin.id)
 
@@ -346,8 +346,8 @@ def test_superadmin_can_suspend_standard_admin(test_db_session, client):
 
 
 def test_superadmin_cannot_suspend_peer_superadmin(test_db_session, client):
-    super1 = create_user(test_db_session, "super1@prismxp.com", role="superadmin")
-    super2 = create_user(test_db_session, "super2@prismxp.com", role="superadmin")
+    super1 = create_user(test_db_session, "super1@trelonlabs.com", role="superadmin")
+    super2 = create_user(test_db_session, "super2@trelonlabs.com", role="superadmin")
 
     token1 = create_access_token(super1.id)
 
@@ -361,7 +361,7 @@ def test_superadmin_cannot_suspend_peer_superadmin(test_db_session, client):
 
 
 def test_deleted_and_deactivated_accounts_cannot_be_manipulated(test_db_session, client):
-    admin = create_user(test_db_session, "admin_guard@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_guard@trelonlabs.com", role="admin")
     deleted_user = create_user(
         test_db_session,
         "deleted_user@deleted.local",
@@ -408,7 +408,7 @@ def test_deleted_and_deactivated_accounts_cannot_be_manipulated(test_db_session,
 
 
 def test_suspension_reason_validation_bounds(test_db_session, client):
-    admin = create_user(test_db_session, "admin_val@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_val@trelonlabs.com", role="admin")
     customer = create_user(test_db_session, "cust_val@example.com", role="customer")
     token = create_access_token(admin.id)
 
@@ -430,7 +430,7 @@ def test_suspension_reason_validation_bounds(test_db_session, client):
 
 
 def test_audit_failure_causes_full_rollback(test_db_session):
-    admin = create_user(test_db_session, "admin_rb@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_rb@trelonlabs.com", role="admin")
     customer = create_user(test_db_session, "cust_rb@example.com", role="customer")
 
     service = AdminUserService(test_db_session)
@@ -465,7 +465,7 @@ def test_suspend_deactivated_account_rejected(client, test_db_session: Session):
     Assert that attempting to suspend a deactivated account is rejected (HTTP 400),
     leaving the user's fields, status, and audit records completely unmodified.
     """
-    admin = create_user(test_db_session, "admin_deact@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_deact@trelonlabs.com", role="admin")
     admin_token = create_access_token(admin.id)
 
     target = create_user(
@@ -510,7 +510,7 @@ def test_password_login_for_suspended_account_rejected(client, test_db_session: 
     fails with generic HTTP 401 Unauthorized, returns no access token, and
     preserves user account status.
     """
-    admin = create_user(test_db_session, "admin_login_test@prismxp.com", role="admin")
+    admin = create_user(test_db_session, "admin_login_test@trelonlabs.com", role="admin")
     admin_token = create_access_token(admin.id)
 
     customer_password = "ValidCustomerPass123!"
@@ -570,13 +570,13 @@ def test_concurrent_admin_suspensions_prevent_zero_admins(test_db_session: Sessi
       - In production, cross-process mutual exclusion is enforced by PostgreSQL pg_advisory_xact_lock.
     """
     # Create exactly 2 active administrators in the database
-    admin_a = create_user(test_db_session, "admin_a_race@prismxp.com", role="admin")
-    admin_b = create_user(test_db_session, "admin_b_race@prismxp.com", role="admin")
+    admin_a = create_user(test_db_session, "admin_a_race@trelonlabs.com", role="admin")
+    admin_b = create_user(test_db_session, "admin_b_race@trelonlabs.com", role="admin")
 
     # In-memory operator (superadmin role) to authorize standard admin suspension
     operator = UserDB(
         id=str(uuid4()),
-        email="system_operator@prismxp.com",
+        email="system_operator@trelonlabs.com",
         role="superadmin",
         account_status="active",
         is_active=True,

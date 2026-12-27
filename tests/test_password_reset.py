@@ -431,7 +431,7 @@ def test_gmail_adapter_uses_starttls_and_sends_reset_email(monkeypatch):
     monkeypatch.setattr(settings, "MAIL_USERNAME", "admin@example.com")
     monkeypatch.setattr(settings, "MAIL_PASSWORD", "fake-app-password")
     monkeypatch.setattr(settings, "MAIL_FROM_EMAIL", "no-reply@example.com")
-    monkeypatch.setattr(settings, "MAIL_FROM_NAME", "PRISMXP")
+    monkeypatch.setattr(settings, "MAIL_FROM_NAME", "TRELON")
     monkeypatch.setattr(settings, "MAIL_USE_TLS", True)
 
     GmailSMTPAdapter().send_password_reset(
@@ -443,7 +443,7 @@ def test_gmail_adapter_uses_starttls_and_sends_reset_email(monkeypatch):
     names = [call[0] for call in calls]
     assert names.index("starttls") < names.index("login") < names.index("send")
     sent_message = next(call[1] for call in calls if call[0] == "send")
-    assert sent_message["Subject"] == "PRISMXP AI Admin Password Reset"
+    assert sent_message["Subject"] == "TRELON Admin Password Reset"
     assert "20 minutes" in sent_message.get_content()
     assert "fake-token" in sent_message.get_content()
 

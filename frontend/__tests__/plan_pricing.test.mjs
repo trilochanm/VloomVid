@@ -23,6 +23,7 @@ runInNewContext(compiledHelper, {
   module: helperModule,
 });
 const {
+  convertPlanAmountForCurrency,
   fetchPlanCatalog,
   formatPlanPrice,
   parsePlanCatalog,
@@ -363,4 +364,23 @@ test("annual pricing cards display total annual credits, monthly release, and no
     assert.match(source, /Unused monthly credits do not roll over\./, `${label} renders non-rollover note`);
     assert.doesNotMatch(source, /5,988|13,188|23,988/, `${label} does not hardcode annual credit totals`);
   }
+});
+
+test("converts USD catalog prices into whole-rupee INR paise matching server ROUND_HALF_UP", () => {
+  assert.deepEqual(
+    { ...convertPlanAmountForCurrency(499, "USD", "USD", 86) },
+    { amountSubunits: 499, currency: "USD" },
+  );
+  assert.deepEqual(
+    { ...convertPlanAmountForCurrency(499, "USD", "INR", 86) },
+    { amountSubunits: 42900, currency: "INR" },
+  );
+  assert.deepEqual(
+    { ...convertPlanAmountForCurrency(1099, "USD", "INR", 86) },
+    { amountSubunits: 94500, currency: "INR" },
+  );
+  assert.deepEqual(
+    { ...convertPlanAmountForCurrency(1999, "USD", "INR", 86) },
+    { amountSubunits: 171900, currency: "INR" },
+  );
 });

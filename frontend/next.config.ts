@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained server bundle for the production Docker image.
+  output: "standalone",
   allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     const backendUrl =

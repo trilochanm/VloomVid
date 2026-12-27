@@ -100,8 +100,9 @@ export async function startRazorpayCheckout(params: {
   token: string;
   planId: string;
   billingInterval: "monthly" | "annual";
+  currency?: "USD" | "INR";
 }): Promise<RazorpayVerifyResponse> {
-  const { token, planId, billingInterval } = params;
+  const { token, planId, billingInterval, currency = "USD" } = params;
 
   const orderRes = await fetch("/api/v1/billing/razorpay/orders", {
     method: "POST",
@@ -112,6 +113,7 @@ export async function startRazorpayCheckout(params: {
     body: JSON.stringify({
       plan_id: planId,
       billing_interval: billingInterval,
+      currency,
     }),
   });
 
@@ -134,7 +136,7 @@ export async function startRazorpayCheckout(params: {
       key: order.key_id,
       amount: order.amount_cents,
       currency: order.currency,
-      name: "PRISMXP AI",
+      name: "TRELON",
       description: `${order.plan_name} Plan (${order.billing_interval})`,
       order_id: order.razorpay_order_id,
       prefill: {

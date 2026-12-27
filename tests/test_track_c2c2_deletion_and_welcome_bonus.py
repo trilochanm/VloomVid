@@ -1,4 +1,4 @@
-"""Isolated regression and concurrency tests for PRISMXP Track C2-C2 (H4 + H1).
+"""Isolated regression and concurrency tests for TRELON Track C2-C2 (H4 + H1).
 
 All tests execute strictly against disposable SQLite databases created under
 pytest ``tmp_path``. No test connects to or mutates any project database.
