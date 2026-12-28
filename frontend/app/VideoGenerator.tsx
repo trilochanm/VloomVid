@@ -135,6 +135,12 @@ export default function VideoGenerator() {
   const [previewUrl, setPreviewUrl] = useState(
     "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80",
   );
+  const [brandLogoFile, setBrandLogoFile] = useState<File | null>(null);
+  const [brandLogoPreview, setBrandLogoPreview] = useState("");
+  const [brandLogoId, setBrandLogoId] = useState("");
+  const [brandLogoPosition, setBrandLogoPosition] = useState<
+    "top-right" | "top-left" | "bottom-right" | "bottom-left"
+  >("top-right");
   const [duration, setDuration] = useState(5);
   const [resolution, setResolution] = useState("720p");
   const [aspectRatio, setAspectRatio] = useState("16:9");
@@ -153,6 +159,7 @@ export default function VideoGenerator() {
   const [dragging, setDragging] = useState(false);
   const [infoTooltip, setInfoTooltip] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
   const chargedCredits = useRef<number | undefined>(undefined);
   const prepareDownloadRef = useRef<(targetJobId?: string) => Promise<void>>(async () => {});
 
@@ -499,6 +506,36 @@ export default function VideoGenerator() {
     event.target.value = "";
   }
 
+  function onBrandLogoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setError("Choose a JPEG, PNG, or WebP logo image.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setError("Brand logo must be 10 MB or smaller.");
+      return;
+    }
+    setError("");
+    if (brandLogoPreview) {
+      URL.revokeObjectURL(brandLogoPreview);
+    }
+    setBrandLogoFile(file);
+    setBrandLogoPreview(URL.createObjectURL(file));
+    setBrandLogoId("");
+  }
+
+  function clearBrandLogo() {
+    if (brandLogoPreview) {
+      URL.revokeObjectURL(brandLogoPreview);
+    }
+    setBrandLogoFile(null);
+    setBrandLogoPreview("");
+    setBrandLogoId("");
+  }
+
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
@@ -576,6 +613,29 @@ export default function VideoGenerator() {
 
     setLoading(true);
     try {
+      let resolvedLogoId = brandLogoId;
+      if (brandLogoFile && !resolvedLogoId) {
+        const logoBody = new FormData();
+        logoBody.set("logo", brandLogoFile);
+        const logoResponse = await fetch("/api/v1/videos/logo", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: logoBody,
+        });
+        if (!logoResponse.ok) {
+          const errorText = await readError(logoResponse);
+          setError(errorText || "Could not upload brand logo.");
+          return;
+        }
+        const logoData = (await logoResponse.json()) as { logo_id?: string };
+        if (!logoData.logo_id) {
+          setError("Brand logo upload returned an unexpected response.");
+          return;
+        }
+        resolvedLogoId = logoData.logo_id;
+        setBrandLogoId(resolvedLogoId);
+      }
+
       let response: Response;
       if (mode === "image-to-video" && image) {
         const body = new FormData();
@@ -591,6 +651,10 @@ export default function VideoGenerator() {
         }
         if (selectedOption.supports_audio === true) {
           body.set("generate_audio", String(generateAudio));
+        }
+        if (resolvedLogoId) {
+          body.set("brand_logo_id", resolvedLogoId);
+          body.set("brand_logo_position", brandLogoPosition);
         }
         body.set("image", image);
         response = await fetch("/api/v1/videos/image-to-video", {
@@ -618,6 +682,12 @@ export default function VideoGenerator() {
               : {}),
             ...(selectedOption.supports_audio === true
               ? { generate_audio: generateAudio }
+              : {}),
+            ...(resolvedLogoId
+              ? {
+                  brand_logo_id: resolvedLogoId,
+                  brand_logo_position: brandLogoPosition,
+                }
               : {}),
           }),
         });
@@ -1019,6 +1089,57 @@ export default function VideoGenerator() {
                       <span className="text-[11px]">{image ? "Replace Image" : "Upload File"}</span>
                     </button>
                   )}
+
+                  {!brandLogoFile ? (
+                    <button
+                      type="button"
+                      onClick={() => logoInput.current?.click()}
+                      title="Overlay your PNG/JPG logo cleanly onto the finished video (works with any model, $0 extra cost)"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5 text-violet-400" />
+                      <span className="text-[11px]">Add Brand Logo</span>
+                    </button>
+                  ) : (
+                    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200">
+                      {brandLogoPreview && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={brandLogoPreview}
+                          alt="Brand logo"
+                          className="h-4 max-w-[48px] rounded object-contain bg-black/40 px-0.5"
+                        />
+                      )}
+                      <span className="font-medium">Logo:</span>
+                      <select
+                        aria-label="Brand logo corner position"
+                        value={brandLogoPosition}
+                        onChange={(e) =>
+                          setBrandLogoPosition(
+                            e.target.value as
+                              | "top-right"
+                              | "top-left"
+                              | "bottom-right"
+                              | "bottom-left",
+                          )
+                        }
+                        className="rounded bg-[#0b152a] px-1.5 py-0.5 text-[11px] text-white outline-none border border-white/10"
+                      >
+                        <option value="top-right">Top Right</option>
+                        <option value="top-left">Top Left</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={clearBrandLogo}
+                        aria-label="Remove brand logo"
+                        className="ml-0.5 rounded p-0.5 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-300"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="font-mono text-[10px] text-slate-500 sm:text-[11px]">
@@ -1036,6 +1157,14 @@ export default function VideoGenerator() {
                 onChange={onImageChange}
                 className="sr-only"
                 aria-label="Upload an image"
+              />
+              <input
+                ref={logoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={onBrandLogoChange}
+                className="sr-only"
+                aria-label="Upload a brand logo"
               />
             </div>
 

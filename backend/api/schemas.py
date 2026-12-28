@@ -37,6 +37,16 @@ class VideoCreateRequest(BaseModel):
     resolution: str | None = None
     aspect_ratio: str | None = None
     generate_audio: bool | None = None
+    brand_logo_id: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Optional uploaded brand logo identifier to overlay onto the finished video.",
+    )
+    brand_logo_position: str | None = Field(
+        default=None,
+        max_length=32,
+        description="Corner placement for brand logo overlay (top-right, top-left, bottom-right, bottom-left).",
+    )
     idempotency_key: str | None = Field(
         default=None,
         max_length=200,
@@ -70,6 +80,10 @@ class CustomerVideoCreateResponse(BaseModel):
     provider: str
     model: str
     charged_credits: float
+
+
+class BrandLogoUploadResponse(BaseModel):
+    logo_id: str
 
 
 class VideoModelOptionResponse(BaseModel):

@@ -15,6 +15,7 @@ from backend.auth.dependencies import get_current_user
 from backend.config import settings
 from backend.database.models import UserDB, VideoJobDB
 from backend.api.schemas import (
+    BrandLogoUploadResponse,
     CustomerConcurrencyResponse,
     CustomerVideoCreateResponse,
     CustomerVideoModelOptionResponse,
@@ -29,6 +30,11 @@ from backend.api.schemas import (
 from backend.database.connection import get_db
 from backend.providers.fal import FalVideoProvider
 from backend.services.credit_service import CreditService
+from backend.services.logo_overlay_service import (
+    get_logo_upload_dir,
+    normalize_logo_position,
+    resolve_brand_logo_path,
+)
 from backend.services.video_creation_service import VideoCreationService
 from backend.services.job_manager import JobManager
 from backend.services.model_management_service import ModelManagementService
@@ -319,7 +325,7 @@ def _resolve_video_option(
     return settings_for_generation, option
 
 
-async def _save_image_upload(image: UploadFile) -> str:
+async def _save_image_upload(image: UploadFile, *, target_dir: Path | None = None) -> str:
     content = await image.read(MAX_IMAGE_BYTES + 1)
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(
@@ -341,11 +347,25 @@ async def _save_image_upload(image: UploadFile) -> str:
             detail="Upload a valid JPEG, PNG, or WebP image.",
         )
 
-    upload_directory = Path(settings.OUTPUT_DIR) / "uploads"
+    upload_directory = target_dir or (Path(settings.OUTPUT_DIR) / "uploads")
     upload_directory.mkdir(parents=True, exist_ok=True)
     image_path = upload_directory / f"{uuid4().hex}{image_signature[1]}"
     image_path.write_bytes(content)
     return str(image_path.resolve())
+
+
+@router.post(
+    "/logo",
+    response_model=BrandLogoUploadResponse,
+)
+async def upload_brand_logo(
+    logo: UploadFile = File(...),
+    current_user: UserDB = Depends(get_current_user),
+):
+    """Upload a brand logo (PNG/JPEG/WebP) to composite onto generated videos."""
+    del current_user
+    saved_path = Path(await _save_image_upload(logo, target_dir=get_logo_upload_dir()))
+    return BrandLogoUploadResponse(logo_id=saved_path.name)
 
 
 def _resolve_job_output_file(output_path: str | None) -> Path:
@@ -437,6 +457,12 @@ def create_video(
             generate_audio=request.generate_audio,
             db=db,
         )
+        if request.brand_logo_id:
+            resolve_brand_logo_path(request.brand_logo_id)
+            generation_settings["brand_logo_id"] = request.brand_logo_id.strip()
+            generation_settings["brand_logo_position"] = normalize_logo_position(
+                request.brand_logo_position
+            )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
@@ -490,6 +516,8 @@ async def create_image_to_video(
     resolution: str | None = Form(default=None),
     aspect_ratio: str | None = Form(default=None),
     generate_audio: bool | None = Form(default=None),
+    brand_logo_id: str | None = Form(default=None),
+    brand_logo_position: str | None = Form(default=None),
     idempotency_key_form: str | None = Form(default=None, alias="idempotency_key"),
     image: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -518,6 +546,12 @@ async def create_image_to_video(
             generate_audio=generate_audio,
             db=db,
         )
+        if brand_logo_id:
+            resolve_brand_logo_path(brand_logo_id)
+            generation_settings["brand_logo_id"] = brand_logo_id.strip()
+            generation_settings["brand_logo_position"] = normalize_logo_position(
+                brand_logo_position
+            )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 

@@ -343,6 +343,16 @@ class VideoWorker:
                         self.max_retries + 1,
                     )
 
+                    provider_settings = (
+                        dict(job_generation_settings)
+                        if job_generation_settings
+                        else {}
+                    )
+                    brand_logo_id = provider_settings.pop("brand_logo_id", None)
+                    brand_logo_position = provider_settings.pop(
+                        "brand_logo_position", "top-right"
+                    )
+
                     generation_arguments = {
                         "prompt": job_prompt,
                         "model": video_model,
@@ -350,9 +360,9 @@ class VideoWorker:
                     }
                     if job_image_path is not None:
                         generation_arguments["image_path"] = job_image_path
-                    if job_generation_settings:
+                    if provider_settings:
                         generation_arguments["generation_settings"] = (
-                            job_generation_settings
+                            provider_settings
                         )
 
                     if isinstance(self.video_service, VideoService):
@@ -372,6 +382,19 @@ class VideoWorker:
                         generation_arguments.pop("generation_settings", None)
                         output_path = self.video_service.generate(
                             **generation_arguments
+                        )
+
+                    if brand_logo_id:
+                        from backend.services.logo_overlay_service import (
+                            LogoOverlayService,
+                            resolve_brand_logo_path,
+                        )
+
+                        logo_path = resolve_brand_logo_path(brand_logo_id)
+                        output_path = LogoOverlayService().apply_logo(
+                            output_path,
+                            logo_path,
+                            position=brand_logo_position,
                         )
 
                     # Phase 3A: Persist completion in a fresh short-lived session,
