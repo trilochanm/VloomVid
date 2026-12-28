@@ -415,6 +415,8 @@ class FalVideoProvider(VideoProvider):
             duration_format = adapter_cfg.get("duration_format")
             if duration_format == "seconds_suffix" or "veo" in fal_endpoint:
                 arguments["duration"] = f"{generation_duration}s"
+            elif duration_format == "integer":
+                arguments["duration"] = int(generation_duration)
             else:
                 arguments["duration"] = str(
                     generation_duration
