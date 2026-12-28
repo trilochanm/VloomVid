@@ -482,6 +482,14 @@ export default function VideoGenerator() {
       return;
     }
     setError("");
+    if (mode !== "image-to-video") {
+      const i2vOptions = options.filter((option) => option.mode === "image-to-video");
+      if (i2vOptions.length === 0) {
+        setError("No Image-to-Video models are currently available.");
+        return;
+      }
+      handleModeSelect("image-to-video");
+    }
     setPreviewUrl(URL.createObjectURL(file));
     setImage(file);
   }
@@ -509,6 +517,10 @@ export default function VideoGenerator() {
       const nextOption =
         nextOptions.find((option) => option.model === selectedModel) ?? nextOptions[0];
       setMode(nextMode);
+      if (nextMode !== "image-to-video") {
+        setImage(null);
+        setPreviewUrl("");
+      }
       if (nextOption) {
         setSelectedModel(nextOption.model);
         setDuration(
@@ -530,6 +542,10 @@ export default function VideoGenerator() {
       if (heygenOpt) {
         setMode(heygenOpt.mode);
         setSelectedModel(heygenOpt.model);
+        if (heygenOpt.mode !== "image-to-video") {
+          setImage(null);
+          setPreviewUrl("");
+        }
       }
     }
   }
@@ -917,8 +933,8 @@ export default function VideoGenerator() {
               onDrop={onDrop}
             >
               <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start">
-                {/* Image-to-Video Thumbnail Slot (Shown if mode is image-to-video, an image is present, or sample reference exists) */}
-                {(mode === "image-to-video" || image || previewUrl) && (
+                {/* Image-to-Video Thumbnail Slot (only active in image-to-video mode) */}
+                {mode === "image-to-video" && (
                   <div className="relative shrink-0">
                     {previewUrl ? (
                       <div className="group relative h-20 w-28 overflow-hidden rounded-xl border border-white/15 bg-black/50 shadow-inner sm:h-24 sm:w-36">
