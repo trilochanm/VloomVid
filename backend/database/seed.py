@@ -378,8 +378,11 @@ def seed_fal_pricing():
                 billing_unit=item["billing_unit"],
                 billing_quantity=item["billing_quantity"],
                 price_usd_micros=item["price_usd_micros"],
-                generation_mode=item["generation_mode"],
-                source=item["source"],
+                generation_mode=item.get(
+                    "generation_mode",
+                    f"{item['input_type']}-to-{item['output_type']}",
+                ),
+                source=item.get("source", "Existing configured pricing"),
                 pricing_parameters=item.get("pricing_parameters", {}),
             )
 
