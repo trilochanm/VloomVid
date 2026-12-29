@@ -102,7 +102,20 @@ const PAGE_SIZE = 10;
 
 export default function DashboardPage() {
   const { token, credits, loading: authLoading, logout } = useAuthSession();
-  const [activeTab, setActiveTab] = useState<"videos" | "credits" | "plans" | "security">("videos");
+  const [activeTab, setActiveTab] = useState<"videos" | "credits" | "plans" | "security">(() => {
+    if (typeof window !== "undefined") {
+      const requestedTab = new URLSearchParams(window.location.search).get("tab");
+      if (
+        requestedTab === "videos" ||
+        requestedTab === "credits" ||
+        requestedTab === "plans" ||
+        requestedTab === "security"
+      ) {
+        return requestedTab;
+      }
+    }
+    return "videos";
+  });
 
   // Profile & Security state
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -901,16 +914,23 @@ export default function DashboardPage() {
               className="flex items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-600/10 px-3.5 py-2 text-xs font-semibold text-violet-300 shadow-sm"
               title="Your current available credits"
             >
-              <span>⚡</span>
-              <span>
-                {credits !== null ? (
-                  <>
-                    <strong className="text-white">{credits.toFixed(1)}</strong> credits
-                  </>
-                ) : (
-                  "Loading..."
-                )}
-              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab("credits")}
+                className="flex items-center gap-1.5 text-left transition hover:text-white"
+                title="Open Credit Ledger"
+              >
+                <span>⚡</span>
+                <span>
+                  {credits !== null ? (
+                    <>
+                      <strong className="text-white">{credits.toFixed(1)}</strong> credits
+                    </>
+                  ) : (
+                    "Loading..."
+                  )}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("plans")}

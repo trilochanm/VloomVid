@@ -127,9 +127,16 @@ export default function MobileNav() {
 
               {mounted && token && (isValidated || networkError) ? (
                 <div className="flex flex-col gap-2 pt-1">
-                  <div className="rounded-xl bg-violet-950/30 border border-violet-500/20 px-3 py-1.5 text-[11px] text-violet-200">
-                    Credits: <span className="font-bold text-white">{credits !== null ? credits : "..."}</span>
-                  </div>
+                  <a
+                    href="/dashboard?tab=credits"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center justify-between rounded-xl bg-violet-950/30 border border-violet-500/20 px-3 py-2 text-[11px] text-violet-200 transition hover:border-violet-400/50 hover:bg-violet-950/50"
+                  >
+                    <span>
+                      Credits: <span className="font-bold text-white">{credits !== null ? credits : "..."}</span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-violet-300">Ledger →</span>
+                  </a>
                   <button
                     type="button"
                     onClick={() => {

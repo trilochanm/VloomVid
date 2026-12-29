@@ -723,10 +723,14 @@ export default function Home() {
             </nav>
           </div>
 
-          {/* Credit balance */}
+          {/* Credit balance (clickable -> Credit Ledger) */}
           <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-3 shadow-lg">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+            <Link
+              href={isAuthenticated ? "/dashboard?tab=credits" : "/login"}
+              className="group flex items-center justify-between gap-2 rounded-lg p-1 -m-1 transition hover:bg-white/5"
+              title={isAuthenticated ? "View Credit Ledger & usage history" : "Sign in to view credits"}
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-violet-300 transition">
                 <Coins className="h-3.5 w-3.5 shrink-0 text-violet-300" />
                 Credit Balance
               </span>
@@ -737,11 +741,19 @@ export default function Home() {
                     ? "..."
                     : "Sign in to view"}
               </span>
-            </div>
+            </Link>
+            {isAuthenticated && (
+              <Link
+                href="/dashboard?tab=credits"
+                className="mt-1.5 block text-[10px] font-medium text-violet-400 hover:text-violet-300 transition"
+              >
+                View credit ledger & history →
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setUpgradeModalOpen(true)}
-              className="mt-3 flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
+              className="mt-2.5 flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
             >
               Upgrade
             </button>
@@ -812,10 +824,11 @@ export default function Home() {
 
                 {/* Keep credit access / Guest Trial CTA on smaller screens where the sidebar is hidden. */}
                 {isAuthenticated ? (
-                  <div
-                    aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits`}
-                    title={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits`}
-                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300"
+                  <Link
+                    href="/dashboard?tab=credits"
+                    aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits — view credit ledger`}
+                    title="View Credit Ledger & usage history"
+                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-950/40"
                   >
                     <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 shrink-0" />
                     <span className="whitespace-nowrap">
@@ -828,7 +841,7 @@ export default function Home() {
                         "Loading..."
                       )}
                     </span>
-                  </div>
+                  </Link>
                 ) : (
                   <Link
                     href="/register"
@@ -1655,30 +1668,75 @@ export default function Home() {
               </section>
             )}
 
-            {/* Sub-Screen: Settings */}
+            {/* Sub-Screen: Settings & Account Overview */}
             {activeView === "settings" && (
               <section id="settings" className="space-y-5">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Settings</h2>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">Account & Settings</h2>
                   <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Manage your studio preferences, notifications, and security.
+                    Access your profile, credit ledger, subscription plans, and security controls.
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-5 space-y-4 max-w-2xl">
-                  <div>
-                    <label className="text-xs font-semibold text-white block">Default Generation Model</label>
-                    <select className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white">
-                      <option>Kling 2.5 Turbo</option>
-                      <option>HeyGen Video</option>
-                      <option>Wan 2.5</option>
-                      <option>Ovi</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-white block">Theme & Interface</label>
-                    <p className="text-[11px] text-slate-400">Studio locked to Dark Navy v1.1 high-contrast mode.</p>
-                  </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-w-3xl">
+                  <Link
+                    href={isAuthenticated ? "/dashboard?tab=security" : "/login"}
+                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-violet-500/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">Profile & Security</span>
+                      <span className="text-xs font-semibold text-violet-400">Open →</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {isAuthenticated
+                        ? "View your email, connected OAuth accounts, change password, or manage account security."
+                        : "Sign in to access your profile, password settings, and connected accounts."}
+                    </p>
+                  </Link>
+
+                  <Link
+                    href={isAuthenticated ? "/dashboard?tab=credits" : "/register"}
+                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-amber-500/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">Credit Ledger & Usage</span>
+                      <span className="text-xs font-semibold text-amber-300">
+                        {isAuthenticated && credits !== null
+                          ? `${credits.toLocaleString()} Credits →`
+                          : "Get 2 Free Drafts →"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Inspect every generation charge, refund, bonus credit, and monthly cycle release.
+                    </p>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("billing")}
+                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 text-left transition hover:border-violet-500/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">Plans & Billing</span>
+                      <span className="text-xs font-semibold text-violet-400">View Plans →</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Compare Monthly & Annual plans in USD or INR (UPI / Netbanking / Cards).
+                    </p>
+                  </button>
+
+                  <Link
+                    href={isAuthenticated ? "/dashboard?tab=videos" : "/login"}
+                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-violet-500/50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">My Video Generations</span>
+                      <span className="text-xs font-semibold text-violet-400">Open →</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Watch, download MP4s, or review job status and history.
+                    </p>
+                  </Link>
                 </div>
               </section>
             )}
@@ -1803,16 +1861,13 @@ export default function Home() {
           <span>Creations</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveView("settings")}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "settings" ? "text-violet-400" : "text-slate-400"
-          }`}
+        <Link
+          href={isAuthenticated ? "/dashboard?tab=security" : "/login"}
+          className="flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold text-slate-400 transition hover:text-violet-400"
         >
           <UserRound className="h-5 w-5" />
-          <span>Account</span>
-        </button>
+          <span>{isAuthenticated ? "Account" : "Sign In"}</span>
+        </Link>
       </nav>
 
       {/* Upgrade Modal */}
