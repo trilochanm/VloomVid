@@ -149,6 +149,30 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
     setActiveSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
   }, [totalSlides]);
 
+  // Sync hero slide with active Studio tab so banner never mismatches the console below.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onStudioTabChanged = (event: Event) => {
+      const custom = event as CustomEvent<{ tab?: string }>;
+      const tab = custom.detail?.tab;
+      if (!tab) return;
+      const targetIndex =
+        tab === "image-gen"
+          ? 1
+          : tab === "audio-gen"
+            ? 2
+            : tab === "avatar-video"
+              ? 3
+              : 0;
+      setActiveSlideIndex(targetIndex);
+      setIsPaused(true);
+    };
+    window.addEventListener("prismxp:studio-tab-changed", onStudioTabChanged);
+    return () => {
+      window.removeEventListener("prismxp:studio-tab-changed", onStudioTabChanged);
+    };
+  }, []);
+
   // Auto-advance every 6 seconds, respecting pause & reduced motion
   useEffect(() => {
     if (typeof window === "undefined") return;

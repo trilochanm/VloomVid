@@ -20,7 +20,7 @@ import {
   Crown,
   ChevronDown,
   X,
-  Plus,
+  Sparkles,
   UserRound,
   Scissors,
   MessageSquareQuote,
@@ -422,11 +422,15 @@ export default function Home() {
   }, []);
 
   // Handle setting a prompt into VideoGenerator
-  function handleSelectQuickStart(prompt: string) {
+  function handleSelectQuickStart(
+    prompt: string,
+    mode: "text-to-video" | "image-to-video" = "text-to-video",
+    aspectRatio = "9:16",
+  ) {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("prismxp:set-prompt", {
-          detail: { prompt, mode: "text-to-video" },
+          detail: { prompt, mode, aspectRatio },
         }),
       );
       setActiveView("studio");
@@ -806,40 +810,35 @@ export default function Home() {
                   <ChevronDown className="h-3 w-3 text-slate-400" />
                 </div>
 
-                {/* Keep credit access on smaller screens where the sidebar is hidden. */}
-                <div
-                  aria-label={
-                    isAuthenticated
-                      ? `${credits !== null ? credits.toLocaleString() : "Loading"} Credits`
-                      : "0 Credits (Guest)"
-                  }
-                  title={
-                    isAuthenticated
-                      ? `${credits !== null ? credits.toLocaleString() : "Loading"} Credits`
-                      : "0 Credits (Guest)"
-                  }
-                  className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300"
-                >
-                  <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 shrink-0" />
-                  <span className="whitespace-nowrap">
-                    {isAuthenticated
-                      ? credits !== null
-                        ? (
-                          <>
-                            <span className="max-[359px]:hidden">{credits.toLocaleString()} Credits</span>
-                            <span className="hidden max-[359px]:inline">{credits.toLocaleString()}</span>
-                          </>
-                        )
-                        : "Loading..."
-                      : (
+                {/* Keep credit access / Guest Trial CTA on smaller screens where the sidebar is hidden. */}
+                {isAuthenticated ? (
+                  <div
+                    aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits`}
+                    title={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits`}
+                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300"
+                  >
+                    <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 shrink-0" />
+                    <span className="whitespace-nowrap">
+                      {credits !== null ? (
                         <>
-                          <span className="max-[359px]:hidden sm:hidden">0 Credits</span>
-                          <span className="hidden max-[359px]:inline">0</span>
-                          <span className="hidden sm:inline">0 Credits (Guest)</span>
+                          <span className="max-[359px]:hidden">{credits.toLocaleString()} Credits</span>
+                          <span className="hidden max-[359px]:inline">{credits.toLocaleString()}</span>
                         </>
+                      ) : (
+                        "Loading..."
                       )}
-                  </span>
-                </div>
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    href="/register"
+                    aria-label="Get 2 Free Drafts"
+                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-violet-400/50 bg-gradient-to-r from-violet-600/30 to-pink-600/30 px-2.5 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-white transition hover:brightness-110"
+                  >
+                    <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-pink-300 shrink-0" />
+                    <span className="whitespace-nowrap">Get 2 Free Drafts</span>
+                  </Link>
+                )}
 
                 {/* Keep the upgrade action on smaller screens where the sidebar is hidden. */}
                 <button
@@ -920,13 +919,10 @@ export default function Home() {
                   <VideoGenerator />
                 </section>
 
-                {/* Quick Start / Quick Templates Section */}
+                {/* Quick Templates Section (Unified naming across desktop & mobile) */}
                 <section className="mb-8 sm:mb-12 w-full">
-                  {/* Desktop Header */}
-                  <div className="hidden sm:flex items-center justify-between mb-3.5">
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-bold text-white">Quick Start</h2>
-                    </div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-base sm:text-xl font-bold text-white">Quick Templates</h2>
                     <button
                       type="button"
                       onClick={() => setActiveView("templates")}
@@ -936,24 +932,12 @@ export default function Home() {
                     </button>
                   </div>
 
-                  {/* Mobile Header */}
-                  <div className="flex sm:hidden items-center justify-between mb-2.5">
-                    <h2 className="text-base font-bold text-white">Quick Templates</h2>
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("templates")}
-                      className="text-xs font-semibold text-violet-400 hover:text-violet-300"
-                    >
-                      See All →
-                    </button>
-                  </div>
-
-                  {/* Cards Grid / Horizontal Scroll on Mobile */}
+                  {/* Cards Grid */}
                   <div className="grid grid-cols-2 min-[440px]:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
                     {QUICK_START_CARDS.map((card) => (
                       <div
                         key={card.id}
-                        onClick={() => handleSelectQuickStart(card.prompt)}
+                        onClick={() => handleSelectQuickStart(card.prompt, "text-to-video", "9:16")}
                         className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0c1322] transition hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30"
                       >
                         <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
@@ -1022,28 +1006,96 @@ export default function Home() {
                     </div>
                   </div>
 
-                  {/* Empty state replacing static demonstration data while preserving layout */}
-                  <div className="rounded-2xl border border-dashed border-white/10 bg-[#0c1322]/60 px-6 py-10 sm:py-12 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
-                      <Clapperboard className="h-6 w-6 text-violet-400" />
+                  {/* Popular Sample Creations with 1-click Remix Prompt for zero-creation users */}
+                  <div className="rounded-2xl border border-white/10 bg-[#0c1322]/70 p-4 sm:p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">Try these popular templates</h3>
+                        <p className="text-xs text-slate-400">
+                          Click Remix Prompt on any showcase to load it straight into Studio.
+                        </p>
+                      </div>
+                      <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-300">
+                        9:16 Ready
+                      </span>
                     </div>
-                    <h3 className="mt-3 text-sm font-semibold text-white">No creations yet</h3>
-                    <p className="mt-1 max-w-sm mx-auto text-[13px] text-slate-400 sm:text-xs">
-                      Your generated videos and creative assets will appear here after you render your first prompt in Studio.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const consoleElement = document.getElementById("studio-console");
-                        if (consoleElement) {
-                          consoleElement.scrollIntoView({ behavior: "smooth" });
-                        }
-                      }}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
-                    >
-                      <span>Create in Studio</span>
-                      <span>✦</span>
-                    </button>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {[
+                        {
+                          id: "sample-d2c",
+                          badge: "D2C Product Ad",
+                          title: "Luxury Skincare Serum Reveal",
+                          meta: "9:16 • 5s Draft",
+                          mode: "image-to-video" as const,
+                          image:
+                            "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80",
+                          prompt:
+                            "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in, crisp droplets",
+                        },
+                        {
+                          id: "sample-festive",
+                          badge: "Festive Promo",
+                          title: "Diwali & New Year Gift Hamper",
+                          meta: "9:16 • 6s Draft",
+                          mode: "text-to-video" as const,
+                          image:
+                            "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80",
+                          prompt:
+                            "Vibrant Indian festive promo: glowing brass diyas and golden sparkles floating gently around a luxury festive gift box, warm commercial bokeh",
+                        },
+                        {
+                          id: "sample-reels",
+                          badge: "Reels Hook",
+                          title: "Artisan Cafe Coffee Pour",
+                          meta: "9:16 • 5s Draft",
+                          mode: "text-to-video" as const,
+                          image:
+                            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
+                          prompt:
+                            "Dynamic vertical Reels hook: slow-motion espresso pour into crystal glass with rising steam, warm sunlit cafe table, ultra-crisp commercial food videography",
+                        },
+                      ].map((sample) => (
+                        <div
+                          key={sample.id}
+                          className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#070b16] transition hover:border-violet-500/50"
+                        >
+                          <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={sample.image}
+                              alt={sample.title}
+                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                            <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-violet-200 backdrop-blur-sm">
+                              {sample.badge}
+                            </span>
+                            <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                              {sample.meta}
+                            </span>
+                          </div>
+                          <div className="flex flex-1 flex-col justify-between p-3">
+                            <div>
+                              <h4 className="text-xs font-bold text-white">{sample.title}</h4>
+                              <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                                {sample.prompt}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleSelectQuickStart(sample.prompt, sample.mode, "9:16")
+                              }
+                              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600/20 border border-violet-500/40 px-3 py-1.5 text-xs font-semibold text-violet-200 transition hover:bg-violet-600 hover:text-white"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>Remix Prompt</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </section>
               </>
@@ -1709,34 +1761,11 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Fixed Mobile Bottom Navigation Bar matching Mobile Mockup */}
+      {/* Focused Mobile Bottom Navigation Bar: Studio, Templates, Creations, Account */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#070a13]/95 px-1.5 pt-1.5 backdrop-blur-xl lg:hidden shadow-2xl"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#070a13]/95 px-2 pt-1.5 backdrop-blur-xl lg:hidden shadow-2xl"
       >
-        <button
-          type="button"
-          onClick={() => setActiveView("studio")}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "studio" ? "text-violet-400" : "text-slate-400"
-          }`}
-        >
-          <LayoutDashboard className="h-5 w-5" />
-          <span>Home</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveView("discover")}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "discover" ? "text-violet-400" : "text-slate-400"
-          }`}
-        >
-          <Compass className="h-5 w-5" />
-          <span>Discover</span>
-        </button>
-
-        {/* Center Raised Create Action Button */}
         <button
           type="button"
           onClick={() => {
@@ -1744,10 +1773,23 @@ export default function Home() {
             const el = document.getElementById("studio-console");
             el?.scrollIntoView({ behavior: "smooth" });
           }}
-          aria-label="Create Video"
-          className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-600 text-white shadow-lg shadow-violet-950/70 transition active:scale-95"
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "studio" ? "text-violet-400" : "text-slate-400"
+          }`}
         >
-          <Plus className="h-6 w-6 stroke-[2.5]" />
+          <LayoutDashboard className="h-5 w-5" />
+          <span>Studio</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView("templates")}
+          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
+            activeView === "templates" ? "text-violet-400" : "text-slate-400"
+          }`}
+        >
+          <FolderOpen className="h-5 w-5" />
+          <span>Templates</span>
         </button>
 
         <button

@@ -3,11 +3,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
-  LayoutDashboard,
-  Compass,
-  FolderOpen,
-  Clapperboard,
-  WandSparkles,
   BriefcaseBusiness,
   Images,
   CreditCard,
@@ -15,12 +10,8 @@ import {
 } from "lucide-react";
 import { useAuthSession } from "./useAuthSession";
 
+// Secondary links only — core views (Studio, Templates, Creations, Account) live in the bottom bar.
 const navItems = [
-  { label: "Studio", view: "studio", icon: LayoutDashboard },
-  { label: "Discover", view: "discover", icon: Compass },
-  { label: "Templates", view: "templates", icon: FolderOpen },
-  { label: "My Creations", view: "creations", icon: Clapperboard },
-  { label: "Creative Tools", view: "tools", icon: WandSparkles },
   { label: "Projects", view: "projects", icon: BriefcaseBusiness },
   { label: "Assets", view: "assets", icon: Images },
   { label: "Usage & Billing", view: "billing", icon: CreditCard },
@@ -164,7 +155,7 @@ export default function MobileNav() {
                     onClick={() => setOpen(false)}
                     className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-2 text-center text-xs font-semibold text-white shadow-md shadow-violet-950/40"
                   >
-                    Start Free
+                    Get 2 Free Drafts
                   </a>
                 </div>
               )}

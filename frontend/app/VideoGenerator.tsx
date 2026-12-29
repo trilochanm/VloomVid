@@ -119,6 +119,109 @@ async function readError(response: Response): Promise<string> {
   return `Request failed (${response.status}).`;
 }
 
+const INR_PER_CREDIT = 0.86;
+
+type PersonaPreset = {
+  id: string;
+  label: string;
+  mode: "text-to-video" | "image-to-video";
+  aspectRatio: "9:16" | "1:1" | "16:9";
+  qualityTier: "draft" | "hd";
+  highlightBrandTools?: boolean;
+  prompt: string;
+};
+
+const PERSONA_PRESETS: PersonaPreset[] = [
+  {
+    id: "d2c-product",
+    label: "D2C Product Ad",
+    mode: "image-to-video",
+    aspectRatio: "9:16",
+    qualityTier: "draft",
+    highlightBrandTools: true,
+    prompt:
+      "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in, crisp droplets, clean space for brand logo",
+  },
+  {
+    id: "reels-shorts",
+    label: "Reels & YT Shorts",
+    mode: "text-to-video",
+    aspectRatio: "9:16",
+    qualityTier: "draft",
+    prompt:
+      "High-energy vertical Reels hook: dynamic macro close-up of freshly roasted artisan coffee pouring into a glass with dramatic steam and warm cafe bokeh, fast rhythmic cut",
+  },
+  {
+    id: "festive-promo",
+    label: "Festive & Local Promo",
+    mode: "text-to-video",
+    aspectRatio: "9:16",
+    qualityTier: "draft",
+    prompt:
+      "Vibrant Indian festive retail promo: glowing brass diyas, marigold petals falling in slow motion over a luxury gift hamper, warm golden bokeh lights, celebratory commercial aesthetic",
+  },
+  {
+    id: "agency-draft",
+    label: "Agency Batch Draft",
+    mode: "text-to-video",
+    aspectRatio: "9:16",
+    qualityTier: "draft",
+    prompt:
+      "Clean commercial ad variation: modern electric scooter gliding smoothly through a sunlit urban avenue at dusk, sleek reflections, crisp tracking shot, ad-ready framing",
+  },
+];
+
+function getMinOptionCredits(option: VideoOption): number {
+  const values = Object.values(option.estimated_credits_by_duration ?? {}).filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v),
+  );
+  return values.length > 0 ? Math.min(...values) : Number.POSITIVE_INFINITY;
+}
+
+function pickDefaultOptionForTab(
+  tab: StudioTab,
+  allOptions: VideoOption[],
+): VideoOption | undefined {
+  if (tab === "avatar-video") {
+    return (
+      allOptions.find((o) => o.model.toLowerCase().includes("heygen")) ??
+      allOptions.find((o) => o.mode === "text-to-video") ??
+      allOptions[0]
+    );
+  }
+  const targetMode: VideoMode = tab === "image-to-video" ? "image-to-video" : "text-to-video";
+  const modeOptions = allOptions.filter((o) => o.mode === targetMode);
+  if (modeOptions.length === 0) return allOptions[0];
+
+  // Exclude avatar-only models (e.g. heygen) from default T2V/I2V selection when fast/standard models exist.
+  const nonAvatar = modeOptions.filter((o) => !o.model.toLowerCase().includes("heygen"));
+  const pool = nonAvatar.length > 0 ? nonAvatar : modeOptions;
+
+  return [...pool].sort((a, b) => getMinOptionCredits(a) - getMinOptionCredits(b))[0];
+}
+
+function pickPreferredAspectRatio(supported: string[] | undefined, preferred = "9:16"): string {
+  if (!supported || supported.length === 0) return "";
+  if (supported.includes(preferred)) return preferred;
+  if (supported.includes("9:16")) return "9:16";
+  return supported[0];
+}
+
+function pickResolutionForTier(
+  supported: string[] | undefined,
+  tier: "draft" | "hd",
+): string {
+  if (!supported || supported.length === 0) return "";
+  if (tier === "draft") {
+    return supported.find((r) => r.toLowerCase().includes("480")) ?? supported[0];
+  }
+  return (
+    supported.find((r) => r.toLowerCase().includes("720")) ??
+    supported.find((r) => r.toLowerCase().includes("1080")) ??
+    supported[supported.length - 1]
+  );
+}
+
 export default function VideoGenerator() {
   const [mode, setMode] = useState<VideoMode>("text-to-video");
   const [activeTab, setActiveTab] = useState<
@@ -129,7 +232,7 @@ export default function VideoGenerator() {
   const [turboMode, setTurboMode] = useState(true);
   const [optionsError, setOptionsError] = useState("");
   const [prompt, setPrompt] = useState(
-    "A cinematic video of a man riding a motorcycle on a mountain road at sunset, cinematic lighting, 4K, realistic",
+    "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in",
   );
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState(
@@ -142,8 +245,11 @@ export default function VideoGenerator() {
     "top-right" | "top-left" | "bottom-right" | "bottom-left"
   >("top-right");
   const [duration, setDuration] = useState(5);
-  const [resolution, setResolution] = useState("720p");
-  const [aspectRatio, setAspectRatio] = useState("16:9");
+  const [resolution, setResolution] = useState("480p");
+  const [qualityTier, setQualityTier] = useState<"draft" | "hd">("draft");
+  const [aspectRatio, setAspectRatio] = useState("9:16");
+  const [activePersona, setActivePersona] = useState<string>("");
+  const [highlightBrandTools, setHighlightBrandTools] = useState(false);
   const [generateAudio, setGenerateAudio] = useState(false);
   const [token, setToken] = useState("");
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
@@ -223,13 +329,23 @@ export default function VideoGenerator() {
 
   useEffect(() => {
     function onSetPrompt(event: Event) {
-      const custom = event as CustomEvent<{ prompt?: string; mode?: VideoMode }>;
+      const custom = event as CustomEvent<{
+        prompt?: string;
+        mode?: VideoMode;
+        aspectRatio?: string;
+      }>;
       if (custom.detail?.prompt) {
         setPrompt(custom.detail.prompt);
       }
       if (custom.detail?.mode && (custom.detail.mode === "text-to-video" || custom.detail.mode === "image-to-video")) {
-        setMode(custom.detail.mode);
-        setActiveTab(custom.detail.mode);
+        handleModeSelectRef.current(custom.detail.mode);
+      }
+      if (custom.detail?.aspectRatio) {
+        setAspectRatio(custom.detail.aspectRatio);
+      }
+      const promptEl = document.getElementById("video-prompt");
+      if (promptEl) {
+        promptEl.focus();
       }
     }
     function onSetMode(event: Event) {
@@ -360,12 +476,14 @@ export default function VideoGenerator() {
         setOptions(data.models);
         setSelectedModel((current) => {
           const currentAvailable = data.models.filter((option) => option.mode === mode);
+          const preferredDefault = pickDefaultOptionForTab(activeTab, data.models);
           const nextModel = currentAvailable.some((option) => option.model === current)
             ? current
-            : (currentAvailable[0]?.model ?? data.models[0]?.model ?? "");
+            : (preferredDefault?.model ?? currentAvailable[0]?.model ?? data.models[0]?.model ?? "");
 
           const currentOption =
             currentAvailable.find((option) => option.model === nextModel) ??
+            preferredDefault ??
             currentAvailable[0];
 
           if (currentOption) {
@@ -381,7 +499,7 @@ export default function VideoGenerator() {
               setResolution((prev) =>
                 currentOption.supported_resolutions!.includes(prev)
                   ? prev
-                  : currentOption.supported_resolutions![0],
+                  : pickResolutionForTier(currentOption.supported_resolutions, qualityTier),
               );
             } else {
               setResolution("");
@@ -393,7 +511,7 @@ export default function VideoGenerator() {
               setAspectRatio((prev) =>
                 currentOption.supported_aspect_ratios!.includes(prev)
                   ? prev
-                  : currentOption.supported_aspect_ratios![0],
+                  : pickPreferredAspectRatio(currentOption.supported_aspect_ratios, "9:16"),
               );
             } else {
               setAspectRatio("");
@@ -408,7 +526,7 @@ export default function VideoGenerator() {
       .catch(() => {
         setOptionsError(OPTIONS_LOAD_ERROR_MESSAGE);
       });
-  }, [duration, resolution, aspectRatio, generateAudio, mode]);
+  }, [duration, resolution, aspectRatio, generateAudio, mode, activeTab, qualityTier]);
 
   useEffect(() => {
     return () => {
@@ -547,12 +665,17 @@ export default function VideoGenerator() {
   ) {
     setActiveTab(selectedTab);
     setError("");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("prismxp:studio-tab-changed", {
+          detail: { tab: selectedTab },
+        }),
+      );
+    }
 
     if (selectedTab === "text-to-video" || selectedTab === "image-to-video") {
       const nextMode = selectedTab;
-      const nextOptions = options.filter((option) => option.mode === nextMode);
-      const nextOption =
-        nextOptions.find((option) => option.model === selectedModel) ?? nextOptions[0];
+      const nextOption = pickDefaultOptionForTab(selectedTab, options);
       setMode(nextMode);
       if (nextMode !== "image-to-video") {
         setImage(null);
@@ -565,8 +688,12 @@ export default function VideoGenerator() {
             ? duration
             : nextOption.durations_seconds[0],
         );
-        setResolution(nextOption.supported_resolutions?.[0] ?? "");
-        setAspectRatio(nextOption.supported_aspect_ratios?.[0] ?? "");
+        setResolution(
+          pickResolutionForTier(nextOption.supported_resolutions, qualityTier),
+        );
+        setAspectRatio(
+          pickPreferredAspectRatio(nextOption.supported_aspect_ratios, "9:16"),
+        );
         setGenerateAudio(
           nextOption.supports_audio === true ? generateAudio : false,
         );
@@ -574,16 +701,44 @@ export default function VideoGenerator() {
       setJob(null);
       updateDownloadUrl("");
     } else if (selectedTab === "avatar-video") {
-      // If an avatar model (like heygen) is available, switch to text-to-video with heygen
-      const heygenOpt = options.find((opt) => opt.model.includes("heygen"));
+      const heygenOpt = pickDefaultOptionForTab("avatar-video", options);
       if (heygenOpt) {
         setMode(heygenOpt.mode);
         setSelectedModel(heygenOpt.model);
+        setDuration(heygenOpt.durations_seconds[0] ?? 5);
+        setResolution(
+          pickResolutionForTier(heygenOpt.supported_resolutions, qualityTier),
+        );
+        setAspectRatio(
+          pickPreferredAspectRatio(heygenOpt.supported_aspect_ratios, "9:16"),
+        );
         if (heygenOpt.mode !== "image-to-video") {
           setImage(null);
           setPreviewUrl("");
         }
       }
+    }
+  }
+
+  function handleQualityTierChange(nextTier: "draft" | "hd") {
+    setQualityTier(nextTier);
+    setTurboMode(nextTier === "draft");
+    if (selectedOption?.supported_resolutions && selectedOption.supported_resolutions.length > 0) {
+      setResolution(pickResolutionForTier(selectedOption.supported_resolutions, nextTier));
+    }
+  }
+
+  function handleSelectPersona(preset: PersonaPreset) {
+    setActivePersona(preset.id);
+    setPrompt(preset.prompt);
+    setQualityTier(preset.qualityTier);
+    setTurboMode(preset.qualityTier === "draft");
+    setHighlightBrandTools(Boolean(preset.highlightBrandTools));
+    handleModeSelect(preset.mode);
+    setAspectRatio(preset.aspectRatio);
+    const promptEl = document.getElementById("video-prompt");
+    if (promptEl) {
+      promptEl.focus();
     }
   }
 
@@ -987,6 +1142,30 @@ export default function VideoGenerator() {
 
         {/* Main Console Body */}
         <div className="p-3 sm:p-5 lg:p-6">
+          {/* Commercial Persona Quick-Start Bar */}
+          <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
+              Quick Presets:
+            </span>
+            {PERSONA_PRESETS.map((preset) => {
+              const isSelected = activePersona === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPersona(preset)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    isSelected
+                      ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/40"
+                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
           <form onSubmit={createVideo}>
             {/* Prompt Card with Integrated Image Thumbnail and Character Counter */}
             <div
@@ -1063,9 +1242,9 @@ export default function VideoGenerator() {
                 </div>
               </div>
 
-              {/* Bottom Row inside Prompt Card: Controls hint & Character Counter */}
-              <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px] sm:text-xs text-slate-400">
-                <div className="flex items-center gap-2">
+              {/* Bottom Row inside Prompt Card: Responsive wrap so <400px mobile never clips */}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-white/[0.06] pt-2 text-[11px] sm:text-xs text-slate-400">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                   {mode !== "image-to-video" && (
                     <button
                       type="button"
@@ -1073,20 +1252,28 @@ export default function VideoGenerator() {
                         handleModeSelect("image-to-video");
                         fileInput.current?.click();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-slate-400 transition hover:bg-white/5 hover:text-slate-200"
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        highlightBrandTools
+                          ? "border-violet-400/70 bg-violet-500/20 text-violet-100 ring-1 ring-violet-400/40"
+                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
+                      }`}
                     >
-                      <Paperclip className="h-3.5 w-3.5" />
-                      <span className="text-[11px]">Attach Reference</span>
+                      <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                      <span>Attach Reference</span>
                     </button>
                   )}
                   {mode === "image-to-video" && (
                     <button
                       type="button"
                       onClick={() => fileInput.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-violet-400 transition hover:bg-white/5 hover:text-violet-300"
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        highlightBrandTools
+                          ? "border-violet-400/80 bg-violet-500/25 text-white ring-1 ring-violet-400/50"
+                          : "border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 hover:text-white"
+                      }`}
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      <span className="text-[11px]">{image ? "Replace Image" : "Upload File"}</span>
+                      <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                      <span>{image ? "Replace Image" : "Upload File"}</span>
                     </button>
                   )}
 
@@ -1095,19 +1282,23 @@ export default function VideoGenerator() {
                       type="button"
                       onClick={() => logoInput.current?.click()}
                       title="Overlay your PNG/JPG logo cleanly onto the finished video (works with any model, $0 extra cost)"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white"
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        highlightBrandTools
+                          ? "border-pink-400/70 bg-pink-500/20 text-pink-100 ring-1 ring-pink-400/40"
+                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white"
+                      }`}
                     >
-                      <ImageIcon className="h-3.5 w-3.5 text-violet-400" />
-                      <span className="text-[11px]">Add Brand Logo</span>
+                      <ImageIcon className="h-3.5 w-3.5 shrink-0 text-violet-400" />
+                      <span>Add Brand Logo</span>
                     </button>
                   ) : (
-                    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200">
+                    <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-950/30 px-2.5 py-0.5 text-[11px] text-violet-200">
                       {brandLogoPreview && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={brandLogoPreview}
                           alt="Brand logo"
-                          className="h-4 max-w-[48px] rounded object-contain bg-black/40 px-0.5"
+                          className="h-4 max-w-[44px] rounded object-contain bg-black/40 px-0.5"
                         />
                       )}
                       <span className="font-medium">Logo:</span>
@@ -1142,7 +1333,7 @@ export default function VideoGenerator() {
                   )}
                 </div>
 
-                <div className="font-mono text-[10px] text-slate-500 sm:text-[11px]">
+                <div className="ml-auto shrink-0 font-mono text-[10px] text-slate-500 sm:text-[11px]">
                   <span className={prompt.length > 1800 ? "text-amber-400" : ""}>
                     {prompt.length}
                   </span>{" "}
@@ -1384,56 +1575,83 @@ export default function VideoGenerator() {
                 </select>
               </div>
 
-              {/* Aspect Ratio */}
+              {/* Aspect Ratio Quick-Toggle Pills (default 9:16 for Reels/Shorts) */}
               <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center gap-1.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <Crop className="h-3 w-3 text-violet-400" />
                   <span>Aspect Ratio</span>
                 </div>
                 {supportedAspectRatios.length > 0 ? (
-                  <select
-                    id="video-aspect-ratio"
-                    value={aspectRatio}
-                    onChange={(event) => setAspectRatio(event.target.value)}
-                    className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none cursor-pointer"
-                  >
-                    {supportedAspectRatios.map((value) => (
-                      <option key={value} value={value} className="bg-[#0c1527] text-white">
-                        {value}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(["9:16", "1:1", "16:9"] as string[])
+                      .filter((ratio) => supportedAspectRatios.includes(ratio))
+                      .concat(
+                        supportedAspectRatios.filter(
+                          (ratio) => !["9:16", "1:1", "16:9"].includes(ratio),
+                        ),
+                      )
+                      .map((ratio) => {
+                        const active = aspectRatio === ratio;
+                        return (
+                          <button
+                            key={ratio}
+                            type="button"
+                            onClick={() => setAspectRatio(ratio)}
+                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition ${
+                              active
+                                ? "bg-violet-600 text-white shadow-sm"
+                                : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                            }`}
+                          >
+                            {ratio}
+                          </button>
+                        );
+                      })}
+                  </div>
                 ) : (
-                  <div className="truncate text-xs font-semibold text-slate-500">
-                    16:9 (Fixed)
+                  <div className="truncate text-xs font-semibold text-slate-400">
+                    Auto (Model Native)
                   </div>
                 )}
               </div>
 
-              {/* Quality / Resolution */}
+              {/* Interactive Draft vs. HD Quality Toggle */}
               <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Sparkles className="h-3 w-3 text-pink-400" />
-                  <span>Quality</span>
+                <div className="flex items-center justify-between gap-1 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Sparkles className="h-3 w-3 text-pink-400" />
+                    <span>Quality</span>
+                  </span>
+                  {resolution && (
+                    <span className="font-mono text-[10px] text-violet-300">{resolution}</span>
+                  )}
                 </div>
-                {supportedResolutions.length > 0 ? (
-                  <select
-                    id="video-resolution"
-                    value={resolution}
-                    onChange={(event) => setResolution(event.target.value)}
-                    className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none cursor-pointer"
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleQualityTierChange("draft")}
+                    title="Fast / Low-Cost Draft"
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                      qualityTier === "draft"
+                        ? "bg-violet-600 text-white shadow-sm"
+                        : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                    }`}
                   >
-                    {supportedResolutions.map((value) => (
-                      <option key={value} value={value} className="bg-[#0c1527] text-white">
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className="truncate text-xs font-semibold text-slate-400">
-                    4K (UHD)
-                  </div>
-                )}
+                    Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQualityTierChange("hd")}
+                    title="High Definition (720p/1080p)"
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                      qualityTier === "hd"
+                        ? "bg-pink-600 text-white shadow-sm"
+                        : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    HD
+                  </button>
+                </div>
               </div>
 
               {/* Sliders / Advanced Settings Button matching mockup */}
@@ -1499,7 +1717,7 @@ export default function VideoGenerator() {
 
             {/* Footer Row: Estimated Cost + Turbo Mode Toggle (Wraps cleanly on narrow screens) */}
             <div className="mt-4 flex flex-col min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between gap-2.5 border-t border-white/[0.08] pt-3 text-xs text-slate-300">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-slate-400">Estimated cost:</span>
                 <strong className="font-semibold text-violet-400">
                   ~{" "}
@@ -1509,6 +1727,11 @@ export default function VideoGenerator() {
                         estimatedCredits === 1 ? "Credit" : "Credits"
                       }`}
                 </strong>
+                {estimatedCredits !== undefined && (
+                  <span className="text-[11px] font-medium text-emerald-300/90">
+                    (~₹{Math.max(1, Math.round(estimatedCredits * INR_PER_CREDIT))})
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setInfoTooltip(!infoTooltip)}
@@ -1519,7 +1742,7 @@ export default function VideoGenerator() {
                 </button>
                 {infoTooltip && (
                   <span className="rounded-lg bg-black/90 px-2 py-1 text-[11px] text-slate-300 shadow-md">
-                    Cost is calculated using active model duration rates.
+                    Cost is calculated from active model, duration & quality tier (1 Credit ≈ ₹0.86).
                   </span>
                 )}
               </div>
