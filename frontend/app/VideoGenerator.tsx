@@ -723,8 +723,39 @@ export default function VideoGenerator() {
   function handleQualityTierChange(nextTier: "draft" | "hd") {
     setQualityTier(nextTier);
     setTurboMode(nextTier === "draft");
-    if (selectedOption?.supported_resolutions && selectedOption.supported_resolutions.length > 0) {
-      setResolution(pickResolutionForTier(selectedOption.supported_resolutions, nextTier));
+    if (nextTier === "draft") {
+      // Switch to lowest-cost resolution if supported, or lowest-cost budget model in this mode.
+      const budgetOpt = pickDefaultOptionForTab(activeTab, options);
+      if (selectedOption?.supported_resolutions && selectedOption.supported_resolutions.length > 1) {
+        setResolution(pickResolutionForTier(selectedOption.supported_resolutions, "draft"));
+      } else if (budgetOpt && budgetOpt.model !== selectedOption?.model) {
+        setSelectedModel(budgetOpt.model);
+        setDuration(budgetOpt.durations_seconds[0] ?? 5);
+        setResolution(pickResolutionForTier(budgetOpt.supported_resolutions, "draft"));
+        setAspectRatio(pickPreferredAspectRatio(budgetOpt.supported_aspect_ratios, "9:16"));
+      } else if (selectedOption?.supported_resolutions && selectedOption.supported_resolutions.length > 0) {
+        setResolution(pickResolutionForTier(selectedOption.supported_resolutions, "draft"));
+      }
+    } else {
+      // HD mode: bump to 720p/1080p on the active model, or pick an HD-capable model in this mode.
+      if (selectedOption?.supported_resolutions && selectedOption.supported_resolutions.length > 1) {
+        setResolution(pickResolutionForTier(selectedOption.supported_resolutions, "hd"));
+      } else {
+        const hdCandidates = availableOptions.filter(
+          (opt) =>
+            !opt.model.toLowerCase().includes("heygen") &&
+            (opt.supported_resolutions?.some((r) => /720|1080|4k/i.test(r)) ?? false),
+        );
+        const hdOpt = hdCandidates.find((opt) => opt.model !== selectedOption?.model) ?? hdCandidates[0];
+        if (hdOpt) {
+          setSelectedModel(hdOpt.model);
+          setDuration(
+            hdOpt.durations_seconds.includes(duration) ? duration : (hdOpt.durations_seconds[0] ?? 5),
+          );
+          setResolution(pickResolutionForTier(hdOpt.supported_resolutions, "hd"));
+          setAspectRatio(pickPreferredAspectRatio(hdOpt.supported_aspect_ratios, aspectRatio || "9:16"));
+        }
+      }
     }
   }
 
@@ -1142,28 +1173,79 @@ export default function VideoGenerator() {
 
         {/* Main Console Body */}
         <div className="p-3 sm:p-5 lg:p-6">
-          {/* Commercial Persona Quick-Start Bar */}
-          <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
-              Quick Presets:
-            </span>
-            {PERSONA_PRESETS.map((preset) => {
-              const isSelected = activePersona === preset.id;
-              return (
+          {/* Explicit Text-to-Video vs. Image-to-Video Segmented Toggle */}
+          {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="tablist"
+                aria-label="Video generation mode"
+                className="inline-flex rounded-full border border-white/10 bg-[#070b16] p-0.5"
+              >
                 <button
-                  key={preset.id}
                   type="button"
-                  onClick={() => handleSelectPersona(preset)}
-                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                    isSelected
-                      ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/40"
-                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
+                  role="tab"
+                  aria-selected={mode === "text-to-video"}
+                  onClick={() => handleModeSelect("text-to-video")}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    mode === "text-to-video"
+                      ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  {preset.label}
+                  <Video className="h-3 w-3 shrink-0" />
+                  <span>Text to Video</span>
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === "image-to-video"}
+                  onClick={() => handleModeSelect("image-to-video")}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    mode === "image-to-video"
+                      ? "bg-gradient-to-r from-[#7028F5] to-[#F02DAD] text-white shadow-sm"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <ImagePlay className="h-3 w-3 shrink-0" />
+                  <span>Image to Video</span>
+                </button>
+              </div>
+              <span className="hidden sm:inline text-[11px] text-slate-400">
+                {mode === "image-to-video"
+                  ? "Animate a product photo or start frame"
+                  : "Generate fresh scenes from text"}
+              </span>
+            </div>
+          )}
+
+          {/* Commercial Persona Quick-Start Bar with right-edge padding & fade */}
+          <div className="relative mb-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-8 no-scrollbar">
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
+                Quick Picks:
+              </span>
+              {PERSONA_PRESETS.map((preset) => {
+                const isSelected = activePersona === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectPersona(preset)}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                      isSelected
+                        ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/40"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0a1020] to-transparent"
+            />
           </div>
 
           <form onSubmit={createVideo}>
@@ -1656,14 +1738,14 @@ export default function VideoGenerator() {
 
               {/* Sliders / Advanced Settings Button matching mockup */}
               <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition flex items-center justify-between cursor-pointer hover:border-violet-500/50"
-                onClick={() => setTurboMode(!turboMode)}
+                onClick={() => handleQualityTierChange(turboMode ? "hd" : "draft")}
               >
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <SlidersHorizontal className="h-3 w-3 text-slate-400" />
-                  <span>Settings</span>
+                  <span>Mode</span>
                 </div>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${turboMode ? "bg-violet-600/30 text-violet-300" : "bg-white/5 text-slate-400"}`}>
-                  {turboMode ? "Turbo" : "Std"}
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${turboMode ? "bg-emerald-500/20 text-emerald-300" : "bg-pink-500/20 text-pink-300"}`}>
+                  {turboMode ? "Draft" : "HD"}
                 </span>
               </div>
             </div>
@@ -1747,18 +1829,20 @@ export default function VideoGenerator() {
                 )}
               </div>
 
-              {/* Turbo Mode Switch */}
+              {/* Turbo Mode (Draft) Switch — actively switches between Draft & HD pricing */}
               <div className="flex items-center justify-between min-[480px]:justify-end gap-2">
                 <span className="inline-flex items-center gap-1 text-xs text-slate-300">
                   <Zap className="h-3.5 w-3.5 text-amber-400" />
                   <span>Turbo Mode</span>
-                  <span className="text-slate-500">(Faster)</span>
+                  <span className={turboMode ? "text-emerald-300 font-medium" : "text-slate-500"}>
+                    {turboMode ? "(Draft • Low Cost)" : "(HD Quality)"}
+                  </span>
                 </span>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={turboMode}
-                  onClick={() => setTurboMode(!turboMode)}
+                  onClick={() => handleQualityTierChange(turboMode ? "hd" : "draft")}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                     turboMode ? "bg-violet-600" : "bg-slate-700"
                   }`}

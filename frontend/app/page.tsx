@@ -1020,7 +1020,7 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pr-4 no-scrollbar sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 sm:pr-0">
                       {[
                         {
                           id: "sample-d2c",
@@ -1058,9 +1058,9 @@ export default function Home() {
                       ].map((sample) => (
                         <div
                           key={sample.id}
-                          className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#070b16] transition hover:border-violet-500/50"
+                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#070b16] transition hover:border-violet-500/50 sm:w-auto sm:min-w-0"
                         >
-                          <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={sample.image}

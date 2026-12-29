@@ -224,21 +224,41 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
   };
 
   return (
-    <section
-      ref={containerRef}
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="TRELON Creative Studio Highlights"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="relative mb-4 sm:mb-5 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0c1328]/95 via-[#0e1635]/90 to-[#15113d]/95 p-3 sm:p-4 lg:p-3 shadow-2xl shadow-violet-950/40 backdrop-blur-xl overflow-clip focus:outline-none focus:ring-1 focus:ring-violet-500/40 min-[1400px]:rounded-[32px] min-[1400px]:border-violet-500/35 min-[1400px]:p-6"
-    >
+    <>
+      {/* Compact Mobile Header (< 768px) so the Studio console sits immediately above the fold */}
+      <div className="mb-3 flex md:hidden items-center justify-between gap-2 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-[#0d1530] via-[#131238] to-[#1a1038] px-3.5 py-2.5 shadow-lg shadow-violet-950/30">
+        <div className="min-w-0 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 shrink-0 text-pink-400" />
+          <p className="truncate text-xs font-semibold text-white">
+            AI Creative Studio{" "}
+            <span className="font-normal text-violet-200">• Start with 2 Free Drafts</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onExploreStudio}
+          className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-violet-200 transition hover:bg-white/20 hover:text-white"
+        >
+          Studio ↓
+        </button>
+      </div>
+
+      {/* Full Interactive Hero Carousel on Desktop (>= 768px) */}
+      <section
+        ref={containerRef}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="TRELON Creative Studio Highlights"
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative hidden md:block mb-4 sm:mb-5 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0c1328]/95 via-[#0e1635]/90 to-[#15113d]/95 p-3 sm:p-4 lg:p-3 shadow-2xl shadow-violet-950/40 backdrop-blur-xl overflow-clip focus:outline-none focus:ring-1 focus:ring-violet-500/40 min-[1400px]:rounded-[32px] min-[1400px]:border-violet-500/35 min-[1400px]:p-6"
+      >
       {/* Background ambient glow flares */}
       <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-pink-500/15 blur-3xl pointer-events-none" />
@@ -463,5 +483,6 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
         ))}
       </div>
     </section>
+    </>
   );
 }
