@@ -1,6 +1,6 @@
 import Link from "next/link";
 import AuthPageClient from "../AuthPageClient";
-import TrelonWordmark from "../TrelonWordmark";
+import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export default function LoginPage() {
   return (
@@ -9,7 +9,7 @@ export default function LoginPage() {
       <header className="border-b border-white/10 px-4 py-4 sm:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <Link href="/" aria-label="TRELON home" className="flex items-center gap-2">
-            <TrelonWordmark className="text-xl sm:text-2xl" />
+            <TrelonLogo className="h-7 w-auto" />
           </Link>
           <Link
             href="/"

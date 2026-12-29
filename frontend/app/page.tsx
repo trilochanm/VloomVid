@@ -35,6 +35,7 @@ import VideoGenerator from "./VideoGenerator";
 import NavAuthButtons from "./NavAuthButtons";
 import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
+import { TrelonLogo } from "../components/brand/TrelonLogo";
 import { startRazorpayCheckout } from "./razorpayCheckout";
 import { useAuthSession } from "./useAuthSession";
 import {
@@ -522,36 +523,15 @@ export default function Home() {
         <aside className="hidden lg:flex lg:w-60 flex-col justify-between border-r border-white/[0.08] bg-[#090e1c] p-3.5 shrink-0 sticky top-0 h-screen overflow-y-auto no-scrollbar">
           {/* Top Brand & Navigation */}
           <div>
-            {/* Brand Logo matching locked parent brand */}
+            {/* Brand Logo */}
             <div
               onClick={() => setActiveView("studio")}
-              className="flex items-center gap-2.5 px-2 py-2 cursor-pointer transition hover:opacity-90"
+              className="flex flex-col items-start gap-1.5 px-2 py-2.5 cursor-pointer transition hover:opacity-90"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e1428] border border-white/10 shadow-md shrink-0">
-                <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
-                  <path d="M7 7L13 13M25 25L19 19" stroke="url(#blue-purple)" strokeWidth="3.5" strokeLinecap="round" />
-                  <path d="M25 7L19 13M7 25L13 19" stroke="url(#pink-orange)" strokeWidth="3.5" strokeLinecap="round" />
-                  <circle cx="16" cy="16" r="3" fill="#A42BFF" />
-                  <defs>
-                    <linearGradient id="blue-purple" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#28D9ED" />
-                      <stop offset="100%" stopColor="#7028F5" />
-                    </linearGradient>
-                    <linearGradient id="pink-orange" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#F02DAD" />
-                      <stop offset="100%" stopColor="#FF7A00" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              </div>
-              <div>
-                <span className="text-sm font-extrabold tracking-tight text-white block leading-none">
-                  TRELON
-                </span>
-                <span className="text-[9px] font-semibold tracking-wider text-slate-400 block mt-1 uppercase">
-                  AI Creative Studio
-                </span>
-              </div>
+              <TrelonLogo className="h-6 w-auto" />
+              <span className="text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
+                AI Creative Studio
+              </span>
             </div>
 
             {/* Sidebar Navigation Items (Matching Design Baseline) */}
@@ -771,14 +751,9 @@ export default function Home() {
                   <MobileNav />
                   <div
                     onClick={() => setActiveView("studio")}
-                    className="flex items-center gap-1.5 cursor-pointer"
+                    className="flex items-center cursor-pointer transition hover:opacity-90"
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-pink-500 to-violet-600 shadow-sm">
-                      <span className="text-xs font-bold text-white">✦</span>
-                    </div>
-                    <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight">
-                      TRELON
-                    </span>
+                    <TrelonLogo className="h-5 w-auto" />
                   </div>
                 </div>
               </div>
@@ -1787,11 +1762,8 @@ export default function Home() {
           {/* Footer */}
           <footer className="border-t border-white/[0.08] bg-[#050914] px-4 py-6 sm:py-8 text-xs text-slate-500 sm:px-6">
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
-              <div className="flex items-center gap-2">
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-pink-500 to-indigo-600 text-[10px] font-bold text-white">
-                  ✦
-                </div>
-                <span className="font-bold text-slate-300">TRELON</span>
+              <div className="flex items-center gap-2.5">
+                <TrelonLogo className="h-5 w-auto" />
                 <span>— Creative Studio</span>
               </div>
               <p className="text-[11px] sm:text-xs text-center">© 2026 TRELON. All rights reserved.</p>

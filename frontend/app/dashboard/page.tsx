@@ -1,6 +1,6 @@
 "use client";
 
-import TrelonWordmark from "../TrelonWordmark";
+import { TrelonLogo } from "../../components/brand/TrelonLogo";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuthSession } from "../useAuthSession";
@@ -833,7 +833,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen flex-col bg-[#071326] text-white">
         <header className="border-b border-white/10 px-6 py-4">
           <Link href="/" className="inline-block">
-            <TrelonWordmark className="text-xl" />
+            <TrelonLogo className="h-6 sm:h-7 w-auto" />
           </Link>
         </header>
         <main className="flex flex-1 items-center justify-center p-4">
@@ -884,7 +884,7 @@ export default function DashboardPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-block">
-              <TrelonWordmark className="text-lg sm:text-xl" />
+              <TrelonLogo className="h-6 sm:h-7 w-auto" />
             </Link>
             <Link
               href="/#try-generator"

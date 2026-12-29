@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TrelonLogo } from "../../components/brand/TrelonLogo";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { clearAuthToken } from "../useAuthSession";
@@ -35,12 +36,9 @@ function AdminNavHeader() {
           <div className="flex items-center gap-4">
             <Link
               href="/admin"
-              className="flex items-center gap-2 text-white font-bold text-lg tracking-tight hover:opacity-90 transition"
+              className="flex items-center hover:opacity-90 transition"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-violet-600 to-indigo-500 text-white font-extrabold text-sm shadow-md shadow-violet-500/20">
-                XP
-              </span>
-              <span>TRELON</span>
+              <TrelonLogo className="h-6 w-auto" />
             </Link>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-950 text-violet-300 border border-violet-800/60">
               ADMIN PORTAL

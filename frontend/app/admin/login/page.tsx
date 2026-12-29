@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TrelonLogo } from "../../../components/brand/TrelonLogo";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { setAuthToken, clearAuthToken } from "../../useAuthSession";
@@ -71,11 +72,8 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 text-white font-extrabold text-lg shadow-lg shadow-violet-500/30">
-            XP
-          </span>
-          <span className="text-white font-extrabold text-2xl tracking-tight">TRELON</span>
+        <Link href="/" className="inline-flex items-center justify-center mb-4 hover:opacity-90 transition">
+          <TrelonLogo className="h-7 w-auto" />
         </Link>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-950/80 text-violet-300 border border-violet-800/60 mb-3">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-400 animate-pulse" />
