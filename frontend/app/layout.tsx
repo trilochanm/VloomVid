@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: "TRELON",
   description:
     "TRELON is an AI creative studio for generating high-resolution cinematic videos from text prompts or reference images.",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+  },
 };
 
 export const viewport: Viewport = {

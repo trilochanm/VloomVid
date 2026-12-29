@@ -263,8 +263,8 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
       <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-pink-500/15 blur-3xl pointer-events-none" />
 
-      {/* Three-column composition on wide screens; narrower layouts keep their current flow. */}
-      <div className="relative z-10 grid items-center grid-cols-1 gap-4 min-[1200px]:min-h-[360px] min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1200px]:grid-rows-[auto_auto] min-[1200px]:gap-x-6 min-[1200px]:gap-y-3 min-[1400px]:min-h-[330px] min-[1400px]:grid-cols-[minmax(0,1fr)_280px_minmax(0,1.15fr)] min-[1400px]:grid-rows-1 min-[1400px]:gap-3">
+      {/* Clean two-column desktop composition so mode icon pills never straddle the preview card border. */}
+      <div className="relative z-10 grid items-center grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-x-6 lg:gap-x-8 min-[1400px]:min-h-[330px]">
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 hidden h-full w-full min-[1400px]:block"
@@ -363,10 +363,10 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
           </div>
         </div>
 
-        {/* Middle Column: Icon-only service category selectors */}
+        {/* Service category mode icon pills neatly aligned below CTA buttons (col 1, row 2) */}
         <div
           aria-label="Creative studio categories"
-          className="relative z-10 order-3 flex items-center justify-center gap-2 overflow-x-auto no-scrollbar pb-1 min-[1200px]:order-none min-[1200px]:col-start-1 min-[1200px]:row-start-2 min-[1200px]:justify-start min-[1200px]:gap-2.5 min-[1200px]:overflow-visible min-[1200px]:pb-0 min-[1400px]:col-start-2 min-[1400px]:row-start-1 min-[1400px]:justify-center min-[1400px]:border-l min-[1400px]:border-indigo-300/25 min-[1400px]:pl-4"
+          className="relative z-10 flex items-center justify-start gap-2.5 md:col-start-1 md:row-start-2 pt-1"
         >
           {HERO_SLIDES.map((slide, index) => {
             const Icon = slide.icon;
@@ -392,7 +392,7 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
         </div>
 
         {/* Right Column: Cinematic Service Preview with Viewport & Controls */}
-        <div className="relative z-10 order-2 flex w-full items-center justify-center min-[1200px]:order-none min-[1200px]:col-start-2 min-[1200px]:row-start-1 min-[1200px]:row-span-2 min-[1200px]:justify-end min-[1400px]:col-start-3 min-[1400px]:row-start-1 min-[1400px]:row-span-1">
+        <div className="relative z-10 flex w-full items-center justify-center md:col-start-2 md:row-start-1 md:row-span-2 md:justify-end">
           <div className="relative w-full max-w-[560px] lg:max-w-[480px] rounded-2xl border border-white/15 bg-[#070b18]/90 overflow-hidden shadow-2xl shadow-violet-950/60 group min-[1400px]:rounded-[24px] min-[1400px]:border-violet-300/50">
             {/* Top Preview Tech Specs Badge */}
             <div className="absolute top-2.5 right-2.5 z-20 rounded-full bg-cyan-950/85 border border-cyan-400/40 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-300 backdrop-blur-md shadow min-[1400px]:top-4 min-[1400px]:right-4 min-[1400px]:px-4 min-[1400px]:py-1.5 min-[1400px]:text-sm">

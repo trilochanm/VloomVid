@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="trelonFavGrad" x1="10" y1="12" x2="54" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+  </defs>
+  <!-- Dark Studio Squircle Background -->
+  <rect width="64" height="64" rx="16" fill="#090A0F" />
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#1E293B" stroke-width="2" />
+  <!-- Angled Top Crossbar of T (Studio Gradient) -->
+  <path d="M15 14H53V24H10L15 14Z" fill="url(#trelonFavGrad)" />
+  <!-- Vertical Stem of T -->
+  <path d="M27.5 24H37.5V52H27.5V24Z" fill="#FFFFFF" />
+</svg>

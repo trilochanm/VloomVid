@@ -9,7 +9,6 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuthSession } from "./useAuthSession";
-import { TrelonLogo } from "../components/brand/TrelonLogo";
 
 // Secondary links only — core views (Studio, Templates, Creations, Account) live in the bottom bar.
 const navItems = [
@@ -109,9 +108,6 @@ export default function MobileNav() {
             className="absolute left-3 top-full z-[100] mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-white/10 bg-[#0d1424] p-3 shadow-2xl backdrop-blur-xl"
           >
             <div className="flex flex-col gap-1">
-              <div className="mb-1.5 flex items-center justify-between border-b border-white/10 px-2 pb-2.5 pt-0.5">
-                <TrelonLogo className="h-5 w-auto" />
-              </div>
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (

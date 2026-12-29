@@ -744,16 +744,16 @@ export default function Home() {
         <div className="flex-1 min-w-0 flex flex-col w-full">
           {/* Top Single Utility Header (No duplicated horizontal primary navigation) */}
           <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#070a13]/95 backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 py-2.5 sm:px-6 sm:py-3 w-full">
               {/* Left: Mobile Brand & Logo */}
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="lg:hidden flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+                <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
                   <MobileNav />
                   <div
                     onClick={() => setActiveView("studio")}
                     className="flex items-center cursor-pointer transition hover:opacity-90"
                   >
-                    <TrelonLogo className="h-5 w-auto" />
+                    <TrelonLogo className="h-4 sm:h-5 w-auto" />
                   </div>
                 </div>
               </div>
@@ -775,7 +775,7 @@ export default function Home() {
               </div>
 
               {/* Right: Workspace, mobile credits/upgrade, Notifications, User profile */}
-              <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 {/* Search icon button on ultra-small mobile */}
                 <button
                   type="button"
@@ -821,10 +821,10 @@ export default function Home() {
                   <Link
                     href="/register"
                     aria-label="Get 2 Free Drafts"
-                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-violet-400/50 bg-gradient-to-r from-violet-600/30 to-pink-600/30 px-2.5 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-white transition hover:brightness-110"
+                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-violet-400/50 bg-gradient-to-r from-violet-600/30 to-pink-600/30 px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white whitespace-nowrap transition hover:brightness-110"
                   >
                     <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-pink-300 shrink-0" />
-                    <span className="whitespace-nowrap">Get 2 Free Drafts</span>
+                    <span className="whitespace-nowrap">2 Free Drafts</span>
                   </Link>
                 )}
 
