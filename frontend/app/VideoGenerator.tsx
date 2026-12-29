@@ -1173,9 +1173,9 @@ export default function VideoGenerator() {
 
         {/* Main Console Body */}
         <div className="p-3 sm:p-5 lg:p-6">
-          {/* Explicit Text-to-Video vs. Image-to-Video Segmented Toggle */}
+          {/* Explicit Text-to-Video vs. Image-to-Video Segmented Toggle (mobile only; desktop has separate top tabs) */}
           {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-3 flex md:hidden flex-wrap items-center justify-between gap-2">
               <div
                 role="tablist"
                 aria-label="Video generation mode"

@@ -50,7 +50,7 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "text-to-video",
     previewImage:
       "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
-    techBadge: "4K UHD • 60 FPS",
+    techBadge: "9:16 & HD Ready • Fast Drafts",
     timecode: "00:00 / 00:08",
   },
   {
@@ -230,8 +230,8 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
         <div className="min-w-0 flex items-center gap-2">
           <Sparkles className="h-4 w-4 shrink-0 text-pink-400" />
           <p className="truncate text-xs font-semibold text-white">
-            AI Creative Studio{" "}
-            <span className="font-normal text-violet-200">• Start with 2 Free Drafts</span>
+            AI Studio{" "}
+            <span className="font-normal text-violet-200">• 2 Free Drafts</span>
           </p>
         </div>
         <button
