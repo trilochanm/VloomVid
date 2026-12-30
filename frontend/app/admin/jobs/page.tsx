@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { clearAuthToken, useAuthSession } from "../../useAuthSession";
 import { AdminVideoJobSummary, fetchAdminVideoJobs } from "../adminApi";
+import { AdminMediaJobsSection } from "./AdminMediaJobsSection";
 
 const PAGE_SIZE = 20;
 
@@ -367,6 +368,9 @@ export default function AdminJobsPage() {
           </div>
         )}
       </div>
+
+      {/* Multi-Studio Media Jobs (Image, Audio & Music, Avatar) */}
+      <AdminMediaJobsSection token={token} />
     </div>
   );
 }

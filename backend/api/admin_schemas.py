@@ -24,6 +24,70 @@ class AdminFailedJobSummary(BaseModel):
         return sanitize_diagnostic(v)
 
 
+class AdminStudioTelemetryItem(BaseModel):
+    """Operational & cost summary for a single AI studio (image, audio, avatar)."""
+
+    total_jobs: int = 0
+    completed_jobs: int = 0
+    failed_jobs: int = 0
+    provider_cost_usd: float = 0.0
+    charged_credits: int = 0
+
+
+class AdminLaunchReadiness(BaseModel):
+    """Non-secret configuration readiness flags for commercial operations."""
+
+    fal_configured: bool = False
+    sarvam_configured: bool = False
+    razorpay_mode: str = "unconfigured"  # "live" | "test" | "unconfigured"
+    mail_configured: bool = False
+    google_oauth_configured: bool = False
+    welcome_credits: int = 0
+
+
+class AdminMediaJobSummary(BaseModel):
+    """Sanitized operational summary of an image, audio, or avatar generation job."""
+
+    id: str
+    media_type: str  # "image" | "audio" | "avatar"
+    user_id: str
+    provider: str
+    model: str
+    status: str
+    detail_label: str = ""
+    charged_credits: int = 0
+    provider_cost_usd: float = 0.0
+    latency_ms: Optional[int] = None
+    error: Optional[str] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+
+    @field_validator("error", mode="before")
+    @classmethod
+    def sanitize_error(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_diagnostic(v)
+
+
+class AdminMediaJobListResponse(BaseModel):
+    items: List[AdminMediaJobSummary]
+    total: int
+    limit: int
+    offset: int
+
+
+class AdminGrantCreditsRequest(BaseModel):
+    credits: int = Field(..., ge=1, le=100_000, description="Whole credits to grant (1–100,000).")
+    reason: str = Field(..., min_length=5, max_length=500, description="Audit reason for granting credits.")
+
+
+class AdminGrantCreditsResponse(BaseModel):
+    user_id: str
+    granted_credits: int
+    new_balance_credits: int
+    audit_log_id: str
+    message: str
+
+
 class AdminOverviewResponse(BaseModel):
     """Platform-level summary metrics for administrators."""
 
@@ -47,6 +111,14 @@ class AdminOverviewResponse(BaseModel):
     recent_failed_jobs: List[AdminFailedJobSummary] = Field(
         default_factory=list,
         description="Recently failed video generation jobs with safe diagnostic data.",
+    )
+    studio_telemetry: Dict[str, AdminStudioTelemetryItem] = Field(
+        default_factory=dict,
+        description="Job, credit, and provider cost telemetry for image, audio, and avatar studios.",
+    )
+    launch_readiness: AdminLaunchReadiness = Field(
+        default_factory=AdminLaunchReadiness,
+        description="Non-secret commercial readiness indicators.",
     )
 
 

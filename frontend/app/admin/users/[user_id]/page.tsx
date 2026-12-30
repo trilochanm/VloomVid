@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { clearAuthToken, useAuthSession } from "../../../useAuthSession";
 import {
   AdminUserSummary,
+  adminGrantUserCredits,
   fetchAdminUserById,
   reactivateAdminUser,
   suspendAdminUser,
@@ -31,6 +32,50 @@ function AdminUserDetailContent() {
   const [suspendReason, setSuspendReason] = useState("");
   const [isReactivateModalOpen, setIsReactivateModalOpen] = useState(false);
   const [reactivateReason, setReactivateReason] = useState("");
+
+  // Audited Credit Grant State
+  const [grantCreditsAmount, setGrantCreditsAmount] = useState("50");
+  const [grantCreditsReason, setGrantCreditsReason] = useState("");
+  const [grantLoading, setGrantLoading] = useState(false);
+
+  const handleGrantCredits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !user) return;
+    const creditsNum = Number.parseInt(grantCreditsAmount, 10);
+    if (!Number.isFinite(creditsNum) || creditsNum < 1 || creditsNum > 100000) {
+      setActionError("Enter a whole credit amount between 1 and 100,000.");
+      return;
+    }
+    const trimmedReason = grantCreditsReason.trim();
+    if (trimmedReason.length < 5) {
+      setActionError("Please provide an audit reason of at least 5 characters.");
+      return;
+    }
+
+    setGrantLoading(true);
+    setActionError("");
+    setActionSuccess("");
+    try {
+      const result = await adminGrantUserCredits(token, user.id, {
+        credits: creditsNum,
+        reason: trimmedReason,
+      });
+      setActionSuccess(
+        `Granted ${result.granted_credits} credits. New balance: ${result.new_balance_credits} credits (Audit ID: ${result.audit_log_id}).`
+      );
+      setGrantCreditsReason("");
+    } catch (err: unknown) {
+      const apiErr = err as { status?: number; message?: string };
+      if (apiErr.status === 401) {
+        clearAuthToken();
+        router.push("/admin/login");
+        return;
+      }
+      setActionError(apiErr.message || "Failed to grant credits.");
+    } finally {
+      setGrantLoading(false);
+    }
+  };
 
   const loadUser = useCallback(
     async (jwt: string, id: string) => {
@@ -435,6 +480,62 @@ function AdminUserDetailContent() {
               </div>
             </div>
           </div>
+
+          {/* Audited Manual Credit Grant Card */}
+          {user.account_status !== "deleted" && (
+            <div className="p-6 bg-slate-900/50 border-t border-slate-800/80">
+              <h2 className="text-sm font-semibold text-white uppercase tracking-wider mb-1">
+                Grant Bonus / Support Credits
+              </h2>
+              <p className="text-xs text-slate-400 mb-3">
+                Manually credit this user&apos;s wallet for refunds, promotions, or VIP onboarding. Every grant is recorded in the immutable admin audit log.
+              </p>
+              <form
+                onSubmit={handleGrantCredits}
+                className="p-4 rounded-xl border border-slate-800 bg-slate-950 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+              >
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+                    Credits (1–100,000)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    step={1}
+                    required
+                    value={grantCreditsAmount}
+                    onChange={(e) => setGrantCreditsAmount(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="md:col-span-6">
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase mb-1">
+                    Audit Reason (min 5 chars)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={5}
+                    maxLength={255}
+                    placeholder="e.g., Support refund for failed avatar job / New Year VIP bonus"
+                    value={grantCreditsReason}
+                    onChange={(e) => setGrantCreditsReason(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={grantLoading}
+                    className="w-full px-4 py-2 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-500 rounded-xl transition shadow-sm disabled:opacity-50"
+                  >
+                    {grantLoading ? "Granting..." : "Grant Credits"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {/* Administrative Security Notice */}
           <div className="p-6 bg-slate-900/30 text-xs text-slate-400 leading-relaxed flex items-start gap-3">

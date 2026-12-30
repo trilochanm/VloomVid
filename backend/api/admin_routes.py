@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -9,8 +10,14 @@ from backend.api.admin_schemas import (
     AdminAuditLogEntry,
     AdminAuditLogListResponse,
     AdminFailedJobSummary,
+    AdminGrantCreditsRequest,
+    AdminGrantCreditsResponse,
+    AdminLaunchReadiness,
+    AdminMediaJobListResponse,
+    AdminMediaJobSummary,
     AdminOverviewResponse,
     AdminReactivateUserRequest,
+    AdminStudioTelemetryItem,
     AdminSuspendUserRequest,
     AdminUserListResponse,
     AdminUserSummary,
@@ -20,10 +27,14 @@ from backend.api.admin_schemas import (
 )
 from backend.api.sanitizer import sanitize_diagnostic
 from backend.auth.dependencies import require_admin_user
+from backend.config import settings
 from backend.database.connection import get_db
 from backend.database.models import (
     AccountDeletionRequestDB,
     AdminAuditLogDB,
+    AudioJobDB,
+    AvatarJobDB,
+    ImageJobDB,
     UserDB,
     UserOAuthAccountDB,
     VideoJobDB,
@@ -32,6 +43,7 @@ from backend.services.admin_user_service import (
     AdminUserService,
     AdminUserServiceError,
 )
+from backend.services.credit_service import CreditService, MICROCREDITS_PER_CREDIT
 
 router = APIRouter(
     prefix="/api/v1/admin",
@@ -184,6 +196,70 @@ def get_admin_overview(
         for job in failed_jobs_records
     ]
 
+    def _studio_stats(model_cls) -> AdminStudioTelemetryItem:
+        try:
+            total = db.scalar(select(func.count(model_cls.id))) or 0
+            completed = (
+                db.scalar(
+                    select(func.count(model_cls.id)).where(model_cls.status == "completed")
+                )
+                or 0
+            )
+            failed = (
+                db.scalar(
+                    select(func.count(model_cls.id)).where(model_cls.status == "failed")
+                )
+                or 0
+            )
+            cost_micros = (
+                db.scalar(
+                    select(func.coalesce(func.sum(model_cls.actual_cost_usd_micros), 0)).where(
+                        model_cls.status == "completed"
+                    )
+                )
+                or 0
+            )
+            credits_micros = (
+                db.scalar(
+                    select(func.coalesce(func.sum(model_cls.charged_credits_micros), 0)).where(
+                        model_cls.status == "completed"
+                    )
+                )
+                or 0
+            )
+            return AdminStudioTelemetryItem(
+                total_jobs=int(total),
+                completed_jobs=int(completed),
+                failed_jobs=int(failed),
+                provider_cost_usd=round(float(cost_micros) / 1_000_000.0, 4),
+                charged_credits=int(round(float(credits_micros) / MICROCREDITS_PER_CREDIT)),
+            )
+        except Exception:
+            return AdminStudioTelemetryItem()
+
+    studio_telemetry = {
+        "image": _studio_stats(ImageJobDB),
+        "audio": _studio_stats(AudioJobDB),
+        "avatar": _studio_stats(AvatarJobDB),
+    }
+
+    rzp_key = (settings.RAZORPAY_KEY_ID or "").strip()
+    if rzp_key.startswith("rzp_live_") and settings.RAZORPAY_KEY_SECRET:
+        razorpay_mode = "live"
+    elif rzp_key and settings.RAZORPAY_KEY_SECRET:
+        razorpay_mode = "test"
+    else:
+        razorpay_mode = "unconfigured"
+
+    launch_readiness = AdminLaunchReadiness(
+        fal_configured=bool(settings.FAL_KEY),
+        sarvam_configured=bool(settings.SARVAM_API_KEY),
+        razorpay_mode=razorpay_mode,
+        mail_configured=bool(settings.MAIL_USERNAME and settings.MAIL_PASSWORD),
+        google_oauth_configured=bool(settings.GOOGLE_CLIENT_ID),
+        welcome_credits=int(round(settings.WELCOME_CREDITS_MICROCREDITS / MICROCREDITS_PER_CREDIT)),
+    )
+
     return AdminOverviewResponse(
         total_users=total_users,
         active_users=active_users,
@@ -200,6 +276,8 @@ def get_admin_overview(
         total_video_jobs=total_video_jobs,
         video_jobs_by_status=video_jobs_by_status,
         recent_failed_jobs=recent_failed_jobs,
+        studio_telemetry=studio_telemetry,
+        launch_readiness=launch_readiness,
     )
 
 
@@ -591,4 +669,132 @@ def get_admin_video_job_by_id(
         created_at=job.created_at,
         started_at=job.started_at,
         completed_at=job.completed_at,
+    )
+
+
+@router.get(
+    "/media-jobs",
+    response_model=AdminMediaJobListResponse,
+    summary="List image, audio, or avatar generation jobs for operational monitoring",
+)
+def list_admin_media_jobs(
+    media_type: str = Query("image", pattern="^(image|audio|avatar)$"),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    _current_admin: UserDB = Depends(require_admin_user),
+):
+    model_map = {
+        "image": ImageJobDB,
+        "audio": AudioJobDB,
+        "avatar": AvatarJobDB,
+    }
+    model_cls = model_map[media_type]
+
+    base_stmt = select(model_cls)
+    count_stmt = select(func.count(model_cls.id))
+    if status_filter and status_filter.strip():
+        clean_status = status_filter.strip().lower()
+        base_stmt = base_stmt.where(model_cls.status == clean_status)
+        count_stmt = count_stmt.where(model_cls.status == clean_status)
+
+    total = db.scalar(count_stmt) or 0
+    rows = list(
+        db.scalars(
+            base_stmt.order_by(model_cls.created_at.desc()).limit(limit).offset(offset)
+        ).all()
+    )
+
+    items: List[AdminMediaJobSummary] = []
+    for row in rows:
+        if media_type == "image":
+            detail_label = f"{row.aspect_ratio} · {row.quality_tier} · x{row.num_images}"
+        elif media_type == "audio":
+            detail_label = f"{row.category} · {row.duration_seconds}s"
+        else:
+            detail_label = f"{row.input_mode} · {row.duration_seconds}s"
+
+        cost_micros = row.actual_cost_usd_micros or row.estimated_cost_usd_micros or 0
+        credits_micros = row.charged_credits_micros or 0
+
+        items.append(
+            AdminMediaJobSummary(
+                id=row.id,
+                media_type=media_type,
+                user_id=row.user_id,
+                provider=row.provider,
+                model=row.model,
+                status=row.status,
+                detail_label=detail_label,
+                charged_credits=int(round(credits_micros / MICROCREDITS_PER_CREDIT)),
+                provider_cost_usd=round(cost_micros / 1_000_000.0, 4),
+                latency_ms=row.latency_ms,
+                error=sanitize_diagnostic(row.error),
+                created_at=row.created_at,
+                completed_at=row.completed_at,
+            )
+        )
+
+    return AdminMediaJobListResponse(
+        items=items,
+        total=int(total),
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/users/{user_id}/grant-credits",
+    response_model=AdminGrantCreditsResponse,
+    summary="Grant bonus or support credits to a user account (audited)",
+)
+def grant_admin_user_credits(
+    user_id: str,
+    payload: AdminGrantCreditsRequest,
+    db: Session = Depends(get_db),
+    current_admin: UserDB = Depends(require_admin_user),
+):
+    clean_user_id = user_id.strip()
+    target = db.scalar(select(UserDB).where(UserDB.id == clean_user_id))
+    if not target:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User '{clean_user_id}' not found.",
+        )
+
+    credit_service = CreditService(db)
+    amount_micros = payload.credits * MICROCREDITS_PER_CREDIT
+    grant_ref = f"admin-grant-{uuid4().hex[:12]}"
+    credit_service.grant_credits(
+        user_id=target.id,
+        amount_microcredits=amount_micros,
+        entry_type="admin_grant",
+        reference_id=grant_ref,
+        description=f"Admin grant ({payload.credits} cr): {payload.reason.strip()}",
+    )
+
+    audit_id = f"audlog_{uuid4().hex[:16]}"
+    audit_entry = AdminAuditLogDB(
+        id=audit_id,
+        admin_user_id=current_admin.id,
+        target_user_id=target.id,
+        action="admin.grant_credits",
+        reason=payload.reason.strip(),
+        outcome="success",
+        details={
+            "granted_credits": payload.credits,
+            "reference_id": grant_ref,
+        },
+    )
+    db.add(audit_entry)
+    db.commit()
+
+    new_balance_micros = credit_service.get_balance(target.id)
+    return AdminGrantCreditsResponse(
+        user_id=target.id,
+        granted_credits=payload.credits,
+        new_balance_credits=int(round(new_balance_micros / MICROCREDITS_PER_CREDIT)),
+        audit_log_id=audit_id,
+        message=f"Granted {payload.credits} credits to {target.email}.",
     )

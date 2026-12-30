@@ -506,6 +506,175 @@ export default function AdminOverviewPage() {
         </div>
       )}
 
+      {/* Launch & Provider Readiness Strip */}
+      {overview?.launch_readiness && (
+        <div className="p-5 bg-slate-950/80 rounded-2xl border border-slate-800/80 shadow-md space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+                Commercial Launch &amp; Provider Readiness
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Live environment configuration checks (non-secret indicators).
+              </p>
+            </div>
+            <span className="text-xs text-slate-300 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 self-start sm:self-auto">
+              Free Welcome Credits:{" "}
+              <strong className="text-amber-300">{overview.launch_readiness.welcome_credits} cr</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-300">Fal.ai Studio</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-full border uppercase ${
+                  overview.launch_readiness.fal_configured
+                    ? "bg-emerald-950 text-emerald-300 border-emerald-800"
+                    : "bg-rose-950 text-rose-300 border-rose-800"
+                }`}
+              >
+                {overview.launch_readiness.fal_configured ? "Ready" : "Missing"}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-300">Sarvam Odia</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-full border uppercase ${
+                  overview.launch_readiness.sarvam_configured
+                    ? "bg-emerald-950 text-emerald-300 border-emerald-800"
+                    : "bg-amber-950 text-amber-300 border-amber-800"
+                }`}
+              >
+                {overview.launch_readiness.sarvam_configured ? "Ready" : "Optional"}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-300">Razorpay</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-full border uppercase ${
+                  overview.launch_readiness.razorpay_mode === "live"
+                    ? "bg-emerald-950 text-emerald-300 border-emerald-800"
+                    : overview.launch_readiness.razorpay_mode === "test"
+                    ? "bg-amber-950 text-amber-300 border-amber-800"
+                    : "bg-rose-950 text-rose-300 border-rose-800"
+                }`}
+              >
+                {overview.launch_readiness.razorpay_mode}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-300">Email SMTP</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-full border uppercase ${
+                  overview.launch_readiness.mail_configured
+                    ? "bg-emerald-950 text-emerald-300 border-emerald-800"
+                    : "bg-amber-950 text-amber-300 border-amber-800"
+                }`}
+              >
+                {overview.launch_readiness.mail_configured ? "Ready" : "Not Set"}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-300">Google OAuth</span>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-bold rounded-full border uppercase ${
+                  overview.launch_readiness.google_oauth_configured
+                    ? "bg-emerald-950 text-emerald-300 border-emerald-800"
+                    : "bg-slate-800 text-slate-400 border-slate-700"
+                }`}
+              >
+                {overview.launch_readiness.google_oauth_configured ? "Ready" : "Off"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Multi-Studio Operations & Cash Burn */}
+      {overview?.studio_telemetry && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">Multi-Studio Operations &amp; Provider Spend</h2>
+              <p className="text-xs text-slate-400">
+                Aggregate job throughput, credits billed, and upstream provider USD cost across Image, Audio/Music, and Avatar studios.
+              </p>
+            </div>
+            <Link
+              href="/admin/jobs"
+              className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition"
+            >
+              Inspect All Studio Jobs →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(
+              [
+                { key: "image", title: "Image Generation", icon: "🖼️", accent: "text-cyan-300" },
+                { key: "audio", title: "Audio & Music (Indic/Odia)", icon: "🎵", accent: "text-fuchsia-300" },
+                { key: "avatar", title: "Talking Avatars", icon: "🎭", accent: "text-amber-300" },
+              ] as const
+            ).map((studio) => {
+              const stats = overview.studio_telemetry?.[studio.key];
+              return (
+                <div
+                  key={studio.key}
+                  className="p-5 bg-slate-950/80 rounded-2xl border border-slate-800/80 shadow-md space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{studio.icon}</span>
+                      <h3 className="text-sm font-bold text-white">{studio.title}</h3>
+                    </div>
+                    <span className={`text-xl font-extrabold ${studio.accent}`}>
+                      {stats?.total_jobs ?? 0}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/70">
+                    <div>
+                      <p className="text-[10px] uppercase text-slate-400">Done</p>
+                      <p className="text-sm font-bold text-emerald-400">{stats?.completed_jobs ?? 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-slate-400">Active</p>
+                      <p className="text-sm font-bold text-sky-400">
+                        {Math.max(0, (stats?.total_jobs ?? 0) - (stats?.completed_jobs ?? 0) - (stats?.failed_jobs ?? 0))}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-slate-400">Failed</p>
+                      <p className="text-sm font-bold text-rose-400">{stats?.failed_jobs ?? 0}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800/60">
+                    <span className="text-slate-400">
+                      Billed:{" "}
+                      <strong className="text-amber-300 font-mono">
+                        {stats?.charged_credits ?? 0} cr
+                      </strong>
+                    </span>
+                    <span className="text-slate-400">
+                      Cost:{" "}
+                      <strong className="text-emerald-300 font-mono">
+                        ${(stats?.provider_cost_usd ?? 0).toFixed(4)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Quick Navigation Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
         <Link

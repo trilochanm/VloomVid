@@ -27,6 +27,54 @@ export interface AdminFailedJobSummary {
   latency_ms?: number | null;
 }
 
+export interface AdminStudioTelemetryItem {
+  total_jobs: number;
+  completed_jobs: number;
+  failed_jobs: number;
+  provider_cost_usd: number;
+  charged_credits: number;
+}
+
+export interface AdminLaunchReadiness {
+  fal_configured: boolean;
+  sarvam_configured: boolean;
+  razorpay_mode: "live" | "test" | "unconfigured" | string;
+  mail_configured: boolean;
+  google_oauth_configured: boolean;
+  welcome_credits: number;
+}
+
+export interface AdminMediaJobSummary {
+  id: string;
+  media_type: "image" | "audio" | "avatar" | string;
+  user_id: string;
+  provider: string;
+  model: string;
+  status: string;
+  detail_label: string;
+  charged_credits: number;
+  provider_cost_usd: number;
+  latency_ms?: number | null;
+  error?: string | null;
+  created_at: string;
+  completed_at?: string | null;
+}
+
+export interface AdminMediaJobListResponse {
+  items: AdminMediaJobSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AdminGrantCreditsResponse {
+  user_id: string;
+  granted_credits: number;
+  new_balance_credits: number;
+  audit_log_id: string;
+  message: string;
+}
+
 export interface AdminOverviewResponse {
   total_users: number;
   active_users: number;
@@ -43,6 +91,8 @@ export interface AdminOverviewResponse {
   total_video_jobs: number;
   video_jobs_by_status: Record<string, number>;
   recent_failed_jobs: AdminFailedJobSummary[];
+  studio_telemetry?: Record<string, AdminStudioTelemetryItem>;
+  launch_readiness?: AdminLaunchReadiness;
 }
 
 export interface AdminUserSummary {
@@ -915,4 +965,50 @@ export async function updateAdminPlan(
     cache: "no-store",
   });
   return handleResponse<AdminPlanCatalogItem>(res);
+}
+
+export async function fetchAdminMediaJobs(
+  token: string,
+  params: {
+    media_type: "image" | "audio" | "avatar";
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }
+): Promise<AdminMediaJobListResponse> {
+  const qs = new URLSearchParams();
+  qs.set("media_type", params.media_type);
+  if (params.status) qs.set("status", params.status);
+  if (params.limit != null) qs.set("limit", String(params.limit));
+  if (params.offset != null) qs.set("offset", String(params.offset));
+
+  const res = await fetch(`/api/v1/admin/media-jobs?${qs.toString()}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  return handleResponse<AdminMediaJobListResponse>(res);
+}
+
+export async function adminGrantUserCredits(
+  token: string,
+  userId: string,
+  payload: { credits: number; reason: string }
+): Promise<AdminGrantCreditsResponse> {
+  const res = await fetch(
+    `/api/v1/admin/users/${encodeURIComponent(userId)}/grant-credits`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    }
+  );
+  return handleResponse<AdminGrantCreditsResponse>(res);
 }
