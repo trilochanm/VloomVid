@@ -1,79 +1,134 @@
 import type { Metadata } from "next";
-import LegalPageLayout from "../../components/LegalPageLayout";
+import Link from "next/link";
+import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | TRELON",
-  description: "Terms of service governing the use of TRELON Labs AI creative studio.",
+  title: "Terms & Conditions — TRELON",
+  description: "Terms and Conditions for using TRELON AI Creative Studio (trelonlabs.com).",
 };
 
 export default function TermsPage() {
   return (
-    <LegalPageLayout
-      title="Terms & Conditions"
-      lastUpdated="December 30, 2026"
-      activePath="/terms"
-    >
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">1. Acceptance of Terms</h2>
-        <p>
-          By accessing or using <strong>TRELON</strong> (<strong>https://trelonlabs.com</strong>),
-          you agree to be bound by these Terms &amp; Conditions and our Privacy Policy. If you do
-          not agree, please discontinue use of the platform.
-        </p>
-      </section>
+    <div className="min-h-screen bg-[#070a13] text-slate-200 flex flex-col">
+      <header className="border-b border-white/10 bg-[#070a13]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+          <Link href="/" aria-label="TRELON home" className="hover:opacity-90 transition">
+            <TrelonLogo className="h-6 w-auto" />
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition"
+          >
+            ← Back to Studio
+          </Link>
+        </div>
+      </header>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">2. Accounts &amp; Credits</h2>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>You are responsible for maintaining the security of your login credentials.</li>
-          <li>
-            AI generations consume credits based on the selected model, duration, resolution, or
-            character count shown prior to submission.
-          </li>
-          <li>
-            Creating multiple accounts to abuse introductory free credits or bypassing rate/budget
-            limits may result in account suspension.
-          </li>
-        </ul>
-      </section>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-8">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-violet-400">
+            Legal
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Terms &amp; Conditions
+          </h1>
+          <p className="mt-2 text-xs text-slate-400">
+            Effective Date: December 30, 2026 &bull; Operated by PRISMXP Technologies (TRELON Labs)
+          </p>
+        </div>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">3. Acceptable Use</h2>
-        <p>You agree not to use TRELON to generate, upload, or distribute:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Non-consensual deepfakes, impersonation of real individuals without permission, or defamatory talking-avatar content.</li>
-          <li>Illegal, abusive, sexually explicit, hateful, or copyright-infringing material.</li>
-          <li>Automated scraping, denial-of-service attempts, or unauthorized resale of raw API access.</li>
-        </ul>
-      </section>
+        <div className="space-y-6 rounded-2xl border border-white/10 bg-[#0d1424] p-6 sm:p-8 text-sm leading-relaxed text-slate-300">
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">1. Acceptance of Terms</h2>
+            <p>
+              By accessing or using <strong>TRELON</strong> (<strong>https://trelonlabs.com</strong>),
+              operated by <strong>PRISMXP Technologies (TRELON Labs)</strong>, you agree to be bound by
+              these Terms &amp; Conditions. If you do not agree, please do not use the service.
+            </p>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">4. Content Ownership</h2>
-        <p>
-          Subject to compliance with these Terms and applicable law, you retain rights to use
-          videos, images, audio, and avatar outputs you generate on TRELON for personal and
-          commercial purposes (including ads, social reels, and corporate greetings). You warrant
-          that you have the necessary rights to any portrait photos, logos, or audio files you upload.
-        </p>
-      </section>
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">2. Description of Service</h2>
+            <p>
+              TRELON is a cloud-based AI creative studio enabling registered users to generate videos
+              from text prompts and reference images, apply optional brand logo overlays, and manage
+              rendered media assets using a credit-based subscription system.
+            </p>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">5. Service Availability &amp; Liability</h2>
-        <p>
-          TRELON is provided on an &ldquo;as-is&rdquo; and &ldquo;as-available&rdquo; basis.
-          Because outputs depend on upstream AI models, we automatically refund credits for failed
-          jobs, but our maximum liability is limited to the amount paid by you in the preceding
-          30 days.
-        </p>
-      </section>
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">3. Accounts &amp; Eligibility</h2>
+            <p>
+              You must provide accurate registration details and keep your login credentials secure.
+              You are responsible for all activity carried out under your account. Automated abuse,
+              multi-account bonus farming, or unauthorized access attempts may result in account
+              suspension.
+            </p>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">6. Governing Law</h2>
-        <p>
-          These Terms are governed by the laws of India. Any disputes shall be subject to the
-          exclusive jurisdiction of competent courts in India.
-        </p>
-      </section>
-    </LegalPageLayout>
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">4. Credits, Pricing &amp; Payments</h2>
+            <p>
+              Paid plans and credit allowances are displayed clearly in USD and INR before checkout.
+              Payments are processed securely via <strong>Razorpay</strong> (supporting UPI,
+              Netbanking, and Cards). Monthly subscription credits are released per billing cycle and
+              unused monthly cycle credits do not roll over unless explicitly stated. Failed or
+              cancelled generation jobs are automatically refunded in credits to your account balance.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">5. Acceptable Use</h2>
+            <p>
+              You agree not to use TRELON to generate unlawful, defamatory, non-consensual, hateful,
+              fraudulent, or copyright-infringing content, or to impersonate individuals without
+              authorization. We reserve the right to suspend accounts violating this policy.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">6. Intellectual Property</h2>
+            <p>
+              You retain rights to the prompts, reference images, and brand logos you upload. Subject
+              to your compliance with these Terms and applicable third-party AI model terms, you may
+              use your generated outputs for personal and commercial marketing purposes.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">7. Limitation of Liability</h2>
+            <p>
+              The service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis.
+              To the maximum extent permitted by law, TRELON Labs shall not be liable for indirect,
+              incidental, or consequential damages arising from your use of the platform.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">8. Governing Law &amp; Contact</h2>
+            <p>
+              These Terms are governed by the laws of India. For questions regarding these Terms,
+              contact us at{" "}
+              <a
+                href="mailto:support@trelonlabs.com"
+                className="font-semibold text-violet-400 hover:underline"
+              >
+                support@trelonlabs.com
+              </a>
+              .
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>© 2026 TRELON Labs. All rights reserved.</span>
+          <Link href="/privacy" className="hover:text-slate-300">Privacy Policy</Link>
+          <Link href="/refund" className="hover:text-slate-300">Refund Policy</Link>
+          <Link href="/contact" className="hover:text-slate-300">Contact Us</Link>
+        </div>
+      </footer>
+    </div>
   );
 }

@@ -28,7 +28,13 @@ export default function RegisterPage() {
 
       {/* Footer */}
       <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-        <p>© 2026 TRELON. All rights reserved.</p>
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>© 2026 TRELON. All rights reserved.</span>
+          <Link href="/terms" className="hover:text-slate-300">Terms</Link>
+          <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>
+          <Link href="/refund" className="hover:text-slate-300">Refund Policy</Link>
+          <Link href="/contact" className="hover:text-slate-300">Contact Us</Link>
+        </div>
       </footer>
     </main>
   );

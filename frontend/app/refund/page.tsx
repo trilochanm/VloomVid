@@ -1,76 +1,104 @@
 import type { Metadata } from "next";
-import LegalPageLayout from "../../components/LegalPageLayout";
+import Link from "next/link";
+import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Cancellation & Refund Policy | TRELON",
-  description: "Credit refund, subscription cancellation, and billing resolution policy for TRELON.",
+  title: "Cancellation & Refund Policy — TRELON",
+  description: "Cancellation and Refund Policy for TRELON AI Creative Studio (trelonlabs.com).",
 };
 
-export default function RefundPolicyPage() {
+export default function RefundPage() {
   return (
-    <LegalPageLayout
-      title="Cancellation & Refund Policy"
-      lastUpdated="December 30, 2026"
-      activePath="/refund"
-    >
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">1. Automatic Credit Refunds for Failed Generations</h2>
-        <p>
-          If an AI video, image, audio, music, or talking-avatar job fails due to an upstream
-          provider error or timeout, <strong>100% of the deducted credits are automatically refunded</strong>{" "}
-          to your TRELON credit balance immediately.
-        </p>
-      </section>
+    <div className="min-h-screen bg-[#070a13] text-slate-200 flex flex-col">
+      <header className="border-b border-white/10 bg-[#070a13]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+          <Link href="/" aria-label="TRELON home" className="hover:opacity-90 transition">
+            <TrelonLogo className="h-6 w-auto" />
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition"
+          >
+            ← Back to Studio
+          </Link>
+        </div>
+      </header>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">2. Subscription Cancellation</h2>
-        <p>
-          You may cancel an active subscription at any time from your{" "}
-          <strong>Dashboard → Billing &amp; Subscription</strong> section. Upon cancellation, you
-          retain access to your remaining credits through the end of your current billing period,
-          and no further recurring charges will be billed.
-        </p>
-      </section>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-8">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-violet-400">
+            Legal
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Cancellation &amp; Refund Policy
+          </h1>
+          <p className="mt-2 text-xs text-slate-400">
+            Effective Date: December 30, 2026 &bull; Operated by PRISMXP Technologies (TRELON Labs)
+          </p>
+        </div>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">3. Payment Refund Eligibility</h2>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>
-            <strong>Duplicate or failed-credit payments:</strong> If your card/UPI account was
-            debited via Razorpay due to a network issue and credits were not added, we will either
-            credit your account or issue a full refund to the original payment method.
-          </li>
-          <li>
-            <strong>Unused plan purchases:</strong> Refund requests for unused paid plans submitted
-            within <strong>7 days</strong> of purchase (with zero credits consumed) are eligible
-            for a full refund.
-          </li>
-          <li>
-            <strong>Consumed credits:</strong> Credits already spent on completed AI generations are
-            non-refundable because upstream GPU inference costs are incurred immediately.
-          </li>
-        </ul>
-      </section>
+        <div className="space-y-6 rounded-2xl border border-white/10 bg-[#0d1424] p-6 sm:p-8 text-sm leading-relaxed text-slate-300">
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">1. Automatic Credit Refunds for Failed Generations</h2>
+            <p>
+              If a video generation fails due to a provider error or is cancelled before completion,
+              <strong> 100% of the credits deducted for that job are automatically refunded</strong>{" "}
+              to your TRELON credit balance immediately.
+            </p>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">4. Refund Processing Timeline</h2>
-        <p>
-          Approved refunds are initiated via Razorpay to your original payment method (UPI, card,
-          or netbanking) within <strong>2 business days</strong> and typically reflect in your
-          account within <strong>5–7 business days</strong> depending on your bank.
-        </p>
-      </section>
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">2. Subscription Cancellations</h2>
+            <p>
+              You may cancel your paid subscription at any time from your{" "}
+              <Link href="/dashboard?tab=plans" className="font-semibold text-violet-400 hover:underline">
+                Customer Dashboard → Plans &amp; Pricing
+              </Link>
+              . Upon cancellation, your plan remains active through the end of the current paid
+              billing period and will not renew thereafter.
+            </p>
+          </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-bold text-white">5. How to Request a Refund</h2>
-        <p>
-          Email{" "}
-          <a href="mailto:support@trelonlabs.com" className="text-violet-400 underline">
-            support@trelonlabs.com
-          </a>{" "}
-          with your registered email address and Razorpay Payment/Order ID.
-        </p>
-      </section>
-    </LegalPageLayout>
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">3. Payment Refund Eligibility</h2>
+            <p>
+              Because AI video generation incurs real-time third-party GPU compute costs, credits
+              that have already been consumed for completed video generations are non-refundable.
+              However, you are eligible for a full refund in the following cases:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-slate-300">
+              <li>Duplicate or accidental double payment charges.</li>
+              <li>Payment captured by Razorpay where credits were not delivered to your account.</li>
+              <li>Unused subscription plans where <strong>zero paid credits</strong> have been spent and a refund request is submitted within <strong>7 days</strong> of purchase.</li>
+            </ul>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-white">4. Refund Processing Timeline</h2>
+            <p>
+              To request a refund, email{" "}
+              <a
+                href="mailto:support@trelonlabs.com"
+                className="font-semibold text-violet-400 hover:underline"
+              >
+                support@trelonlabs.com
+              </a>{" "}
+              with your registered email address and Razorpay Payment / Order ID. Approved refunds
+              are initiated via Razorpay back to your original payment method and typically reflect
+              within <strong>5–7 business days</strong> depending on your bank or card issuer.
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>© 2026 TRELON Labs. All rights reserved.</span>
+          <Link href="/terms" className="hover:text-slate-300">Terms &amp; Conditions</Link>
+          <Link href="/privacy" className="hover:text-slate-300">Privacy Policy</Link>
+          <Link href="/contact" className="hover:text-slate-300">Contact Us</Link>
+        </div>
+      </footer>
+    </div>
   );
 }

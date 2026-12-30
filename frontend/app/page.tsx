@@ -1869,6 +1869,12 @@ export default function Home() {
                 <Link href="/contact" className="transition hover:text-white">
                   Contact Us
                 </Link>
+                <a
+                  href="mailto:support@trelonlabs.com"
+                  className="text-violet-400 transition hover:text-violet-300"
+                >
+                  support@trelonlabs.com
+                </a>
                 <button
                   type="button"
                   onClick={() => setActiveView("billing")}
