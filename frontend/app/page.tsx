@@ -111,6 +111,16 @@ const QUICK_START_CARDS = [
     prompt:
       "Photorealistic business professional speaking directly to camera in modern minimalist office, natural eye contact, high-definition lipsync.",
   },
+  {
+    id: "festive-brand-greeting",
+    title: "2027 Corporate Wish",
+    category: "New Year 2027",
+    duration: "0:08",
+    image:
+      "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=600&q=80",
+    prompt:
+      "Luxury corporate New Year 2027 greeting animation with golden champagne sparkles forming sleek 3D '2027' on midnight navy silk, warm executive lighting.",
+  },
 ];
 
 
@@ -746,11 +756,14 @@ export default function Home() {
           {/* Top Corporate Utility Header + New Year 2027 Executive Ribbon */}
           <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/95 backdrop-blur-xl shadow-lg shadow-black/30">
             {/* Slim Corporate New Year 2027 Announcement Bar */}
-            <div className="border-b border-amber-400/20 bg-gradient-to-r from-[#17112b] via-[#1f162c] to-[#17112b] px-3 py-1.5 sm:px-6">
+            <div className="border-b border-amber-400/25 bg-gradient-to-r from-[#181130] via-[#241734] to-[#181130] px-3 py-1.5 sm:px-6">
               <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 text-xs sm:text-[13px]">
-                <span className="truncate font-medium text-amber-100">
-                  <span className="font-bold text-amber-300">New Year 2027:</span>{" "}
-                  Corporate &amp; Personal AI Greetings in English, Hindi &amp; Odia
+                <span className="truncate font-semibold text-amber-100">
+                  <span className="font-extrabold text-amber-300">✨ New Year 2027:</span>{" "}
+                  <span className="sm:hidden">Corporate &amp; Personal Greetings</span>
+                  <span className="hidden sm:inline">
+                    Corporate &amp; Personal AI Greetings in English, Hindi &amp; Odia
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -762,14 +775,14 @@ export default function Home() {
                         ?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }, 60);
                   }}
-                  className="shrink-0 rounded-full bg-amber-400 px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-950 transition hover:bg-amber-300 active:scale-95"
+                  className="shrink-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-400 px-3 py-1 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-sm transition hover:brightness-110 active:scale-95"
                 >
-                  Create 2027 →
+                  Create →
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full">
+            <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full max-w-full overflow-hidden">
               {/* Left: Mobile Brand & Corporate Tag */}
               <div className="flex items-center gap-2 shrink-0 min-w-0">
                 <div className="lg:hidden flex items-center gap-2">
@@ -778,10 +791,7 @@ export default function Home() {
                     onClick={() => setActiveView("studio")}
                     className="flex items-center gap-2 cursor-pointer transition hover:opacity-90"
                   >
-                    <TrelonLogo className="h-5 sm:h-6 w-auto" />
-                    <span className="hidden min-[400px]:inline-block border-l border-white/15 pl-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-                      Studio
-                    </span>
+                    <TrelonLogo className="h-[18px] sm:h-6 w-auto" />
                   </div>
                 </div>
                 <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-300">
@@ -790,7 +800,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Center: Search Bar (Desktop dominant, clickable trigger on mobile) */}
+              {/* Center: Search Bar (Desktop dominant) */}
               <div className="flex-1 max-w-md hidden lg:block mx-auto">
                 <div
                   onClick={() => setSearchOpen(true)}
@@ -806,14 +816,14 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Right: Workspace, mobile credits/upgrade, Notifications, User profile */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                {/* Search icon button on mobile */}
+              {/* Right: Clean non-clipping mobile actions + desktop workspace */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                {/* Search icon only on tablet (sm..lg) to prevent narrow-mobile crowding */}
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
                   aria-label="Search"
-                  className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-slate-300 transition hover:text-white"
+                  className="hidden sm:flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-slate-300 transition hover:text-white"
                 >
                   <Search className="h-4 w-4" />
                 </button>
@@ -829,48 +839,46 @@ export default function Home() {
                   <ChevronDown className="h-3 w-3 text-slate-400" />
                 </div>
 
-                {/* Readable mobile credit pill / Guest CTA */}
+                {/* Readable mobile credit pill / Guest CTA — guaranteed never to clip on 320px+ */}
                 {isAuthenticated ? (
-                  <Link
-                    href="/dashboard?tab=credits"
-                    aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits — view credit ledger`}
-                    title="View Credit Ledger & usage history"
-                    className="flex lg:hidden min-h-9 items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-950/30 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:border-amber-300"
-                  >
-                    <Coins className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span className="whitespace-nowrap">
-                      {credits !== null ? (
-                        <>
-                          <span className="max-[379px]:hidden">{credits.toLocaleString()} cr</span>
-                          <span className="hidden max-[379px]:inline">{credits.toLocaleString()}</span>
-                        </>
-                      ) : (
-                        "..."
-                      )}
-                    </span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/dashboard?tab=credits"
+                      aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits`}
+                      className="flex lg:hidden min-h-9 items-center gap-1 rounded-full border border-amber-400/45 bg-amber-950/35 px-2.5 py-1 text-xs font-bold text-amber-200 transition hover:border-amber-300"
+                    >
+                      <Coins className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span className="whitespace-nowrap">
+                        {credits !== null ? `${credits.toLocaleString()} cr` : "..."}
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeModalOpen(true)}
+                      aria-label="Upgrade"
+                      className="inline-flex lg:hidden h-9 items-center justify-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-2.5 sm:px-3.5 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110 active:scale-95"
+                    >
+                      <Crown className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden min-[400px]:inline">Upgrade</span>
+                    </button>
+                  </>
                 ) : (
-                  <Link
-                    href="/register"
-                    aria-label="Start Free"
-                    className="flex lg:hidden min-h-9 items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-600/25 px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap transition hover:bg-violet-600/40"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-violet-300 shrink-0" />
-                    <span>Start Free</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/login"
+                      className="flex lg:hidden min-h-9 items-center rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                    >
+                      Sign In
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="flex lg:hidden min-h-9 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 py-1 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      <span>Start Free</span>
+                    </Link>
+                  </>
                 )}
-
-                {/* Mobile Upgrade Button */}
-                <button
-                  type="button"
-                  onClick={() => setUpgradeModalOpen(true)}
-                  aria-label="Upgrade"
-                  title="Upgrade"
-                  className="inline-flex lg:hidden min-h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110 active:scale-95"
-                >
-                  <Crown className="h-3.5 w-3.5" />
-                  <span className="hidden min-[380px]:inline">Upgrade</span>
-                </button>
 
                 {/* Notifications Bell with Badge */}
                 <div className="relative hidden lg:block">
@@ -1002,8 +1010,8 @@ export default function Home() {
                     </button>
                   </div>
 
-                  {/* Cards Grid */}
-                  <div className="grid grid-cols-2 min-[440px]:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+                  {/* Cards Grid — balanced 2x3 on mobile, 3x2 on tablet, 6-col on xl */}
+                  <div className="grid grid-cols-2 min-[480px]:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
                     {QUICK_START_CARDS.map((card) => (
                       <div
                         key={card.id}

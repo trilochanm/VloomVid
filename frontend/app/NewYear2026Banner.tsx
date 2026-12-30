@@ -161,6 +161,31 @@ function tabIcon(tab: StudioTab) {
   }
 }
 
+function cardAccent(tab: StudioTab) {
+  switch (tab) {
+    case "image-gen":
+      return {
+        iconBg: "bg-amber-500/20 text-amber-300 border-amber-400/30",
+        pill: "text-amber-300",
+      };
+    case "audio-gen":
+      return {
+        iconBg: "bg-emerald-500/20 text-emerald-300 border-emerald-400/30",
+        pill: "text-emerald-300",
+      };
+    case "avatar-video":
+      return {
+        iconBg: "bg-pink-500/20 text-pink-300 border-pink-400/30",
+        pill: "text-pink-300",
+      };
+    default:
+      return {
+        iconBg: "bg-violet-500/20 text-violet-300 border-violet-400/30",
+        pill: "text-violet-300",
+      };
+  }
+}
+
 export default function NewYear2027Banner() {
   const [dismissed, setDismissed] = useState(false);
   const [expired, setExpired] = useState(false);
@@ -237,8 +262,8 @@ export default function NewYear2027Banner() {
         </button>
       </div>
 
-      {/* Personalization + Filter Bar (Thumb-friendly 44px controls on mobile) */}
-      <div className="relative mt-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+      {/* Personalization + Filter Bar (Zero clipping on 320px-390px screens) */}
+      <div className="relative mt-4 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
         <div className="grid grid-cols-3 sm:inline-flex rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 p-1">
           {(
             [
@@ -253,7 +278,7 @@ export default function NewYear2027Banner() {
               onClick={() => setFilter(item.id)}
               className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 filter === item.id
-                  ? "bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow"
+                  ? "bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow"
                   : "text-slate-300 hover:text-white"
               }`}
             >
@@ -262,7 +287,7 @@ export default function NewYear2027Banner() {
           ))}
         </div>
 
-        <div className="flex flex-1 gap-2">
+        <div className="flex flex-col min-[420px]:flex-row flex-1 gap-2">
           <div className="flex flex-1 min-w-0 items-center gap-2 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3.5 min-h-11">
             <Building2 className="h-4 w-4 shrink-0 text-amber-300" />
             <input
@@ -270,7 +295,7 @@ export default function NewYear2027Banner() {
               value={brandName}
               maxLength={60}
               onChange={(e) => setBrandName(e.target.value)}
-              placeholder="Your Name or Company..."
+              placeholder="Your Name or Company Name..."
               className="w-full bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none"
             />
           </div>
@@ -279,43 +304,47 @@ export default function NewYear2027Banner() {
             aria-label="Greeting language"
             value={lang}
             onChange={(e) => setLang(e.target.value as GreetingLanguage)}
-            className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3 text-sm font-semibold text-white outline-none"
+            className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3.5 text-sm font-semibold text-white outline-none"
           >
             <option value="en" className="bg-[#0c1527]">English</option>
-            <option value="hi" className="bg-[#0c1527]">हिन्दी</option>
-            <option value="or" className="bg-[#0c1527]">ଓଡ଼ିଆ</option>
+            <option value="hi" className="bg-[#0c1527]">Hindi (हिन्दी)</option>
+            <option value="or" className="bg-[#0c1527]">Odia (ଓଡ଼ିଆ)</option>
           </select>
         </div>
       </div>
 
-      {/* Greeting Template Cards */}
-      <div className="relative mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {/* Greeting Template Cards — 2-col visual grid on mobile, zero title truncation */}
+      <div className="relative mt-4 grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
         {visibleTemplates.map((tpl) => {
           const Icon = tabIcon(tpl.tab);
+          const accent = cardAccent(tpl.tab);
           return (
             <button
               key={tpl.id}
               type="button"
               onClick={() => handleApplyTemplate(tpl)}
-              className="group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070b16]/85 p-3.5 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428] active:scale-[0.99]"
+              className="group flex flex-col justify-between gap-2.5 rounded-2xl border border-white/10 bg-[#070b16]/90 p-3 sm:p-4 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428] active:scale-[0.98]"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-500/25">
-                  <Icon className="h-5 w-5" />
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${accent.iconBg}`}
+                >
+                  <Icon className="h-4 w-4" />
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white group-hover:text-amber-200">
-                    {tpl.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-300">
-                    {tpl.badge}
-                  </p>
-                </div>
+                <span className={`text-[11px] font-semibold ${accent.pill} text-right leading-tight`}>
+                  {tpl.badge}
+                </span>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/30 px-3 py-1.5 text-xs font-bold text-amber-200 transition group-hover:bg-amber-400 group-hover:text-slate-950">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Create</span>
-              </span>
+
+              <div className="space-y-1.5">
+                <p className="text-[13px] sm:text-sm font-bold text-white leading-snug group-hover:text-amber-200">
+                  {tpl.title}
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300 group-hover:text-amber-200">
+                  <Sparkles className="h-3 w-3" />
+                  <span>Create →</span>
+                </span>
+              </div>
             </button>
           );
         })}
