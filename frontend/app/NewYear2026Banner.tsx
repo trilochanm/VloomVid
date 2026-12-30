@@ -186,10 +186,42 @@ function cardAccent(tab: StudioTab) {
   }
 }
 
+type FilterTab = "all" | "corporate" | "personal";
+
+const FILTER_CYCLE: readonly FilterTab[] = ["all", "corporate", "personal"];
+
+const TAB_COPY: Record<
+  FilterTab,
+  { prefix: string; highlight: string; suffix: string; description: string }
+> = {
+  all: {
+    prefix: "Create Branded ",
+    highlight: "2027 Greetings",
+    suffix: " in 1 Click",
+    description:
+      "Executive corporate videos, gold-foil greeting cards, CEO talking wishes (English, Hindi & Odia), and festive jingles.",
+  },
+  corporate: {
+    prefix: "Executive ",
+    highlight: "2027 Corporate",
+    suffix: " Greetings",
+    description:
+      "Impress clients, partners, and teams with branded 2027 videos, gold-foil company cards, and CEO talking wishes.",
+  },
+  personal: {
+    prefix: "Festive ",
+    highlight: "New Year 2027",
+    suffix: " Reels & Wishes",
+    description:
+      "Share dazzling 2027 fireworks reels, personalized WhatsApp greeting cards, and celebration jingles with friends and family.",
+  },
+};
+
 export default function NewYear2027Banner() {
   const [dismissed, setDismissed] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [filter, setFilter] = useState<"all" | "corporate" | "personal">("all");
+  const [filter, setFilter] = useState<FilterTab>("all");
+  const [autoSwitchPaused, setAutoSwitchPaused] = useState(false);
   const [brandName, setBrandName] = useState("");
   const [lang, setLang] = useState<GreetingLanguage>("en");
 
@@ -199,9 +231,23 @@ export default function NewYear2027Banner() {
     }
   }, []);
 
+  // Auto-cycle All -> Corporate -> Personal every 5s until user interacts
+  useEffect(() => {
+    if (autoSwitchPaused || dismissed || expired) return;
+    const timer = window.setInterval(() => {
+      setFilter((prev) => {
+        const idx = FILTER_CYCLE.indexOf(prev);
+        return FILTER_CYCLE[(idx + 1) % FILTER_CYCLE.length];
+      });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [autoSwitchPaused, dismissed, expired]);
+
   if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed || expired) {
     return null;
   }
+
+  const activeCopy = TAB_COPY[filter];
 
   const visibleTemplates =
     filter === "all"
@@ -225,6 +271,8 @@ export default function NewYear2027Banner() {
     <section
       id="new-year-2027"
       aria-label="New Year 2027 Greetings Studio"
+      onMouseEnter={() => setAutoSwitchPaused(true)}
+      onTouchStart={() => setAutoSwitchPaused(true)}
       className="scroll-mt-28 relative mb-5 sm:mb-8 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#16112d] via-[#0e152b] to-[#1e1326] p-4 sm:p-6 shadow-2xl shadow-amber-950/25"
     >
       {/* Top Executive Gold Accent Line */}
@@ -239,16 +287,20 @@ export default function NewYear2027Banner() {
 
       {/* Header Row */}
       <div className="relative flex items-start justify-between gap-3">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold tracking-wide text-amber-200">
             <PartyPopper className="h-3.5 w-3.5 text-amber-300 shrink-0" />
             <span>New Year 2027 · Corporate &amp; Personal Edition</span>
           </div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-            Create Branded 2027 Greetings in 1 Click
+          <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_16px_rgba(251,191,36,0.18)]">
+            {activeCopy.prefix}
+            <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-orange-300 bg-clip-text text-transparent">
+              {activeCopy.highlight}
+            </span>
+            {activeCopy.suffix}
           </h2>
-          <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
-            Executive corporate videos, gold-foil greeting cards, CEO talking wishes (English, Hindi &amp; Odia), and festive jingles.
+          <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+            {activeCopy.description}
           </p>
         </div>
 
@@ -275,7 +327,10 @@ export default function NewYear2027Banner() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setFilter(item.id)}
+              onClick={() => {
+                setAutoSwitchPaused(true);
+                setFilter(item.id);
+              }}
               className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 filter === item.id
                   ? "bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 shadow"
@@ -294,6 +349,7 @@ export default function NewYear2027Banner() {
               type="text"
               value={brandName}
               maxLength={60}
+              onFocus={() => setAutoSwitchPaused(true)}
               onChange={(e) => setBrandName(e.target.value)}
               placeholder="Your Name or Company Name..."
               className="w-full bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none"
@@ -303,6 +359,7 @@ export default function NewYear2027Banner() {
           <select
             aria-label="Greeting language"
             value={lang}
+            onFocus={() => setAutoSwitchPaused(true)}
             onChange={(e) => setLang(e.target.value as GreetingLanguage)}
             className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3.5 text-sm font-semibold text-white outline-none"
           >
