@@ -36,6 +36,7 @@ type GreetingLanguage = "en" | "hi" | "or";
 type NewYearTemplate = {
   id: string;
   title: string;
+  subtitle: string;
   badge: string;
   category: "corporate" | "personal";
   tab: StudioTab;
@@ -48,7 +49,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   {
     id: "corp-card-2027",
     title: "Corporate Greeting Card",
-    badge: "Image · Recraft V3",
+    subtitle: "Gold-foil branded poster",
+    badge: "Image",
     category: "corporate",
     tab: "image-gen",
     model: "recraft-v3",
@@ -65,7 +67,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   {
     id: "corp-video-2027",
     title: "Corporate Greeting Video",
-    badge: "Video · 16:9",
+    subtitle: "16:9 executive showcase",
+    badge: "Video",
     category: "corporate",
     tab: "text-to-video",
     aspectRatio: "16:9",
@@ -79,8 +82,9 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   },
   {
     id: "ceo-avatar-2027",
-    title: "CEO / Founder Talking Wish",
-    badge: "Avatar · Multi-Lang",
+    title: "CEO Talking Wish",
+    subtitle: "English, Hindi & Odia",
+    badge: "Avatar",
     category: "corporate",
     tab: "avatar-video",
     buildPayload: (brandName, lang) => {
@@ -99,8 +103,9 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   },
   {
     id: "festive-card-2027",
-    title: "Festive 2027 Greeting Card",
-    badge: "Image · 1 Credit",
+    title: "Festive 2027 Card",
+    subtitle: "1 Credit · Instant share",
+    badge: "Image",
     category: "personal",
     tab: "image-gen",
     model: "z-image-turbo",
@@ -116,8 +121,9 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   },
   {
     id: "whatsapp-reel-2027",
-    title: "WhatsApp & Reels Wishes",
-    badge: "Video · 9:16",
+    title: "Reels & Status Video",
+    subtitle: "9:16 fireworks wishes",
+    badge: "Video",
     category: "personal",
     tab: "text-to-video",
     aspectRatio: "9:16",
@@ -131,8 +137,9 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   },
   {
     id: "newyear-jingle-2027",
-    title: "New Year Celebration Jingle",
-    badge: "Music · 2 Credits",
+    title: "Celebration Jingle",
+    subtitle: "2 Credits · Festive BGM",
+    badge: "Music",
     category: "personal",
     tab: "audio-gen",
     model: "ace-step",
@@ -370,8 +377,8 @@ export default function NewYear2027Banner() {
         </div>
       </div>
 
-      {/* Greeting Template Cards — 2-col visual grid on mobile, zero title truncation */}
-      <div className="relative mt-4 grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+      {/* Greeting Template Cards — evenly aligned, full-width text, zero awkward wraps */}
+      <div className="relative mt-4 grid grid-cols-2 lg:grid-cols-3 items-stretch gap-2.5 sm:gap-3">
         {visibleTemplates.map((tpl) => {
           const Icon = tabIcon(tpl.tab);
           const accent = cardAccent(tpl.tab);
@@ -380,26 +387,39 @@ export default function NewYear2027Banner() {
               key={tpl.id}
               type="button"
               onClick={() => handleApplyTemplate(tpl)}
-              className="group flex flex-col justify-between gap-2.5 rounded-2xl border border-white/10 bg-[#070b16]/90 p-3 sm:p-4 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428] active:scale-[0.98]"
+              className="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-[#070b16]/90 p-3.5 sm:p-4 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428] active:scale-[0.98]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${accent.iconBg}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className={`text-[11px] font-semibold ${accent.pill} text-right leading-tight`}>
-                  {tpl.badge}
-                </span>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${accent.iconBg}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-semibold ${accent.pill}`}
+                  >
+                    {tpl.badge}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-white leading-snug group-hover:text-amber-200">
+                    {tpl.title}
+                  </p>
+                  <p className="text-xs text-slate-400 leading-snug">
+                    {tpl.subtitle}
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <p className="text-[13px] sm:text-sm font-bold text-white leading-snug group-hover:text-amber-200">
-                  {tpl.title}
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300 group-hover:text-amber-200">
-                  <Sparkles className="h-3 w-3" />
-                  <span>Create →</span>
+              <div className="mt-3 pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-xs font-bold text-amber-300 group-hover:text-amber-200">
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Create</span>
+                </span>
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                  →
                 </span>
               </div>
             </button>
