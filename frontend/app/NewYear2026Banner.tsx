@@ -501,28 +501,86 @@ function cardAccent(tab: StudioTab) {
 
 type FilterTab = "all" | "corporate" | "personal";
 
-const TAB_COPY: Record<
-  FilterTab,
-  { prefix: string; highlight: string; suffix: string; description: string }
-> = {
-  all: {
-    prefix: "Direct Cinematic ",
-    highlight: "2027 Greetings",
-    suffix: " in 1 Click",
-    description: "Branded videos, gold-foil cards, CEO wishes & festive jingles.",
-  },
-  corporate: {
-    prefix: "Executive ",
-    highlight: "2027 Corporate",
-    suffix: " Showcase",
-    description: "Branded 2027 intros, gold-foil cards & CEO wishes.",
-  },
-  personal: {
-    prefix: "Midnight ",
-    highlight: "New Year 2027",
-    suffix: " Reels & Wishes",
-    description: "9:16 fireworks reels, WhatsApp cards & celebration BGM.",
-  },
+type HeadlineItem = {
+  prefix: string;
+  highlight: string;
+  suffix: string;
+  description: string;
+};
+
+const TAB_HEADLINES: Record<FilterTab, readonly HeadlineItem[]> = {
+  all: [
+    {
+      prefix: "Direct Cinematic ",
+      highlight: "2027 Greetings",
+      suffix: " in 1 Click",
+      description: "Branded videos, gold-foil cards, CEO wishes & festive jingles.",
+    },
+    {
+      prefix: "Ring in ",
+      highlight: "Happy New Year 2027",
+      suffix: " with AI Cinema",
+      description: "Launch midnight fireworks reels & festive promos fast.",
+    },
+    {
+      prefix: "Turn Your Brand into a ",
+      highlight: "2027 Showstopper",
+      suffix: "",
+      description: "Executive intros, talking wishes & viral social clips.",
+    },
+    {
+      prefix: "Wish Every Client in ",
+      highlight: "English, Hindi & Odia",
+      suffix: "",
+      description: "Studio-grade talking avatars & gold-foil posters.",
+    },
+    {
+      prefix: "Create Viral ",
+      highlight: "Midnight 2027 Reels",
+      suffix: " in Seconds",
+      description: "9:16 fireworks, sparklers & celebration anthems.",
+    },
+  ],
+  corporate: [
+    {
+      prefix: "Executive ",
+      highlight: "2027 Corporate",
+      suffix: " Showcase",
+      description: "Branded 2027 intros, gold-foil cards & CEO wishes.",
+    },
+    {
+      prefix: "Delight Clients with ",
+      highlight: "Branded 2027 Videos",
+      suffix: "",
+      description: "Add your company name & logo in 1 click.",
+    },
+    {
+      prefix: "Send Multilingual ",
+      highlight: "CEO Video Wishes",
+      suffix: "",
+      description: "Speak naturally in English, Hindi & Odia.",
+    },
+  ],
+  personal: [
+    {
+      prefix: "Midnight ",
+      highlight: "New Year 2027",
+      suffix: " Reels & Wishes",
+      description: "9:16 fireworks reels, WhatsApp cards & celebration BGM.",
+    },
+    {
+      prefix: "Share Dazzling ",
+      highlight: "2027 Fireworks",
+      suffix: " Status Videos",
+      description: "Vertical reels & sparkler cards ready to post.",
+    },
+    {
+      prefix: "Compose Your ",
+      highlight: "2027 Party Anthem",
+      suffix: "",
+      description: "Festive countdown music & Bollywood fusion beats.",
+    },
+  ],
 };
 
 function formatCountdown(targetMs: number, nowMs: number): { isLive: boolean; label: string } {
@@ -556,6 +614,8 @@ export default function NewYear2027Banner() {
   const [expired, setExpired] = useState(false);
   const [filter, setFilter] = useState<FilterTab>("all");
   const [slideIndex, setSlideIndex] = useState(0);
+  const [titleIdx, setTitleIdx] = useState(0);
+  const [titleVisible, setTitleVisible] = useState(true);
   const [autoSwitchPaused, setAutoSwitchPaused] = useState(false);
   const [brandName, setBrandName] = useState("");
   const [lang, setLang] = useState<GreetingLanguage>("en");
@@ -588,11 +648,33 @@ export default function NewYear2027Banner() {
     return () => window.clearInterval(timer);
   }, [autoSwitchPaused, dismissed, expired, filter]);
 
+  // Smoothly fade-out / fade-in CTA banner titles one by one every 4.2s
+  useEffect(() => {
+    if (dismissed || expired) return;
+    const list = TAB_HEADLINES[filter];
+    if (list.length <= 1) return;
+
+    let swapTimer = 0;
+    const interval = window.setInterval(() => {
+      setTitleVisible(false);
+      swapTimer = window.setTimeout(() => {
+        setTitleIdx((prev) => (prev + 1) % list.length);
+        setTitleVisible(true);
+      }, 320);
+    }, 4200);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(swapTimer);
+    };
+  }, [dismissed, expired, filter]);
+
   if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed || expired) {
     return null;
   }
 
-  const activeCopy = TAB_COPY[filter];
+  const headlines = TAB_HEADLINES[filter];
+  const activeCopy = headlines[titleIdx % headlines.length];
 
   const visibleTemplates =
     filter === "all"
@@ -667,19 +749,24 @@ export default function NewYear2027Banner() {
               )}
             </div>
 
-            {/* Big Cinematic Title */}
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
-              {activeCopy.prefix}
-              <span className="ny-gold-shimmer bg-gradient-to-r from-amber-100 via-amber-300 via-50% to-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_22px_rgba(251,191,36,0.32)]">
-                {activeCopy.highlight}
-              </span>
-              {activeCopy.suffix}
-            </h2>
+            {/* Big Cinematic Rotating CTA Title & Crisp Description (Fade-out / Fade-in) */}
+            <div
+              className={`space-y-2 transition-all duration-300 ease-out ${
+                titleVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
+              }`}
+            >
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+                {activeCopy.prefix}
+                <span className="ny-gold-shimmer bg-gradient-to-r from-amber-100 via-amber-300 via-50% to-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_22px_rgba(251,191,36,0.32)]">
+                  {activeCopy.highlight}
+                </span>
+                {activeCopy.suffix}
+              </h2>
 
-            {/* Small, Crisp Description */}
-            <p className="text-xs sm:text-[13px] text-zinc-300/90 leading-relaxed max-w-xl">
-              {activeCopy.description}
-            </p>
+              <p className="text-xs sm:text-[13px] text-zinc-300/90 leading-relaxed max-w-xl">
+                {activeCopy.description}
+              </p>
+            </div>
           </div>
 
           <button
