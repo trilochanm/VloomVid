@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ThemeToggle } from "./ThemeToggle";
 import {
   AudioLines,
   Check,
@@ -976,17 +977,20 @@ export function StudioPreferencesPanel() {
 
   return (
     <div className="max-w-3xl rounded-2xl border border-white/[0.08] bg-[#121318] p-5 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-4 w-4 text-sky-400" />
           <h3 className="text-sm font-bold text-white">Studio Workspace Preferences</h3>
         </div>
-        {saved && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-            <Check className="h-3 w-3" />
-            Saved
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {saved && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <Check className="h-3 w-3" />
+              Saved
+            </span>
+          )}
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

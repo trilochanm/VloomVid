@@ -19,7 +19,7 @@ export function TrelonLogo({
       fill="none"
       role="img"
       aria-label="TRELON"
-      className={className}
+      className={`${variant === "dark" ? "trelon-logo-adaptive " : ""}${className}`}
     >
       <defs>
         <linearGradient

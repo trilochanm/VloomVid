@@ -30,6 +30,7 @@ import NavAuthButtons from "./NavAuthButtons";
 import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
 import {
   CREATIVE_TOOL_LIST,
@@ -946,6 +947,10 @@ export default function Home() {
                     </Link>
                   </>
                 )}
+
+                {/* Theme Switcher (Desktop pill + Mobile compact icon) */}
+                <ThemeToggle className="hidden lg:inline-flex" />
+                <ThemeToggle compact className="lg:hidden" />
 
                 {/* Notifications Bell with Badge */}
                 <div className="relative hidden lg:block">
