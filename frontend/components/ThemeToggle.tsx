@@ -9,12 +9,12 @@ const STORAGE_KEY = "trelon_theme";
 const THEME_EVENT = "trelon:theme-change";
 
 function getThemeSnapshot(): StudioTheme {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 function getServerSnapshot(): StudioTheme {
-  return "dark";
+  return "light";
 }
 
 function subscribeTheme(callback: () => void): () => void {
