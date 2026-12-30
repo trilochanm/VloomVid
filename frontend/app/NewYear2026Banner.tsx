@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AudioLines,
   Building2,
@@ -25,6 +25,7 @@ export const NEW_YEAR_CAMPAIGN_ENABLED =
   process.env.NEXT_PUBLIC_NEW_YEAR_CAMPAIGN !== "false";
 export const NEW_YEAR_CAMPAIGN_END_ISO = "2027-01-10T23:59:59+05:30";
 const NEW_YEAR_MIDNIGHT_ISO = "2027-01-01T00:00:00+05:30";
+const NEW_YEAR_BG_VIDEO_URL = process.env.NEXT_PUBLIC_NEW_YEAR_BG_VIDEO_URL ?? "";
 
 export type NewYearTemplatePayload = {
   tab: StudioTab;
@@ -60,8 +61,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "4:3 · Gold Foil",
     category: "corporate",
     tab: "image-gen",
-    moodGradient:
-      "from-amber-400/30 via-yellow-500/15 to-transparent",
+    moodGradient: "from-amber-400/30 via-yellow-500/15 to-transparent",
     model: "recraft-v3",
     aspectRatio: "4:3",
     buildPayload: (brandName) => ({
@@ -81,8 +81,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "16:9 · Cinema",
     category: "corporate",
     tab: "text-to-video",
-    moodGradient:
-      "from-amber-300/25 via-indigo-500/20 to-transparent",
+    moodGradient: "from-amber-300/25 via-indigo-500/20 to-transparent",
     aspectRatio: "16:9",
     buildPayload: (brandName) => ({
       tab: "text-to-video",
@@ -100,8 +99,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "3 Languages",
     category: "corporate",
     tab: "avatar-video",
-    moodGradient:
-      "from-rose-400/25 via-amber-400/15 to-transparent",
+    moodGradient: "from-rose-400/25 via-amber-400/15 to-transparent",
     buildPayload: (brandName, lang) => {
       const org = brandName || "our entire team";
       const scripts: Record<GreetingLanguage, string> = {
@@ -124,8 +122,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "1:1 · 1 Cr",
     category: "personal",
     tab: "image-gen",
-    moodGradient:
-      "from-orange-400/30 via-amber-300/15 to-transparent",
+    moodGradient: "from-orange-400/30 via-amber-300/15 to-transparent",
     model: "z-image-turbo",
     aspectRatio: "1:1",
     buildPayload: (brandName) => ({
@@ -145,8 +142,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "9:16 · Viral",
     category: "personal",
     tab: "text-to-video",
-    moodGradient:
-      "from-sky-400/25 via-amber-300/20 to-transparent",
+    moodGradient: "from-sky-400/25 via-amber-300/20 to-transparent",
     aspectRatio: "9:16",
     buildPayload: (brandName) => ({
       tab: "text-to-video",
@@ -164,8 +160,7 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "BGM · 2 Cr",
     category: "personal",
     tab: "audio-gen",
-    moodGradient:
-      "from-emerald-400/25 via-amber-300/15 to-transparent",
+    moodGradient: "from-emerald-400/25 via-amber-300/15 to-transparent",
     model: "ace-step",
     buildPayload: (_brandName, lang) => ({
       tab: "audio-gen",
@@ -179,16 +174,269 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   },
 ];
 
-const BOKEH_PARTICLES = [
-  { top: "14%", left: "8%", size: "h-2 w-2", delay: "0s", color: "bg-amber-200/70" },
-  { top: "28%", left: "26%", size: "h-1.5 w-1.5", delay: "1.2s", color: "bg-yellow-300/60" },
-  { top: "12%", left: "58%", size: "h-2.5 w-2.5", delay: "2.1s", color: "bg-amber-300/50" },
-  { top: "22%", left: "82%", size: "h-2 w-2", delay: "0.7s", color: "bg-amber-200/80" },
-  { top: "48%", left: "92%", size: "h-1.5 w-1.5", delay: "1.8s", color: "bg-sky-300/60" },
-  { top: "68%", left: "14%", size: "h-1.5 w-1.5", delay: "2.6s", color: "bg-amber-400/55" },
-  { top: "76%", left: "74%", size: "h-2 w-2", delay: "0.4s", color: "bg-amber-200/50" },
-  { top: "36%", left: "44%", size: "h-1 w-1", delay: "1.5s", color: "bg-white/75" },
-] as const;
+/**
+ * Real-time cinematic midnight firecrackers & fireworks backdrop.
+ * Launches glowing rockets from the bottom horizon that burst into
+ * champagne-gold, warm amber, rose, and sky-blue starbursts with gravity & crackle.
+ */
+function MidnightFireworksBackdrop() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let width = 0;
+    let height = 0;
+    let rafId = 0;
+
+    type Rocket = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      targetY: number;
+      hue: number;
+      trail: Array<{ x: number; y: number }>;
+    };
+
+    type Spark = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      alpha: number;
+      decay: number;
+      size: number;
+      color: string;
+      twinkle: boolean;
+    };
+
+    type Star = {
+      x: number;
+      y: number;
+      r: number;
+      phase: number;
+      speed: number;
+    };
+
+    const PALETTES = [
+      ["#FEF08A", "#FBBF24", "#F59E0B", "#FFFFFF"], // Champagne gold
+      ["#FED7AA", "#FB923C", "#FBBF24", "#FFFBEB"], // Warm amber firecracker
+      ["#FECDD3", "#FDA4AF", "#FDE68A", "#FFFFFF"], // Rose gold gala
+      ["#BAE6FD", "#38BDF8", "#FDE68A", "#FFFFFF"], // Midnight cyan + gold
+    ];
+
+    const rockets: Rocket[] = [];
+    const sparks: Spark[] = [];
+    let stars: Star[] = [];
+    let skyFlash = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(320, rect.width);
+      height = Math.max(240, rect.height);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      stars = Array.from({ length: 42 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height * 0.72,
+        r: 0.6 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.015 + Math.random() * 0.03,
+      }));
+    };
+
+    const spawnBurst = (x: number, y: number, paletteIdx?: number) => {
+      const palette =
+        PALETTES[
+          paletteIdx !== undefined
+            ? paletteIdx % PALETTES.length
+            : Math.floor(Math.random() * PALETTES.length)
+        ];
+      const count = 42 + Math.floor(Math.random() * 24);
+      skyFlash = Math.min(0.22, skyFlash + 0.12);
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+        const speed = 1.1 + Math.random() * 3.8;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.014,
+          size: 1.2 + Math.random() * 1.8,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          twinkle: Math.random() > 0.45,
+        });
+      }
+    };
+
+    const launchRocket = () => {
+      const startX = width * (0.12 + Math.random() * 0.76);
+      const targetY = height * (0.12 + Math.random() * 0.34);
+      rockets.push({
+        x: startX,
+        y: height + 6,
+        vx: (Math.random() - 0.5) * 1.1,
+        vy: -(5.4 + Math.random() * 2.4),
+        targetY,
+        hue: Math.floor(Math.random() * PALETTES.length),
+        trail: [],
+      });
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    // Seed an immediate opening celebration burst
+    spawnBurst(width * 0.78, height * 0.24, 0);
+    spawnBurst(width * 0.26, height * 0.3, 1);
+
+    if (reducedMotion) {
+      ctx.fillStyle = "#08090E";
+      ctx.fillRect(0, 0, width, height);
+      for (const s of stars) {
+        ctx.fillStyle = "rgba(254, 243, 199, 0.45)";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return () => ro.disconnect();
+    }
+
+    let lastLaunch = performance.now();
+    let frame = 0;
+
+    const render = (now: number) => {
+      rafId = window.requestAnimationFrame(render);
+      if (document.hidden) return;
+      frame++;
+
+      // Translucent trail fade creates smooth cinematic motion blur
+      ctx.fillStyle = "rgba(7, 8, 13, 0.22)";
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle warm sky flash when a firework bursts
+      if (skyFlash > 0.005) {
+        ctx.fillStyle = `rgba(251, 191, 36, ${skyFlash * 0.22})`;
+        ctx.fillRect(0, 0, width, height);
+        skyFlash *= 0.92;
+      }
+
+      // Twinkling midnight starfield
+      for (const star of stars) {
+        star.phase += star.speed;
+        const a = 0.2 + ((Math.sin(star.phase) + 1) / 2) * 0.55;
+        ctx.fillStyle = `rgba(255, 250, 235, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Periodically shoot new firecrackers/rockets from the horizon
+      if (now - lastLaunch > 850 + Math.random() * 650 && rockets.length < 4) {
+        launchRocket();
+        lastLaunch = now;
+      }
+
+      // Update & draw shooting rockets
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 9) r.trail.shift();
+
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy += 0.045;
+
+        // Draw rocket tail
+        for (let t = 0; t < r.trail.length; t++) {
+          const pt = r.trail[t];
+          const ratio = (t + 1) / r.trail.length;
+          ctx.fillStyle = `rgba(253, 224, 71, ${(ratio * 0.7).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 1.4 * ratio, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rocket head glow
+        ctx.fillStyle = "#FFFBEB";
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (r.y <= r.targetY || r.vy >= -0.8) {
+          spawnBurst(r.x, r.y, r.hue);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // Update & draw burst sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + 0.048; // gentle gravity willow droop
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0.02) {
+          sparks.splice(i, 1);
+          continue;
+        }
+
+        const flicker = p.twinkle && frame % 3 === 0 ? 0.55 : 1;
+        ctx.globalAlpha = Math.max(0, p.alpha * flicker);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    rafId = window.requestAnimationFrame(render);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Optional looping MP4 video backdrop if configured via NEXT_PUBLIC_NEW_YEAR_BG_VIDEO_URL */}
+      {NEW_YEAR_BG_VIDEO_URL && (
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover opacity-55"
+          src={NEW_YEAR_BG_VIDEO_URL}
+        />
+      )}
+      {/* Real-time 60fps midnight firecrackers & fireworks canvas */}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full opacity-90" />
+      {/* Cinematic readability scrim so headline & cards stay razor-sharp */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#07080D]/55 via-[#09090B]/55 to-[#09090B]/92" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.12)_0%,_transparent_58%)]" />
+    </div>
+  );
+}
 
 function tabIcon(tab: StudioTab) {
   switch (tab) {
@@ -239,21 +487,21 @@ const TAB_COPY: Record<
     highlight: "2027 Greetings",
     suffix: " in 1 Click",
     description:
-      "Gold-foil corporate posters, midnight fireworks reels, multilingual CEO talking wishes (English, Hindi & Odia), and festive countdown anthems.",
+      "Gold-foil corporate posters, midnight fireworks reels, multilingual CEO wishes (EN, HI & OR), and festive countdown jingles.",
   },
   corporate: {
     prefix: "Executive ",
     highlight: "2027 Corporate",
     suffix: " Showcase",
     description:
-      "Delight clients, partners, and teams with branded 2027 cinema intros, gold-foil company cards, and multilingual CEO video wishes.",
+      "Delight clients, partners, and teams with branded 2027 cinema intros, gold-foil company cards, and CEO video wishes.",
   },
   personal: {
     prefix: "Midnight ",
     highlight: "New Year 2027",
     suffix: " Reels & Wishes",
     description:
-      "Create dazzling 9:16 fireworks reels, personalized WhatsApp greeting cards, and festive celebration jingles for friends and family.",
+      "Create dazzling 9:16 fireworks reels, personalized WhatsApp greeting cards, and celebration jingles for friends and family.",
   },
 };
 
@@ -357,161 +605,199 @@ export default function NewYear2027Banner() {
       aria-label="New Year 2027 Greetings Studio"
       onMouseEnter={() => setAutoSwitchPaused(true)}
       onTouchStart={() => setAutoSwitchPaused(true)}
-      className="scroll-mt-28 relative mb-6 sm:mb-8 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-300/25 bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.16)_0%,_rgba(18,19,24,0.96)_48%,_#09090B_100%)] p-4 sm:p-7 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95),0_0_60px_-20px_rgba(245,158,11,0.22)]"
+      className="scroll-mt-28 relative mb-8 sm:mb-10 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-300/30 bg-[#08090E] p-4 sm:p-7 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95),0_0_64px_-20px_rgba(245,158,11,0.25)]"
     >
+      {/* Live Midnight Fireworks & Firecrackers Shooting Background */}
+      <MidnightFireworksBackdrop />
+
       {/* Top Cinema Champagne Gold Shimmer Beam */}
       <div
         aria-hidden="true"
         className="ny-gold-shimmer pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-200 via-50% to-transparent opacity-90"
       />
 
-      {/* Ambient Cinema Spotlights */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-8 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-indigo-500/12 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 h-48 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/[0.05] blur-3xl"
-      />
-
-      {/* Subtle Animated Firework Burst Halos */}
-      <div
-        aria-hidden="true"
-        className="ny-firework-ring pointer-events-none absolute -top-8 right-14 hidden sm:block h-44 w-44 rounded-full border border-amber-300/30"
-      />
-      <div
-        aria-hidden="true"
-        style={{ animationDelay: "2.4s" }}
-        className="ny-firework-ring pointer-events-none absolute top-6 right-44 hidden md:block h-28 w-28 rounded-full border border-yellow-200/25"
-      />
-
-      {/* Floating Champagne Bokeh & Starlight Particles */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {BOKEH_PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            style={{ top: p.top, left: p.left, animationDelay: p.delay }}
-            className={`ny-bokeh absolute rounded-full blur-[0.5px] ${p.size} ${p.color}`}
-          />
-        ))}
-      </div>
-
       {/* Architectural Watermark "2027" Cinema Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -top-3 right-12 hidden sm:block font-display text-[112px] lg:text-[148px] font-black leading-none tracking-tighter bg-gradient-to-b from-amber-200/[0.14] via-amber-400/[0.06] to-transparent bg-clip-text text-transparent"
+        className="pointer-events-none select-none absolute -top-2 right-12 hidden sm:block font-display text-[118px] lg:text-[156px] font-black leading-none tracking-tighter bg-gradient-to-b from-amber-200/[0.14] via-amber-400/[0.06] to-transparent bg-clip-text text-transparent"
       >
         2027
       </div>
 
-      {/* Header Row */}
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="space-y-2.5">
-          {/* Eyebrow Badges: Gala Tag + Live Countdown */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-amber-200 backdrop-blur-md">
-              <Film className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-              <span>New Year 2027 · Gala Edition</span>
+      {/* SECTION 1: Hero Title & Compact Description */}
+      <div className="relative pb-5 sm:pb-6 border-b border-white/[0.12]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-3">
+            {/* Eyebrow Badges: Gala Tag + Live Countdown */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-black/55 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-amber-200 backdrop-blur-md">
+                <Film className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                <span>Happy New Year 2027 · Midnight Celebration</span>
+              </div>
+
+              {countdown && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
+                  </span>
+                  <Clock className="h-3 w-3 text-amber-300/90 shrink-0" />
+                  <span>{countdown.label}</span>
+                </div>
+              )}
             </div>
 
-            {countdown && (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/50 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
+            {/* Big Cinematic Title */}
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+              {activeCopy.prefix}
+              <span className="ny-gold-shimmer bg-gradient-to-r from-amber-100 via-amber-300 via-50% to-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_22px_rgba(251,191,36,0.32)]">
+                {activeCopy.highlight}
+              </span>
+              {activeCopy.suffix}
+            </h2>
+
+            {/* Small, Crisp Description */}
+            <p className="text-xs sm:text-[13px] text-zinc-300/90 leading-relaxed max-w-xl">
+              {activeCopy.description}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss New Year 2027 banner"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/55 text-zinc-300 backdrop-blur-md transition hover:border-amber-300/45 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* SECTION 2: Personalization & Scene Filter Bar */}
+      <div className="relative py-4 sm:py-5 border-b border-white/[0.12]">
+        <div className="space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          <div className="grid grid-cols-3 sm:inline-flex rounded-xl sm:rounded-full border border-white/15 bg-black/65 p-1 backdrop-blur-md">
+            {(
+              [
+                { id: "all", label: "All Scenes" },
+                { id: "corporate", label: "Corporate" },
+                { id: "personal", label: "Personal" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setAutoSwitchPaused(true);
+                  setFilter(item.id);
+                  setSlideIndex(0);
+                }}
+                className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  filter === item.id
+                    ? "bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-400 text-zinc-950 shadow-[0_4px_18px_rgba(251,191,36,0.35)]"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col min-[420px]:flex-row flex-1 gap-2">
+            <div className="flex flex-1 min-w-0 items-center gap-2 rounded-xl sm:rounded-full border border-white/15 bg-black/65 px-3.5 min-h-11 backdrop-blur-md transition focus-within:border-amber-300/55 focus-within:ring-2 focus-within:ring-amber-300/20">
+              <Building2 className="h-4 w-4 shrink-0 text-amber-300" />
+              <input
+                type="text"
+                value={brandName}
+                maxLength={60}
+                onFocus={() => setAutoSwitchPaused(true)}
+                onChange={(e) => setBrandName(e.target.value)}
+                placeholder="Personalize with Your Name or Brand..."
+                className="w-full bg-transparent text-base sm:text-sm text-white placeholder-zinc-400 outline-none"
+              />
+            </div>
+
+            <select
+              aria-label="Greeting language"
+              value={lang}
+              onFocus={() => setAutoSwitchPaused(true)}
+              onChange={(e) => setLang(e.target.value as GreetingLanguage)}
+              className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/15 bg-black/65 px-3.5 text-sm font-medium text-zinc-100 backdrop-blur-md outline-none transition focus:border-amber-300/55"
+            >
+              <option value="en" className="bg-[#121318]">English</option>
+              <option value="hi" className="bg-[#121318]">Hindi (हिन्दी)</option>
+              <option value="or" className="bg-[#121318]">Odia (ଓଡ଼ିଆ)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 3: Cinematic 3-Card Sliding Scene Carousel */}
+      <div className="relative pt-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="text-amber-300/90">Featured 2027 Scenes</span>
+            {totalSlides > 1 && (
+              <>
+                <span aria-hidden="true" className="text-zinc-600">·</span>
+                <span className="font-mono text-zinc-300">
+                  0{activeSlide + 1} / 0{totalSlides} · {ALL_SLIDE_LABELS[activeSlide] ?? `Slide ${activeSlide + 1}`}
                 </span>
-                <Clock className="h-3 w-3 text-amber-300/90 shrink-0" />
-                <span>{countdown.label}</span>
-              </div>
+              </>
             )}
           </div>
 
-          <h2 className="font-display text-2xl sm:text-3xl lg:text-[38px] font-bold tracking-tight text-white leading-[1.12]">
-            {activeCopy.prefix}
-            <span className="ny-gold-shimmer bg-gradient-to-r from-amber-100 via-amber-300 via-50% to-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_22px_rgba(251,191,36,0.28)]">
-              {activeCopy.highlight}
-            </span>
-            {activeCopy.suffix}
-          </h2>
-          <p className="text-sm sm:text-[15px] text-zinc-300/95 leading-relaxed max-w-2xl">
-            {activeCopy.description}
-          </p>
+          {totalSlides > 1 && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="New Year scene slides">
+                {slides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSlide === idx}
+                    aria-label={`Show slide ${idx + 1}: ${ALL_SLIDE_LABELS[idx] ?? ""}`}
+                    onClick={() => {
+                      setAutoSwitchPaused(true);
+                      setSlideIndex(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      activeSlide === idx
+                        ? "w-7 bg-gradient-to-r from-amber-200 to-amber-400"
+                        : "w-2 bg-white/25 hover:bg-white/45"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="ml-1 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous 3 scenes"
+                  onClick={() => {
+                    setAutoSwitchPaused(true);
+                    setSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition hover:border-amber-300/55 hover:bg-white/10 hover:text-amber-200"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next 3 scenes"
+                  onClick={() => {
+                    setAutoSwitchPaused(true);
+                    setSlideIndex((prev) => (prev + 1) % totalSlides);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-zinc-200 backdrop-blur-md transition hover:border-amber-300/55 hover:bg-white/10 hover:text-amber-200"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label="Dismiss New Year 2027 banner"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/40 text-zinc-400 backdrop-blur-md transition hover:border-amber-300/35 hover:bg-white/10 hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Personalization + Filter Bar (Obsidian Glass + Champagne Gold) */}
-      <div className="relative mt-5 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-        <div className="grid grid-cols-3 sm:inline-flex rounded-xl sm:rounded-full border border-white/10 bg-black/55 p-1 backdrop-blur-md">
-          {(
-            [
-              { id: "all", label: "All Scenes" },
-              { id: "corporate", label: "Corporate" },
-              { id: "personal", label: "Personal" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setAutoSwitchPaused(true);
-                setFilter(item.id);
-                setSlideIndex(0);
-              }}
-              className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                filter === item.id
-                  ? "bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-400 text-zinc-950 shadow-[0_4px_18px_rgba(251,191,36,0.35)]"
-                  : "text-zinc-300 hover:text-white"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-col min-[420px]:flex-row flex-1 gap-2">
-          <div className="flex flex-1 min-w-0 items-center gap-2 rounded-xl sm:rounded-full border border-white/10 bg-black/55 px-3.5 min-h-11 backdrop-blur-md transition focus-within:border-amber-300/50 focus-within:ring-2 focus-within:ring-amber-300/15">
-            <Building2 className="h-4 w-4 shrink-0 text-amber-300" />
-            <input
-              type="text"
-              value={brandName}
-              maxLength={60}
-              onFocus={() => setAutoSwitchPaused(true)}
-              onChange={(e) => setBrandName(e.target.value)}
-              placeholder="Personalize with Your Name or Brand..."
-              className="w-full bg-transparent text-base sm:text-sm text-white placeholder-zinc-400 outline-none"
-            />
-          </div>
-
-          <select
-            aria-label="Greeting language"
-            value={lang}
-            onFocus={() => setAutoSwitchPaused(true)}
-            onChange={(e) => setLang(e.target.value as GreetingLanguage)}
-            className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/10 bg-black/55 px-3.5 text-sm font-medium text-zinc-100 backdrop-blur-md outline-none transition focus:border-amber-300/50"
-          >
-            <option value="en" className="bg-[#121318]">English</option>
-            <option value="hi" className="bg-[#121318]">Hindi (हिन्दी)</option>
-            <option value="or" className="bg-[#121318]">Odia (ଓଡ଼ିଆ)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Cinematic 3-Card Sliding Scene Carousel */}
-      <div className="relative mt-5">
         <div className="overflow-hidden">
           <div
             className="flex transition-transform duration-500 ease-out"
@@ -530,7 +816,7 @@ export default function NewYear2027Banner() {
                       key={tpl.id}
                       type="button"
                       onClick={() => handleApplyTemplate(tpl)}
-                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0C10]/85 p-3.5 sm:p-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-[#121318] hover:shadow-[0_14px_36px_-12px_rgba(245,158,11,0.28)] active:scale-[0.985]"
+                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0B0C10]/85 p-3.5 sm:p-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-amber-300/55 hover:bg-[#121318]/95 hover:shadow-[0_14px_36px_-12px_rgba(245,158,11,0.3)] active:scale-[0.985]"
                     >
                       {/* Atmospheric Scene Mood Glow */}
                       <div
@@ -540,7 +826,7 @@ export default function NewYear2027Banner() {
                       {/* Top Gold Rim Highlight on Hover */}
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-200/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-200/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                       />
 
                       <div className="relative space-y-2.5">
@@ -572,14 +858,14 @@ export default function NewYear2027Banner() {
                         </div>
                       </div>
 
-                      <div className="relative mt-3.5 pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-amber-200">
+                      <div className="relative mt-3.5 pt-2.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-amber-200">
                         <span className="inline-flex items-center gap-1.5">
                           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                           <span>Load Scene</span>
                         </span>
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.05] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-amber-300 group-hover:text-zinc-950"
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-amber-300 group-hover:text-zinc-950"
                         >
                           →
                         </span>
@@ -591,69 +877,6 @@ export default function NewYear2027Banner() {
             ))}
           </div>
         </div>
-
-        {/* Slide Controls (visible when All Scenes has 2 slides of 3 cards each) */}
-        {totalSlides > 1 && (
-          <div className="mt-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-zinc-400">
-              <span className="font-mono text-amber-300">
-                0{activeSlide + 1} / 0{totalSlides}
-              </span>
-              <span aria-hidden="true" className="text-zinc-600">·</span>
-              <span className="text-zinc-300">
-                {ALL_SLIDE_LABELS[activeSlide] ?? `Slide ${activeSlide + 1}`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="New Year scene slides">
-                {slides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSlide === idx}
-                    aria-label={`Show slide ${idx + 1}: ${ALL_SLIDE_LABELS[idx] ?? ""}`}
-                    onClick={() => {
-                      setAutoSwitchPaused(true);
-                      setSlideIndex(idx);
-                    }}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      activeSlide === idx
-                        ? "w-7 bg-gradient-to-r from-amber-200 to-amber-400"
-                        : "w-2 bg-white/20 hover:bg-white/40"
-                    }`}
-                  />
-                ))}
-              </div>
-
-              <div className="ml-1 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Previous 3 scenes"
-                  onClick={() => {
-                    setAutoSwitchPaused(true);
-                    setSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-300 backdrop-blur-md transition hover:border-amber-300/50 hover:bg-white/10 hover:text-amber-200"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next 3 scenes"
-                  onClick={() => {
-                    setAutoSwitchPaused(true);
-                    setSlideIndex((prev) => (prev + 1) % totalSlides);
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-300 backdrop-blur-md transition hover:border-amber-300/50 hover:bg-white/10 hover:text-amber-200"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );
