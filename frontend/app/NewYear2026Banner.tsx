@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   AudioLines,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Film,
   Image as ImageIcon,
@@ -228,8 +230,6 @@ function cardAccent(tab: StudioTab) {
 
 type FilterTab = "all" | "corporate" | "personal";
 
-const FILTER_CYCLE: readonly FilterTab[] = ["all", "corporate", "personal"];
-
 const TAB_COPY: Record<
   FilterTab,
   { prefix: string; highlight: string; suffix: string; description: string }
@@ -280,10 +280,14 @@ function formatCountdown(targetMs: number, nowMs: number): { isLive: boolean; la
   };
 }
 
+const CARDS_PER_SLIDE = 3;
+const ALL_SLIDE_LABELS = ["Corporate Showcase", "Festive & Personal"] as const;
+
 export default function NewYear2027Banner() {
   const [dismissed, setDismissed] = useState(false);
   const [expired, setExpired] = useState(false);
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [slideIndex, setSlideIndex] = useState(0);
   const [autoSwitchPaused, setAutoSwitchPaused] = useState(false);
   const [brandName, setBrandName] = useState("");
   const [lang, setLang] = useState<GreetingLanguage>("en");
@@ -307,17 +311,14 @@ export default function NewYear2027Banner() {
     return () => window.clearInterval(interval);
   }, []);
 
-  // Auto-cycle All -> Corporate -> Personal every 5.5s until user interacts
+  // Auto-slide between the two 3-card sets in "All Scenes" every 5.5s until user interacts
   useEffect(() => {
-    if (autoSwitchPaused || dismissed || expired) return;
+    if (autoSwitchPaused || dismissed || expired || filter !== "all") return;
     const timer = window.setInterval(() => {
-      setFilter((prev) => {
-        const idx = FILTER_CYCLE.indexOf(prev);
-        return FILTER_CYCLE[(idx + 1) % FILTER_CYCLE.length];
-      });
+      setSlideIndex((prev) => (prev + 1) % 2);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [autoSwitchPaused, dismissed, expired]);
+  }, [autoSwitchPaused, dismissed, expired, filter]);
 
   if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed || expired) {
     return null;
@@ -329,6 +330,13 @@ export default function NewYear2027Banner() {
     filter === "all"
       ? NEW_YEAR_TEMPLATES
       : NEW_YEAR_TEMPLATES.filter((t) => t.category === filter);
+
+  const slides: NewYearTemplate[][] = [];
+  for (let i = 0; i < visibleTemplates.length; i += CARDS_PER_SLIDE) {
+    slides.push(visibleTemplates.slice(i, i + CARDS_PER_SLIDE));
+  }
+  const totalSlides = Math.max(1, slides.length);
+  const activeSlide = slideIndex % totalSlides;
 
   function handleApplyTemplate(template: NewYearTemplate) {
     const payload = template.buildPayload(brandName.trim(), lang);
@@ -461,6 +469,7 @@ export default function NewYear2027Banner() {
               onClick={() => {
                 setAutoSwitchPaused(true);
                 setFilter(item.id);
+                setSlideIndex(0);
               }}
               className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === item.id
@@ -501,73 +510,150 @@ export default function NewYear2027Banner() {
         </div>
       </div>
 
-      {/* Cinematic Template Scene Cards */}
-      <div className="relative mt-5 grid grid-cols-2 lg:grid-cols-3 items-stretch gap-2.5 sm:gap-3.5">
-        {visibleTemplates.map((tpl) => {
-          const Icon = tabIcon(tpl.tab);
-          const accent = cardAccent(tpl.tab);
-          return (
-            <button
-              key={tpl.id}
-              type="button"
-              onClick={() => handleApplyTemplate(tpl)}
-              className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0C10]/85 p-3.5 sm:p-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-[#121318] hover:shadow-[0_14px_36px_-12px_rgba(245,158,11,0.28)] active:scale-[0.985]"
-            >
-              {/* Atmospheric Scene Mood Glow */}
+      {/* Cinematic 3-Card Sliding Scene Carousel */}
+      <div className="relative mt-5">
+        <div className="overflow-hidden">
+          <div
+            className="flex transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+          >
+            {slides.map((slideCards, sIdx) => (
               <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b ${tpl.moodGradient} opacity-65 transition-opacity duration-300 group-hover:opacity-100`}
-              />
-              {/* Top Gold Rim Highlight on Hover */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-200/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              />
-
-              <div className="relative space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border backdrop-blur-sm transition-transform duration-200 group-hover:scale-105 ${accent.iconBg}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="hidden sm:inline-block font-mono text-[10px] font-medium text-zinc-400">
-                      {tpl.meta}
-                    </span>
-                    <span
-                      className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${accent.pill}`}
+                key={sIdx}
+                className="w-full shrink-0 grid grid-cols-1 sm:grid-cols-3 items-stretch gap-2.5 sm:gap-3.5"
+              >
+                {slideCards.map((tpl) => {
+                  const Icon = tabIcon(tpl.tab);
+                  const accent = cardAccent(tpl.tab);
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => handleApplyTemplate(tpl)}
+                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B0C10]/85 p-3.5 sm:p-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-[#121318] hover:shadow-[0_14px_36px_-12px_rgba(245,158,11,0.28)] active:scale-[0.985]"
                     >
-                      {tpl.badge}
-                    </span>
-                  </div>
-                </div>
+                      {/* Atmospheric Scene Mood Glow */}
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b ${tpl.moodGradient} opacity-65 transition-opacity duration-300 group-hover:opacity-100`}
+                      />
+                      {/* Top Gold Rim Highlight on Hover */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-200/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                      />
 
-                <div className="space-y-1">
-                  <p className="font-display text-sm sm:text-[15px] font-semibold text-white leading-snug transition-colors group-hover:text-amber-100">
-                    {tpl.title}
-                  </p>
-                  <p className="text-xs text-zinc-400 leading-snug">
-                    {tpl.subtitle}
-                  </p>
-                </div>
+                      <div className="relative space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border backdrop-blur-sm transition-transform duration-200 group-hover:scale-105 ${accent.iconBg}`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] font-medium text-zinc-400">
+                              {tpl.meta}
+                            </span>
+                            <span
+                              className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${accent.pill}`}
+                            >
+                              {tpl.badge}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <p className="font-display text-sm sm:text-[15px] font-semibold text-white leading-snug transition-colors group-hover:text-amber-100">
+                            {tpl.title}
+                          </p>
+                          <p className="text-xs text-zinc-400 leading-snug">
+                            {tpl.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="relative mt-3.5 pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-amber-200">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                          <span>Load Scene</span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.05] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-amber-300 group-hover:text-zinc-950"
+                        >
+                          →
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Slide Controls (visible when All Scenes has 2 slides of 3 cards each) */}
+        {totalSlides > 1 && (
+          <div className="mt-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-zinc-400">
+              <span className="font-mono text-amber-300">
+                0{activeSlide + 1} / 0{totalSlides}
+              </span>
+              <span aria-hidden="true" className="text-zinc-600">·</span>
+              <span className="text-zinc-300">
+                {ALL_SLIDE_LABELS[activeSlide] ?? `Slide ${activeSlide + 1}`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="New Year scene slides">
+                {slides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSlide === idx}
+                    aria-label={`Show slide ${idx + 1}: ${ALL_SLIDE_LABELS[idx] ?? ""}`}
+                    onClick={() => {
+                      setAutoSwitchPaused(true);
+                      setSlideIndex(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      activeSlide === idx
+                        ? "w-7 bg-gradient-to-r from-amber-200 to-amber-400"
+                        : "w-2 bg-white/20 hover:bg-white/40"
+                    }`}
+                  />
+                ))}
               </div>
 
-              <div className="relative mt-3.5 pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-amber-200">
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                  <span>Load Scene</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.05] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-amber-300 group-hover:text-zinc-950"
+              <div className="ml-1 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous 3 scenes"
+                  onClick={() => {
+                    setAutoSwitchPaused(true);
+                    setSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-300 backdrop-blur-md transition hover:border-amber-300/50 hover:bg-white/10 hover:text-amber-200"
                 >
-                  →
-                </span>
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next 3 scenes"
+                  onClick={() => {
+                    setAutoSwitchPaused(true);
+                    setSlideIndex((prev) => (prev + 1) % totalSlides);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-zinc-300 backdrop-blur-md transition hover:border-amber-300/50 hover:bg-white/10 hover:text-amber-200"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
-            </button>
-          );
-        })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
