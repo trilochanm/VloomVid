@@ -46,8 +46,7 @@ const HERO_SLIDES: HeroSlide[] = [
     headlinePrefix: "Create Stunning ",
     headlineGradient: "Videos",
     headlineSuffix: " with AI",
-    description:
-      "Transform your ideas into professional videos, images, audio and marketing content using the power of AI.",
+    description: "Cinema-grade videos, images, audio & ads in seconds.",
     primaryCta: "Start Creating →",
     secondaryCta: "Explore Studio",
     targetMode: "text-to-video",
@@ -67,8 +66,7 @@ const HERO_SLIDES: HeroSlide[] = [
     headlinePrefix: "Bring Your ",
     headlineGradient: "Imagination",
     headlineSuffix: " to Life",
-    description:
-      "Create stunning AI-generated images, product photography, artistic visuals and professional creative assets.",
+    description: "Photorealistic product shots, posters & brand visuals.",
     primaryCta: "Create AI Images →",
     secondaryCta: "Explore Studio",
     targetMode: "image-gen",
@@ -86,8 +84,7 @@ const HERO_SLIDES: HeroSlide[] = [
     headlinePrefix: "Create Powerful ",
     headlineGradient: "Audio",
     headlineSuffix: " with AI",
-    description:
-      "Generate natural voiceovers, engaging narration, sound effects and professional audio experiences.",
+    description: "Studio voiceovers, soundtracks & festive jingles.",
     primaryCta: "Create AI Audio →",
     secondaryCta: "Explore Studio",
     targetMode: "audio-gen",
@@ -107,8 +104,7 @@ const HERO_SLIDES: HeroSlide[] = [
     headlinePrefix: "Bring AI ",
     headlineGradient: "Avatars",
     headlineSuffix: " to Life",
-    description:
-      "Create engaging AI presenters and talking-avatar videos for marketing, business presentations and education.",
+    description: "Lifelike talking presenters in English, Hindi & Odia.",
     primaryCta: "Create Avatar Video →",
     secondaryCta: "Explore Studio",
     targetMode: "avatar-video",
@@ -128,8 +124,7 @@ const HERO_SLIDES: HeroSlide[] = [
     headlinePrefix: "Create Content That ",
     headlineGradient: "Converts",
     headlineSuffix: "",
-    description:
-      "Produce professional marketing creatives, social media content, promotional visuals and campaign assets with AI.",
+    description: "High-CTR Reels, product ads & campaign creatives.",
     primaryCta: "Create Marketing Content →",
     secondaryCta: "Explore Studio",
     targetMode: "text-to-video",

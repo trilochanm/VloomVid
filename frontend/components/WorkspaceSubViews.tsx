@@ -273,11 +273,11 @@ export function MyCreationsView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-eyebrow mb-1">LIBRARY</p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-            My Creations
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            My <span className="gradient-text">Creations</span>
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            All your generated videos, images, audio tracks, and avatar clips in one place.
+          <p className="mt-1 text-xs text-zinc-400">
+            Videos, images, audio &amp; avatars.
           </p>
         </div>
 
@@ -530,11 +530,11 @@ export function ProjectsView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-eyebrow mb-1">WORKSPACES</p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-            Projects
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Studio <span className="gradient-text">Projects</span>
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Save campaign briefs, reusable prompts, and aspect ratios for fast repeat production.
+          <p className="mt-1 text-xs text-zinc-400">
+            Saved briefs, prompts &amp; aspect ratios.
           </p>
         </div>
         <button
@@ -775,9 +775,11 @@ export function AssetsView({ token }: { token: string | null }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="section-eyebrow mb-1">MEDIA LIBRARY</p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">Assets</h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Manage your brand logos, reference images, audio stems, and video clips.
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Brand <span className="gradient-text">Assets</span>
+          </h2>
+          <p className="mt-1 text-xs text-zinc-400">
+            Logos, references, audio &amp; clips.
           </p>
         </div>
 

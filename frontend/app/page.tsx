@@ -1046,11 +1046,11 @@ export default function Home() {
                 {isAuthenticated ? (
                   <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.07] pb-4">
                     <div>
-                      <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-sky-400">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-400">
                         TRELON STUDIO
                       </p>
-                      <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white">
-                        Create a new scene
+                      <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        Create a <span className="gradient-text">New Scene</span>
                       </h1>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1096,7 +1096,9 @@ export default function Home() {
                 {/* Quick Templates Section (Unified naming across desktop & mobile) */}
                 <section className="mb-8 sm:mb-12 w-full">
                   <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-base sm:text-xl font-bold text-white">Quick Templates</h2>
+                    <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                      Quick <span className="text-sky-300">Templates</span>
+                    </h2>
                     <button
                       type="button"
                       onClick={() => setActiveView("templates")}
@@ -1142,8 +1144,8 @@ export default function Home() {
                 <section className="mb-8 sm:mb-12 w-full">
                   <div className="mb-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center justify-between gap-2 sm:block">
-                      <h2 className="text-lg sm:text-xl font-bold text-white">
-                        Recent Creations
+                      <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                        Recent <span className="text-sky-300">Creations</span>
                       </h2>
                       <button
                         type="button"
@@ -1189,9 +1191,9 @@ export default function Home() {
                   <div className="rounded-2xl border border-white/10 bg-[#121318]/70 p-4 sm:p-5">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-white">Try these popular templates</h3>
-                        <p className="text-xs text-slate-400">
-                          Click Remix Prompt on any showcase to load it straight into Studio.
+                        <h3 className="font-display text-base font-bold text-white">Popular Templates</h3>
+                        <p className="text-[11px] text-zinc-400">
+                          1-click remix into Studio.
                         </p>
                       </div>
                       <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-300">
@@ -1294,9 +1296,12 @@ export default function Home() {
             {activeView === "discover" && (
               <section id="discover" className="space-y-5">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Discover</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Explore trending creations and get inspired.
+                  <p className="section-eyebrow mb-1">SHOWCASE</p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    <span className="gradient-text">Discover</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Click any scene to remix in Studio.
                   </p>
                 </div>
 
@@ -1373,9 +1378,12 @@ export default function Home() {
             {activeView === "templates" && (
               <section id="templates" className="space-y-5">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Templates</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Ready-to-use prompts and settings for professional content.
+                  <p className="section-eyebrow mb-1">PRESETS</p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    Studio <span className="gradient-text">Templates</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    1-click commercial prompts &amp; presets.
                   </p>
                 </div>
 
@@ -1474,9 +1482,12 @@ export default function Home() {
             {activeView === "billing" && (
               <section id="billing" className="space-y-5">
                 <div className="text-center max-w-xl mx-auto">
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Plans & Billing</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Instant USD plan upgrades via Razorpay Checkout.{" "}
+                  <p className="section-eyebrow mb-1">PRICING</p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    Plans &amp; <span className="gradient-text">Billing</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Instant upgrades via Razorpay.{" "}
                     {isAuthenticated && (
                       <Link
                         href="/dashboard"
@@ -1740,9 +1751,12 @@ export default function Home() {
             {activeView === "settings" && (
               <section id="settings" className="space-y-5">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Account & Settings</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Access your profile, credit ledger, subscription plans, and security controls.
+                  <p className="section-eyebrow mb-1">PREFERENCES</p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    Account &amp; <span className="gradient-text">Settings</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Profile, credits, billing &amp; studio defaults.
                   </p>
                 </div>
 
@@ -1815,8 +1829,8 @@ export default function Home() {
             <section id="faq" className="mt-12 sm:mt-16 border-t border-white/[0.08] pt-10">
               <div className="text-center mb-6">
                 <span className="section-eyebrow">HELP & GUIDANCE</span>
-                <h2 className="mt-1 text-lg sm:text-2xl font-bold text-white">
-                  Frequently Asked Questions
+                <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  Frequently Asked <span className="gradient-text">Questions</span>
                 </h2>
               </div>
 

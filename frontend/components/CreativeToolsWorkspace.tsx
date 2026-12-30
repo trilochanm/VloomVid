@@ -47,7 +47,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "Essential",
     engine: "Server FFmpeg",
     icon: Scissors,
-    description: "Trim, crop aspect ratio, adjust playback speed, mute audio, and export H.264 MP4.",
+    description: "Trim, crop, speed & mute MP4 clips.",
   },
   {
     id: "subtitles",
@@ -55,7 +55,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "Auto AI",
     engine: "Server FFmpeg",
     icon: MessageSquareQuote,
-    description: "Auto-split scripts into timed captions, preview live, export SRT/VTT, or burn into MP4.",
+    description: "Auto-timed captions, SRT/VTT & MP4 burn-in.",
   },
   {
     id: "bg-remove",
@@ -63,7 +63,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "Instant",
     engine: "Instant Browser",
     icon: Wand2,
-    description: "Remove backgrounds with smart edge-flood or eyedropper color key & transparent PNG export.",
+    description: "Instant transparent PNG alpha cutouts.",
   },
   {
     id: "upscale",
@@ -71,7 +71,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "4K Clarity",
     engine: "Instant Browser",
     icon: Maximize2,
-    description: "Progressive 2×–4× upscaling (up to 4K) with unsharp-mask clarity sharpening.",
+    description: "2×–4× upscaling with crisp sharpening.",
   },
   {
     id: "frame-extractor",
@@ -79,7 +79,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "Precision",
     engine: "Instant Browser",
     icon: Film,
-    description: "Scrub frame-by-frame or auto-extract 6 keyframes at full native resolution.",
+    description: "Capture exact full-res PNG frames.",
   },
   {
     id: "convert",
@@ -87,7 +87,7 @@ export const CREATIVE_TOOL_LIST: CreativeToolMeta[] = [
     badge: "Universal",
     engine: "Server FFmpeg",
     icon: RefreshCcw,
-    description: "Convert video clips between MP4, MOV, WebM, and high-quality Animated GIF.",
+    description: "Convert MP4, MOV, WebM & GIF.",
   },
 ];
 
@@ -1910,12 +1910,12 @@ export function CreativeToolsWorkspace({
     return (
       <section id="tools" className="space-y-5">
         <div>
-          <p className="section-eyebrow mb-1">TRELON CREATIVE SUITE</p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-            Creative Tools
+          <p className="section-eyebrow mb-1">TRELON SUITE</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Creative <span className="gradient-text">Tools</span>
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Edit, caption, upscale, extract frames, remove backgrounds, and convert media directly inside your studio.
+          <p className="mt-1 text-xs text-zinc-400">
+            Edit, caption, upscale, extract &amp; convert media.
           </p>
         </div>
 

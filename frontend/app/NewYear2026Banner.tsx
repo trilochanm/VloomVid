@@ -486,22 +486,19 @@ const TAB_COPY: Record<
     prefix: "Direct Cinematic ",
     highlight: "2027 Greetings",
     suffix: " in 1 Click",
-    description:
-      "Gold-foil corporate posters, midnight fireworks reels, multilingual CEO wishes (EN, HI & OR), and festive countdown jingles.",
+    description: "Branded videos, gold-foil cards, CEO wishes & festive jingles.",
   },
   corporate: {
     prefix: "Executive ",
     highlight: "2027 Corporate",
     suffix: " Showcase",
-    description:
-      "Delight clients, partners, and teams with branded 2027 cinema intros, gold-foil company cards, and CEO video wishes.",
+    description: "Branded 2027 intros, gold-foil cards & CEO wishes.",
   },
   personal: {
     prefix: "Midnight ",
     highlight: "New Year 2027",
     suffix: " Reels & Wishes",
-    description:
-      "Create dazzling 9:16 fireworks reels, personalized WhatsApp greeting cards, and celebration jingles for friends and family.",
+    description: "9:16 fireworks reels, WhatsApp cards & celebration BGM.",
   },
 };
 
