@@ -81,17 +81,17 @@ export function ThemeToggle({ compact = false, className = "" }: ThemeToggleProp
       onClick={handleToggle}
       aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
       title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#121318] px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/25 hover:text-white ${className}`}
+      className={`inline-flex h-9 w-9 lg:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-[#121318] lg:px-3 text-xs font-semibold text-zinc-200 transition hover:border-white/25 hover:text-white ${className}`}
     >
       {isLight ? (
         <>
-          <Moon className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-          <span>Dark</span>
+          <Moon className="h-4 w-4 lg:h-3.5 lg:w-3.5 text-indigo-600 shrink-0" />
+          <span className="hidden lg:inline">Dark</span>
         </>
       ) : (
         <>
-          <Sun className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-          <span>Light</span>
+          <Sun className="h-4 w-4 lg:h-3.5 lg:w-3.5 text-amber-300 shrink-0" />
+          <span className="hidden lg:inline">Light</span>
         </>
       )}
     </button>

@@ -948,9 +948,8 @@ export default function Home() {
                   </>
                 )}
 
-                {/* Theme Switcher (Desktop pill + Mobile compact icon) */}
-                <ThemeToggle className="hidden lg:inline-flex" />
-                <ThemeToggle compact className="lg:hidden" />
+                {/* Single Responsive Theme Switcher (Icon-only on mobile, pill on desktop) */}
+                <ThemeToggle />
 
                 {/* Notifications Bell with Badge */}
                 <div className="relative hidden lg:block">
