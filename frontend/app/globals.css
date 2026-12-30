@@ -309,7 +309,7 @@ details summary::-webkit-details-marker {
   --studio-rail: #ffffff;
   --studio-surface: #ffffff;
   --studio-well: #f1f5f9;
-  --studio-border: rgba(15, 23, 42, 0.1);
+  --studio-border: rgba(15, 23, 42, 0.12);
   background: #f8fafc;
   color: #0f172a;
 }
@@ -319,12 +319,9 @@ details summary::-webkit-details-marker {
   color: #0f172a !important;
 }
 
-/* Adaptive TRELON wordmark turns obsidian in Light Mode (stays white in dark cinema zones) */
+/* Adaptive TRELON wordmark turns crisp obsidian in Light Mode */
 [data-theme="light"] .trelon-logo-adaptive path[fill="#FFFFFF"] {
   fill: #090a0f;
-}
-[data-theme="light"] #new-year-2027 .trelon-logo-adaptive path[fill="#FFFFFF"] {
-  fill: #ffffff;
 }
 
 /* Highlighted gradient titles pop cleanly on light backgrounds */
@@ -339,7 +336,7 @@ details summary::-webkit-details-marker {
   color: #2563eb;
 }
 
-/* Core obsidian canvas & surface remapping (excluding dark cinema New Year banner) */
+/* Core obsidian canvas & surface remapping */
 [data-theme="light"] .bg-\[\#09090B\],
 [data-theme="light"] .bg-\[\#09090b\] {
   background-color: #f8fafc !important;
@@ -361,28 +358,34 @@ details summary::-webkit-details-marker {
 [data-theme="light"] .bg-\[\#15171E\],
 [data-theme="light"] .bg-\[\#161820\],
 [data-theme="light"] .bg-white\/5,
+[data-theme="light"] .bg-white\/10,
 [data-theme="light"] .bg-white\/\[0\.02\],
 [data-theme="light"] .bg-white\/\[0\.03\],
 [data-theme="light"] .bg-white\/\[0\.04\],
+[data-theme="light"] .bg-white\/\[0\.05\],
+[data-theme="light"] .bg-white\/\[0\.06\],
 [data-theme="light"] .bg-white\/\[0\.09\] {
   background-color: #f1f5f9 !important;
 }
 
-/* Header glass bar */
-[data-theme="light"] header.sticky {
-  background-color: rgba(255, 255, 255, 0.9) !important;
-  border-color: rgba(15, 23, 42, 0.08) !important;
+/* Header & Mobile Bottom Nav bars */
+[data-theme="light"] header.sticky,
+[data-theme="light"] nav.mobile-bottom-nav {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
 }
 
-/* Borders */
+/* Crisp visible borders on cards & secondary buttons */
 [data-theme="light"] .border-white\/10,
 [data-theme="light"] .border-white\/15,
+[data-theme="light"] .border-white\/20,
 [data-theme="light"] .border-white\/\[0\.06\],
 [data-theme="light"] .border-white\/\[0\.07\],
 [data-theme="light"] .border-white\/\[0\.08\],
 [data-theme="light"] .border-white\/\[0\.09\],
-[data-theme="light"] .border-white\/\[0\.1\] {
-  border-color: rgba(15, 23, 42, 0.1) !important;
+[data-theme="light"] .border-white\/\[0\.1\],
+[data-theme="light"] .border-white\/\[0\.12\] {
+  border-color: rgba(15, 23, 42, 0.13) !important;
 }
 
 /* Typography hierarchy */
@@ -403,66 +406,195 @@ details summary::-webkit-details-marker {
 [data-theme="light"] .text-slate-400 {
   color: #475569 !important;
 }
+
+/* Rich WCAG-AA readable accent text on light backgrounds (replaces washed-out dark-mode pastels) */
+[data-theme="light"] .text-sky-200,
 [data-theme="light"] .text-sky-300,
-[data-theme="light"] .text-sky-400 {
-  color: #0284c7 !important;
+[data-theme="light"] .text-sky-400,
+[data-theme="light"] .text-cyan-300 {
+  color: #0369a1 !important;
+}
+[data-theme="light"] .text-amber-100,
+[data-theme="light"] .text-amber-200,
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-amber-400 {
+  color: #b45309 !important;
+}
+[data-theme="light"] .text-violet-200,
+[data-theme="light"] .text-violet-300,
+[data-theme="light"] .text-violet-400 {
+  color: #6d28d9 !important;
+}
+[data-theme="light"] .text-emerald-200,
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+[data-theme="light"] .text-rose-200,
+[data-theme="light"] .text-rose-300,
+[data-theme="light"] .text-rose-400 {
+  color: #be123c !important;
 }
 
-/* Monochrome primary white pills flip to crisp obsidian pills in Light Mode */
-[data-theme="light"] button.bg-white.text-zinc-950,
-[data-theme="light"] a.bg-white.text-zinc-950,
-[data-theme="light"] label.bg-white.text-zinc-950 {
-  background-color: #09090b !important;
+/* Tinted badge/pill backgrounds stay crisp in Light Mode */
+[data-theme="light"] .bg-amber-950\/35,
+[data-theme="light"] .bg-amber-500\/15,
+[data-theme="light"] .bg-amber-400\/15,
+[data-theme="light"] .bg-amber-400\/10 {
+  background-color: #fef3c7 !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+[data-theme="light"] .bg-sky-500\/15,
+[data-theme="light"] .bg-sky-500\/10,
+[data-theme="light"] .bg-sky-400\/15,
+[data-theme="light"] .bg-sky-400\/10 {
+  background-color: #e0f2fe !important;
+  border-color: rgba(2, 132, 199, 0.3) !important;
+}
+[data-theme="light"] .bg-violet-600\/20,
+[data-theme="light"] .bg-violet-500\/20,
+[data-theme="light"] .bg-violet-500\/10 {
+  background-color: #ede9fe !important;
+  border-color: rgba(109, 40, 217, 0.28) !important;
+}
+[data-theme="light"] .bg-emerald-500\/15,
+[data-theme="light"] .bg-emerald-400\/15,
+[data-theme="light"] .bg-emerald-400\/10 {
+  background-color: #d1fae5 !important;
+  border-color: rgba(5, 150, 105, 0.3) !important;
+}
+[data-theme="light"] .bg-rose-500\/15,
+[data-theme="light"] .bg-rose-500\/10,
+[data-theme="light"] .bg-rose-400\/15,
+[data-theme="light"] .bg-rose-400\/10 {
+  background-color: #ffe4e6 !important;
+  border-color: rgba(225, 29, 72, 0.28) !important;
+}
+
+/* Monochrome primary white pills flip to crisp obsidian pills with pure white text */
+[data-theme="light"] button.bg-white,
+[data-theme="light"] a.bg-white,
+[data-theme="light"] label.bg-white {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+[data-theme="light"] button.bg-white *,
+[data-theme="light"] a.bg-white *,
+[data-theme="light"] label.bg-white * {
   color: #ffffff !important;
 }
-[data-theme="light"] button.bg-white.text-zinc-950:hover,
-[data-theme="light"] a.bg-white.text-zinc-950:hover,
-[data-theme="light"] label.bg-white.text-zinc-950:hover {
-  background-color: #27272a !important;
+[data-theme="light"] button.bg-white:hover,
+[data-theme="light"] a.bg-white:hover,
+[data-theme="light"] label.bg-white:hover {
+  background-color: #1e293b !important;
 }
 
-/* Studio form inputs */
+/* Colored & gradient CTA buttons ALWAYS preserve crisp pure white text */
+[data-theme="light"] button.bg-violet-600,
+[data-theme="light"] a.bg-violet-600,
+[data-theme="light"] button[class*="from-violet-"],
+[data-theme="light"] a[class*="from-violet-"],
+[data-theme="light"] button[class*="from-[#7028F5]"],
+[data-theme="light"] a[class*="from-[#7028F5]"] {
+  color: #ffffff !important;
+}
+[data-theme="light"] button.bg-violet-600 *,
+[data-theme="light"] a.bg-violet-600 *,
+[data-theme="light"] button[class*="from-violet-"] *,
+[data-theme="light"] a[class*="from-violet-"] *,
+[data-theme="light"] button[class*="from-[#7028F5]"] *,
+[data-theme="light"] a[class*="from-[#7028F5]"] * {
+  color: #ffffff !important;
+}
+
+/* Studio form inputs & placeholders */
 [data-theme="light"] .studio-input {
   background: #f8fafc !important;
-  border-color: rgba(15, 23, 42, 0.14) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
   color: #0f172a !important;
+}
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
+  color: #64748b !important;
 }
 [data-theme="light"] option {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
 
-/* Protect dark cinema zones (Midnight New Year Gala Banner + dark video overlay badges) */
+/* ============================================================================
+ * NEW YEAR 2027 CAMPAIGN BANNER — Champagne Ivory & Royal Gold Gala (Light Mode)
+ * ============================================================================ */
 [data-theme="light"] #new-year-2027 {
-  background-color: #08090e !important;
-  border-color: rgba(251, 191, 36, 0.4) !important;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 45%, #fff7ed 100%) !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+  box-shadow: 0 20px 50px -18px rgba(180, 83, 9, 0.18), 0 0 0 1px rgba(217, 119, 6, 0.12) !important;
 }
-[data-theme="light"] #new-year-2027 .text-white {
-  color: #ffffff !important;
+
+[data-theme="light"] #new-year-2027 .ny-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 251, 235, 0.42) 0%,
+    rgba(254, 243, 199, 0.45) 55%,
+    rgba(255, 251, 235, 0.82) 100%
+  ) !important;
 }
-[data-theme="light"] #new-year-2027 .text-zinc-100,
-[data-theme="light"] #new-year-2027 .text-zinc-200 {
-  color: #e4e4e7 !important;
+
+[data-theme="light"] #new-year-2027 .ny-gold-shimmer {
+  background-image: linear-gradient(90deg, #92400e 0%, #d97706 50%, #b45309 100%) !important;
 }
-[data-theme="light"] #new-year-2027 .text-zinc-300 {
-  color: #d4d4d8 !important;
+
+[data-theme="light"] #new-year-2027 h2 {
+  text-shadow: none !important;
 }
-[data-theme="light"] #new-year-2027 .text-zinc-400 {
-  color: #a1a1aa !important;
+
+[data-theme="light"] #new-year-2027 .bg-black\/55,
+[data-theme="light"] #new-year-2027 .bg-black\/60,
+[data-theme="light"] #new-year-2027 .bg-black\/65 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(180, 83, 9, 0.22) !important;
+  color: #0f172a !important;
 }
-[data-theme="light"] #new-year-2027 .bg-\[\#0B0C10\]\/85 {
-  background-color: rgba(11, 12, 16, 0.88) !important;
+
+[data-theme="light"] #new-year-2027 button[class*="from-amber-200"] {
+  background-image: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2) !important;
 }
-[data-theme="light"] #new-year-2027 .border-white\/\[0\.12\],
-[data-theme="light"] #new-year-2027 .border-white\/15 {
-  border-color: rgba(255, 255, 255, 0.14) !important;
+
+[data-theme="light"] #new-year-2027 .border-b {
+  border-color: rgba(180, 83, 9, 0.18) !important;
 }
-[data-theme="light"] .bg-black\/60 .text-white,
+
+[data-theme="light"] #new-year-2027 button.group {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(180, 83, 9, 0.2) !important;
+  box-shadow: 0 8px 24px -10px rgba(180, 83, 9, 0.14) !important;
+}
+
+[data-theme="light"] #new-year-2027 button.group:hover {
+  background-color: #ffffff !important;
+  border-color: rgba(217, 119, 6, 0.6) !important;
+}
+
+/* Dark video overlay badges always stay white on dark scrim */
+[data-theme="light"] .bg-black\/60,
 [data-theme="light"] .bg-black\/65,
 [data-theme="light"] .bg-black\/70,
-[data-theme="light"] .bg-black\/80,
-[data-theme="light"] .bg-violet-600 {
+[data-theme="light"] .bg-black\/80 {
   color: #ffffff !important;
+}
+[data-theme="light"] .bg-black\/60 *,
+[data-theme="light"] .bg-black\/65 *,
+[data-theme="light"] .bg-black\/70 *,
+[data-theme="light"] .bg-black\/80 * {
+  color: #ffffff !important;
+}
+[data-theme="light"] #new-year-2027 .bg-black\/55 *,
+[data-theme="light"] #new-year-2027 .bg-black\/60 *,
+[data-theme="light"] #new-year-2027 .bg-black\/65 * {
+  color: #0f172a !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -226,12 +226,23 @@ function MidnightFireworksBackdrop() {
       speed: number;
     };
 
-    const PALETTES = [
+    const DARK_PALETTES = [
       ["#FEF08A", "#FBBF24", "#F59E0B", "#FFFFFF"], // Champagne gold
       ["#FED7AA", "#FB923C", "#FBBF24", "#FFFBEB"], // Warm amber firecracker
       ["#FECDD3", "#FDA4AF", "#FDE68A", "#FFFFFF"], // Rose gold gala
       ["#BAE6FD", "#38BDF8", "#FDE68A", "#FFFFFF"], // Midnight cyan + gold
     ];
+
+    const LIGHT_PALETTES = [
+      ["#D97706", "#B45309", "#F59E0B", "#92400E"], // Burnished royal gold
+      ["#E11D48", "#F43F5E", "#D97706", "#FB7185"], // Gala crimson & rose
+      ["#4F46E5", "#2563EB", "#D97706", "#6366F1"], // Royal sapphire & gold
+      ["#EA580C", "#F59E0B", "#B45309", "#FB923C"], // Festive marigold
+    ];
+
+    const isLightMode = () =>
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.theme === "light";
 
     const rockets: Rocket[] = [];
     const sparks: Spark[] = [];
@@ -257,11 +268,12 @@ function MidnightFireworksBackdrop() {
     };
 
     const spawnBurst = (x: number, y: number, paletteIdx?: number) => {
+      const palettes = isLightMode() ? LIGHT_PALETTES : DARK_PALETTES;
       const palette =
-        PALETTES[
+        palettes[
           paletteIdx !== undefined
-            ? paletteIdx % PALETTES.length
-            : Math.floor(Math.random() * PALETTES.length)
+            ? paletteIdx % palettes.length
+            : Math.floor(Math.random() * palettes.length)
         ];
       const count = 42 + Math.floor(Math.random() * 24);
       skyFlash = Math.min(0.22, skyFlash + 0.12);
@@ -292,7 +304,7 @@ function MidnightFireworksBackdrop() {
         vx: (Math.random() - 0.5) * 1.1,
         vy: -(5.4 + Math.random() * 2.4),
         targetY,
-        hue: Math.floor(Math.random() * PALETTES.length),
+        hue: Math.floor(Math.random() * DARK_PALETTES.length),
         trail: [],
       });
     };
@@ -306,10 +318,12 @@ function MidnightFireworksBackdrop() {
     spawnBurst(width * 0.26, height * 0.3, 1);
 
     if (reducedMotion) {
-      ctx.fillStyle = "#08090E";
+      ctx.fillStyle = isLightMode() ? "#FFFBEB" : "#08090E";
       ctx.fillRect(0, 0, width, height);
       for (const s of stars) {
-        ctx.fillStyle = "rgba(254, 243, 199, 0.45)";
+        ctx.fillStyle = isLightMode()
+          ? "rgba(217, 119, 6, 0.35)"
+          : "rgba(254, 243, 199, 0.45)";
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
@@ -324,23 +338,30 @@ function MidnightFireworksBackdrop() {
       rafId = window.requestAnimationFrame(render);
       if (document.hidden) return;
       frame++;
+      const light = isLightMode();
 
       // Translucent trail fade creates smooth cinematic motion blur
-      ctx.fillStyle = "rgba(7, 8, 13, 0.22)";
+      ctx.fillStyle = light
+        ? "rgba(255, 251, 235, 0.26)"
+        : "rgba(7, 8, 13, 0.22)";
       ctx.fillRect(0, 0, width, height);
 
       // Subtle warm sky flash when a firework bursts
       if (skyFlash > 0.005) {
-        ctx.fillStyle = `rgba(251, 191, 36, ${skyFlash * 0.22})`;
+        ctx.fillStyle = light
+          ? `rgba(245, 158, 11, ${skyFlash * 0.14})`
+          : `rgba(251, 191, 36, ${skyFlash * 0.22})`;
         ctx.fillRect(0, 0, width, height);
         skyFlash *= 0.92;
       }
 
-      // Twinkling midnight starfield
+      // Twinkling starfield / champagne sparkles
       for (const star of stars) {
         star.phase += star.speed;
         const a = 0.2 + ((Math.sin(star.phase) + 1) / 2) * 0.55;
-        ctx.fillStyle = `rgba(255, 250, 235, ${a.toFixed(2)})`;
+        ctx.fillStyle = light
+          ? `rgba(217, 119, 6, ${(a * 0.45).toFixed(2)})`
+          : `rgba(255, 250, 235, ${a.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
         ctx.fill();
@@ -366,14 +387,16 @@ function MidnightFireworksBackdrop() {
         for (let t = 0; t < r.trail.length; t++) {
           const pt = r.trail[t];
           const ratio = (t + 1) / r.trail.length;
-          ctx.fillStyle = `rgba(253, 224, 71, ${(ratio * 0.7).toFixed(2)})`;
+          ctx.fillStyle = light
+            ? `rgba(180, 83, 9, ${(ratio * 0.65).toFixed(2)})`
+            : `rgba(253, 224, 71, ${(ratio * 0.7).toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 1.4 * ratio, 0, Math.PI * 2);
           ctx.fill();
         }
 
         // Rocket head glow
-        ctx.fillStyle = "#FFFBEB";
+        ctx.fillStyle = light ? "#B45309" : "#FFFBEB";
         ctx.beginPath();
         ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
         ctx.fill();
@@ -431,9 +454,9 @@ function MidnightFireworksBackdrop() {
       )}
       {/* Real-time 60fps midnight firecrackers & fireworks canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full opacity-90" />
-      {/* Cinematic readability scrim so headline & cards stay razor-sharp */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#07080D]/55 via-[#09090B]/55 to-[#09090B]/92" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.12)_0%,_transparent_58%)]" />
+      {/* Cinematic readability scrim (adapts to Champagne Ivory in Light Mode via .ny-scrim) */}
+      <div className="ny-scrim absolute inset-0 bg-gradient-to-b from-[#07080D]/55 via-[#09090B]/55 to-[#09090B]/92" />
+      <div className="ny-glow absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.12)_0%,_transparent_58%)]" />
     </div>
   );
 }
