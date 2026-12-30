@@ -1009,9 +1009,9 @@ export default function Home() {
                         .getElementById("new-year-2027")
                         ?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
-                    className="shrink-0 min-h-10 inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200"
+                    className="shrink-0 min-h-10 inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                    <Sparkles className="h-3.5 w-3.5 text-sky-400" />
                     <span>2027 Greetings</span>
                   </button>
                   {(
@@ -1101,8 +1101,8 @@ export default function Home() {
                 {/* Quick Templates Section (Unified naming across desktop & mobile) */}
                 <section className="mb-8 sm:mb-12 w-full">
                   <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                      Quick <span className="text-sky-300">Templates</span>
+                    <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
+                      Quick <span className="gradient-text">Templates</span>
                     </h2>
                     <button
                       type="button"
@@ -1149,8 +1149,8 @@ export default function Home() {
                 <section className="mb-8 sm:mb-12 w-full">
                   <div className="mb-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center justify-between gap-2 sm:block">
-                      <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                        Recent <span className="text-sky-300">Creations</span>
+                      <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">
+                        Recent <span className="gradient-text">Creations</span>
                       </h2>
                       <button
                         type="button"
@@ -1170,10 +1170,10 @@ export default function Home() {
                               key={filter}
                               type="button"
                               onClick={() => setCreationFilter(filter)}
-                              className={`min-h-11 flex-1 rounded-lg px-1.5 py-1 text-xs font-medium transition sm:flex-none sm:px-2.5 ${
+                              className={`min-h-10 flex-1 rounded-full px-2.5 py-1 text-xs font-semibold transition sm:flex-none sm:px-3.5 ${
                                 creationFilter === filter
-                                  ? "bg-violet-600 text-white font-semibold"
-                                  : "text-slate-400 hover:text-white"
+                                  ? "bg-white text-zinc-950 font-bold"
+                                  : "border border-white/10 bg-[#121318] text-slate-400 hover:text-white"
                               }`}
                             >
                               {filter}
@@ -1272,8 +1272,8 @@ export default function Home() {
                           </div>
                           <div className="flex flex-1 flex-col justify-between p-3">
                             <div>
-                              <h4 className="text-xs font-bold text-white">{sample.title}</h4>
-                              <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                              <h4 className="font-display text-sm font-bold text-white">{sample.title}</h4>
+                              <p className="mt-1 line-clamp-2 text-xs text-slate-400">
                                 {sample.prompt}
                               </p>
                             </div>
@@ -1282,7 +1282,7 @@ export default function Home() {
                               onClick={() =>
                                 handleSelectQuickStart(sample.prompt, sample.mode, "9:16")
                               }
-                              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600/20 border border-violet-500/40 px-3 py-1.5 text-xs font-semibold text-violet-200 transition hover:bg-violet-600 hover:text-white"
+                              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-bold text-zinc-950 transition hover:bg-zinc-200"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               <span>Remix Prompt</span>

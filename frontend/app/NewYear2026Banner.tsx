@@ -596,7 +596,7 @@ export default function NewYear2027Banner() {
   const [filter, setFilter] = useState<FilterTab>("all");
   const [slideIndex, setSlideIndex] = useState(0);
   const [titleIdx, setTitleIdx] = useState(0);
-  const [titleVisible, setTitleVisible] = useState(true);
+  const [typedChars, setTypedChars] = useState(0);
   const [autoSwitchPaused, setAutoSwitchPaused] = useState(false);
   const [brandName, setBrandName] = useState("");
   const [lang, setLang] = useState<GreetingLanguage>("en");
@@ -629,25 +629,47 @@ export default function NewYear2027Banner() {
     return () => window.clearInterval(timer);
   }, [autoSwitchPaused, dismissed, expired, filter]);
 
-  // Smoothly fade-out / fade-in CTA banner titles one by one every 4.2s
+  // Character-by-character running-in and running-out CTA banner title animation (no slide/fade)
   useEffect(() => {
     if (dismissed || expired) return;
     const list = TAB_HEADLINES[filter];
-    if (list.length <= 1) return;
+    if (list.length === 0) return;
 
-    let swapTimer = 0;
-    const interval = window.setInterval(() => {
-      setTitleVisible(false);
-      swapTimer = window.setTimeout(() => {
-        setTitleIdx((prev) => (prev + 1) % list.length);
-        setTitleVisible(true);
-      }, 320);
-    }, 4200);
+    let idx = 0;
+    let charCount = 0;
+    let deleting = false;
+    let timerId = 0;
 
-    return () => {
-      window.clearInterval(interval);
-      window.clearTimeout(swapTimer);
+    const step = () => {
+      const current = list[idx % list.length];
+      const totalLen =
+        current.prefix.length + current.highlight.length + current.suffix.length;
+
+      if (!deleting) {
+        charCount += 1;
+        setTypedChars(charCount);
+        if (charCount >= totalLen) {
+          deleting = true;
+          timerId = window.setTimeout(step, 2400);
+          return;
+        }
+        timerId = window.setTimeout(step, 42);
+      } else {
+        charCount -= 1;
+        setTypedChars(Math.max(0, charCount));
+        if (charCount <= 0) {
+          deleting = false;
+          idx = (idx + 1) % list.length;
+          setTitleIdx(idx);
+          timerId = window.setTimeout(step, 260);
+          return;
+        }
+        timerId = window.setTimeout(step, 22);
+      }
     };
+
+    timerId = window.setTimeout(step, 180);
+    return () => window.clearTimeout(timerId);
   }, [dismissed, expired, filter]);
 
   if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed || expired) {
@@ -656,6 +678,12 @@ export default function NewYear2027Banner() {
 
   const headlines = TAB_HEADLINES[filter];
   const activeCopy = headlines[titleIdx % headlines.length];
+
+  const shownPrefix = activeCopy.prefix.slice(0, typedChars);
+  const remAfterPrefix = Math.max(0, typedChars - activeCopy.prefix.length);
+  const shownHighlight = activeCopy.highlight.slice(0, remAfterPrefix);
+  const remAfterHighlight = Math.max(0, remAfterPrefix - activeCopy.highlight.length);
+  const shownSuffix = activeCopy.suffix.slice(0, remAfterHighlight);
 
   const visibleTemplates =
     filter === "all"
@@ -730,21 +758,21 @@ export default function NewYear2027Banner() {
               )}
             </div>
 
-            {/* Big Cinematic Rotating CTA Title & Crisp Description (Fade-out / Fade-in) */}
-            <div
-              className={`space-y-2 transition-all duration-300 ease-out ${
-                titleVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
-              }`}
-            >
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
-                {activeCopy.prefix}
+            {/* Big Cinematic CTA Title (Running-in & Running-out Letters Only) */}
+            <div className="space-y-2">
+              <h2 className="min-h-[2.2em] sm:min-h-[1.2em] font-display text-[32px] sm:text-4xl lg:text-[48px] font-black tracking-tight text-white leading-[1.06] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+                {shownPrefix}
                 <span className="ny-gold-shimmer bg-gradient-to-r from-amber-100 via-amber-300 via-50% to-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_22px_rgba(251,191,36,0.32)]">
-                  {activeCopy.highlight}
+                  {shownHighlight}
                 </span>
-                {activeCopy.suffix}
+                {shownSuffix}
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 inline-block h-[0.88em] w-[3px] align-[-0.08em] bg-sky-400 animate-pulse"
+                />
               </h2>
 
-              <p className="text-xs sm:text-[13px] text-zinc-300/90 leading-relaxed max-w-xl">
+              <p className="text-[13px] sm:text-sm font-medium text-zinc-300 leading-relaxed max-w-xl">
                 {activeCopy.description}
               </p>
             </div>
@@ -767,7 +795,7 @@ export default function NewYear2027Banner() {
           <div className="grid grid-cols-3 sm:inline-flex rounded-xl sm:rounded-full border border-white/15 bg-black/65 p-1 backdrop-blur-md">
             {(
               [
-                { id: "all", label: "All Scenes" },
+                { id: "all", label: "All" },
                 { id: "corporate", label: "Corporate" },
                 { id: "personal", label: "Personal" },
               ] as const
@@ -780,7 +808,7 @@ export default function NewYear2027Banner() {
                   setFilter(item.id);
                   setSlideIndex(0);
                 }}
-                className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-9 whitespace-nowrap rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   filter === item.id
                     ? "bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-400 text-zinc-950 shadow-[0_4px_18px_rgba(251,191,36,0.35)]"
                     : "text-zinc-300 hover:text-white"
@@ -937,14 +965,14 @@ export default function NewYear2027Banner() {
                           </p>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-sky-300">
+                        <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold text-amber-300 group-hover:text-sky-300">
                           <span className="inline-flex items-center gap-1.5">
                             <Sparkles className="h-3.5 w-3.5" />
                             <span>Load Scene</span>
                           </span>
                           <span
                             aria-hidden="true"
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-sky-500 group-hover:text-white"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-bold text-sky-300 transition-all group-hover:translate-x-0.5 group-hover:bg-sky-500 group-hover:text-white"
                           >
                             →
                           </span>
