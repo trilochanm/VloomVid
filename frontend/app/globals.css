@@ -183,6 +183,74 @@ details summary::-webkit-details-marker {
   display: none;
 }
 
+/* Cinematic New Year 2027 Campaign Animations */
+@keyframes nyGoldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes nyBokehFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.18);
+    opacity: 0.9;
+  }
+}
+
+@keyframes nyFireworkRing {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes nyStarTwinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.ny-gold-shimmer {
+  background-size: 220% 220%;
+  animation: nyGoldShimmer 6s ease-in-out infinite;
+}
+
+.ny-bokeh {
+  animation: nyBokehFloat 5.5s ease-in-out infinite;
+}
+
+.ny-firework-ring {
+  animation: nyFireworkRing 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.ny-star {
+  animation: nyStarTwinkle 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
