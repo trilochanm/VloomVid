@@ -618,3 +618,48 @@ def test_concurrent_token_consumption_has_only_one_winner():
     finally:
         keeper.close()
         engine.dispose()
+
+
+def test_customer_password_reset_flow_and_role_isolation(
+    db,
+    client,
+    fake_email_sender,
+):
+    customer = create_user(db, email="shopper@example.com", role="customer")
+    admin = create_user(db, email="boss@example.com", role="admin")
+
+    # 1. Customer requests reset via customer endpoint -> receives /reset-password#token=...
+    req_res = client.post(
+        "/api/v1/auth/customer/password-reset/request",
+        json={"email": customer.email},
+    )
+    assert req_res.status_code == 202
+    assert len(fake_email_sender.messages) == 1
+    sent = fake_email_sender.messages[0]
+    assert sent["recipient"] == customer.email
+    assert "/reset-password#token=" in sent["reset_url"]
+    assert "/admin/reset-password" not in sent["reset_url"]
+
+    raw_token = sent["reset_url"].split("#token=", 1)[1]
+
+    # 2. Admin cannot be reset via customer endpoint (role isolation preserved)
+    admin_res = client.post(
+        "/api/v1/auth/customer/password-reset/request",
+        json={"email": admin.email},
+    )
+    assert admin_res.status_code == 202
+    assert len(fake_email_sender.messages) == 1  # No email sent for admin
+
+    # 3. Customer confirms new password and logs in with it
+    confirm_res = client.post(
+        "/api/v1/auth/customer/password-reset/confirm",
+        json={"token": raw_token, "new_password": "NewCustomerPass2027!"},
+    )
+    assert confirm_res.status_code == 200
+
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": customer.email, "password": "NewCustomerPass2027!"},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["access_token"]

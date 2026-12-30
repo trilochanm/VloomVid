@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AUTH_TOKEN_KEY, setAuthToken } from "./useAuthSession";
 
 export { AUTH_TOKEN_KEY };
@@ -519,8 +520,15 @@ export default function AuthCard({
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300" htmlFor="auth-password">
               Password
             </label>
-            {mode === "signup" && (
+            {mode === "signup" ? (
               <span className="text-[11px] text-slate-400">Min. 8 characters</span>
+            ) : (
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition"
+              >
+                Forgot password?
+              </Link>
             )}
           </div>
           <input

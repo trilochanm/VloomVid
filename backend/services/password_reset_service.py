@@ -50,6 +50,20 @@ class PasswordResetService:
         )
 
     @staticmethod
+    def _eligible_customer(user: UserDB | None) -> bool:
+        return (
+            user is not None
+            and user.role == "customer"
+            and user.is_active
+            and user.account_status == "active"
+        )
+
+    def _is_eligible(self, user: UserDB | None, *, audience: str) -> bool:
+        if audience == "customer":
+            return self._eligible_customer(user)
+        return self._eligible_admin(user)
+
+    @staticmethod
     def _rate_limit_hash(scope: str, identity: str) -> str:
         if not settings.JWT_SECRET_KEY:
             raise RuntimeError(
@@ -126,16 +140,26 @@ class PasswordResetService:
             identity=normalized_email,
         )
 
-    def process_password_reset_request(self, *, email: str) -> None:
-        delivery = self._create_reset_delivery(email.strip().lower())
+    def process_password_reset_request(
+        self,
+        *,
+        email: str,
+        audience: str = "admin",
+    ) -> None:
+        delivery = self._create_reset_delivery(
+            email.strip().lower(),
+            audience=audience,
+        )
         self.deliver_reset_email(delivery)
 
     def _create_reset_delivery(
         self,
         normalized_email: str,
+        *,
+        audience: str = "admin",
     ) -> tuple[str, str, int] | None:
         user = self.repository.get_user_by_email(normalized_email)
-        if not self._eligible_admin(user):
+        if not self._is_eligible(user, audience=audience):
             return None
 
         raw_token = secrets.token_urlsafe(32)
@@ -153,9 +177,14 @@ class PasswordResetService:
         )
         self.db.commit()
 
+        reset_path = (
+            "/reset-password"
+            if audience == "customer"
+            else "/admin/reset-password"
+        )
         reset_url = (
             f"{settings.PASSWORD_RESET_BASE_URL.rstrip('/')}"
-            f"/admin/reset-password#token={quote(raw_token, safe='')}"
+            f"{reset_path}#token={quote(raw_token, safe='')}"
         )
         return (
             user.email,
@@ -189,6 +218,7 @@ class PasswordResetService:
         raw_token: str,
         new_password: str,
         ip_address: str,
+        audience: str = "admin",
     ) -> bool:
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         self._check_rate_limits(
@@ -208,7 +238,7 @@ class PasswordResetService:
                 return False
 
             token, user = consumed
-            if not self._eligible_admin(user):
+            if not self._is_eligible(user, audience=audience):
                 self.db.commit()
                 return False
 

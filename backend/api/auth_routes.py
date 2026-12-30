@@ -155,6 +155,82 @@ def confirm_password_reset(
 
 
 @router.post(
+    "/customer/password-reset/request",
+    response_model=PasswordResetRequestResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def request_customer_password_reset(
+    payload: PasswordResetRequest,
+    http_request: HTTPRequest,
+    background_tasks: BackgroundTasks,
+    service: PasswordResetService = Depends(get_password_reset_service),
+):
+    client_ip = (
+        http_request.client.host
+        if http_request.client is not None
+        else "unknown"
+    )
+    try:
+        service.check_request_rate_limit(
+            email=str(payload.email),
+            ip_address=client_ip,
+        )
+    except PasswordResetRateLimitExceeded as error:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password-reset attempts. Please try again later.",
+        ) from error
+
+    background_tasks.add_task(
+        service.process_password_reset_request,
+        email=str(payload.email),
+        audience="customer",
+    )
+
+    return PasswordResetRequestResponse(
+        message=GENERIC_REQUEST_MESSAGE,
+    )
+
+
+@router.post(
+    "/customer/password-reset/confirm",
+    response_model=PasswordResetConfirmResponse,
+)
+def confirm_customer_password_reset(
+    payload: PasswordResetConfirmRequest,
+    http_request: HTTPRequest,
+    service: PasswordResetService = Depends(get_password_reset_service),
+):
+    client_ip = (
+        http_request.client.host
+        if http_request.client is not None
+        else "unknown"
+    )
+    try:
+        succeeded = service.confirm_password_reset(
+            raw_token=payload.token,
+            new_password=payload.new_password,
+            ip_address=client_ip,
+            audience="customer",
+        )
+    except PasswordResetRateLimitExceeded as error:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password-reset attempts. Please try again later.",
+        ) from error
+
+    if not succeeded:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=INVALID_TOKEN_MESSAGE,
+        )
+
+    return PasswordResetConfirmResponse(
+        message="Password reset successful. Please sign in with your new password.",
+    )
+
+
+@router.post(
     "/register",
     response_model=RegisterResponse,
     status_code=201,
