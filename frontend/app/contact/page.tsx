@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-[#070a13] text-slate-200 flex flex-col">
-      <header className="border-b border-white/10 bg-[#070a13]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#09090B] text-slate-200 flex flex-col">
+      <header className="border-b border-white/10 bg-[#09090B]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" aria-label="TRELON home" className="hover:opacity-90 transition">
             <TrelonLogo className="h-6 w-auto" />
@@ -38,7 +38,7 @@ export default function ContactPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-6 space-y-2">
+          <div className="rounded-2xl border border-white/10 bg-[#121318] p-6 space-y-2">
             <h2 className="text-base font-bold text-white">Customer &amp; Billing Support</h2>
             <p className="text-xs text-slate-400">
               For account help, Razorpay billing questions, or refund requests:
@@ -56,7 +56,7 @@ export default function ContactPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-6 space-y-2">
+          <div className="rounded-2xl border border-white/10 bg-[#121318] p-6 space-y-2">
             <h2 className="text-base font-bold text-white">Business Details</h2>
             <p className="text-sm font-semibold text-white">TRELON Labs</p>
             <p className="text-xs text-slate-300">

@@ -1036,15 +1036,15 @@ export default function VideoGenerator() {
 
   return (
     <>
-      <div className="w-full max-w-full overflow-hidden rounded-3xl border-2 border-[#A42BFF] shadow-[0_0_35px_rgba(164,43,255,0.22)] bg-[#0C1226]/95 backdrop-blur-xl transition-all">
+      <div className="w-full max-w-full overflow-hidden rounded-3xl border border-white/[0.09] bg-[#121318] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] transition-all">
         {/* Mobile Mode Selector (Image 1st, then Video, Audio, Avatar) */}
-        <div className="grid grid-cols-4 gap-1.5 border-b border-white/[0.08] bg-[#070b16] p-2 sm:hidden">
+        <div className="grid grid-cols-4 gap-1.5 border-b border-white/[0.07] bg-[#0C0D10] p-2 sm:hidden">
           <button
             type="button"
             onClick={() => handleModeSelect("image-gen")}
             className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
               activeTab === "image-gen"
-                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
+                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
@@ -1056,7 +1056,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("text-to-video")}
             className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
               activeTab === "text-to-video" || activeTab === "image-to-video"
-                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
+                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
@@ -1068,7 +1068,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("audio-gen")}
             className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
               activeTab === "audio-gen"
-                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
+                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
@@ -1080,7 +1080,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("avatar-video")}
             className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
               activeTab === "avatar-video"
-                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
+                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
@@ -1090,13 +1090,13 @@ export default function VideoGenerator() {
         </div>
 
         {/* Desktop Mode Selector (Image 1st, then Text to Video, Image to Video, Audio, Avatar) */}
-        <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap border-b border-white/[0.08] bg-[#070b16] p-3">
+        <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap border-b border-white/[0.08] bg-[#0B0C10] p-3">
           <button
             type="button"
             onClick={() => handleModeSelect("image-gen")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               activeTab === "image-gen"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1109,7 +1109,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("text-to-video")}
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               activeTab === "text-to-video"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1122,7 +1122,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("image-to-video")}
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               activeTab === "image-to-video"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1135,7 +1135,7 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("audio-gen")}
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               activeTab === "audio-gen"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1148,13 +1148,13 @@ export default function VideoGenerator() {
             onClick={() => handleModeSelect("avatar-video")}
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               activeTab === "avatar-video"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
             <UserRound className="h-4 w-4 shrink-0" />
             <span>Avatar Video</span>
-            <span className="rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-2 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider">
+            <span className="rounded-full bg-sky-400/15 border border-sky-400/25 px-2 py-0.5 text-[9px] font-semibold text-sky-300 uppercase tracking-wider">
               BETA
             </span>
           </button>
@@ -1213,7 +1213,7 @@ export default function VideoGenerator() {
               <div
                 role="tablist"
                 aria-label="Video generation mode"
-                className="inline-flex rounded-full border border-white/10 bg-[#070b16] p-0.5"
+                className="inline-flex rounded-full border border-white/10 bg-[#0B0C10] p-0.5"
               >
                 <button
                   type="button"
@@ -1222,7 +1222,7 @@ export default function VideoGenerator() {
                   onClick={() => handleModeSelect("text-to-video")}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                     mode === "text-to-video"
-                      ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                      ? "bg-white text-zinc-950 shadow-sm"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1236,7 +1236,7 @@ export default function VideoGenerator() {
                   onClick={() => handleModeSelect("image-to-video")}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                     mode === "image-to-video"
-                      ? "bg-gradient-to-r from-[#7028F5] to-[#F02DAD] text-white shadow-sm"
+                      ? "bg-white text-zinc-950 shadow-sm"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1278,14 +1278,14 @@ export default function VideoGenerator() {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0a1020] to-transparent"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#121318] to-transparent"
             />
           </div>
 
           <form onSubmit={createVideo}>
             {/* Prompt Card with Integrated Image Thumbnail and Character Counter */}
             <div
-              className={`relative rounded-2xl border bg-[#070e1c] p-3 transition sm:p-4 ${
+              className={`relative rounded-2xl border bg-[#0B0C10] p-3 transition sm:p-4 ${
                 dragging
                   ? "border-violet-500 bg-violet-950/40 ring-2 ring-violet-500/20"
                   : "border-white/10 hover:border-white/20 focus-within:border-violet-500/60 focus-within:ring-2 focus-within:ring-violet-500/20"
@@ -1430,7 +1430,7 @@ export default function VideoGenerator() {
                               | "bottom-left",
                           )
                         }
-                        className="rounded bg-[#0b152a] px-1.5 py-0.5 text-[11px] text-white outline-none border border-white/10"
+                        className="rounded bg-[#15171E] px-1.5 py-0.5 text-[11px] text-white outline-none border border-white/10"
                       >
                         <option value="top-right">Top Right</option>
                         <option value="top-left">Top Left</option>
@@ -1478,7 +1478,7 @@ export default function VideoGenerator() {
             {/* Mobile Controls Strip (Matching Mobile Mockup) */}
             <div className="mt-3.5 flex flex-col gap-2 sm:hidden">
               {/* Row 1: Model Full Width */}
-              <div className="rounded-xl border border-white/10 bg-[#070e1c] p-2.5">
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
                 <label
                   htmlFor="video-model-mobile"
                   className="block text-[11px] font-semibold text-slate-400"
@@ -1524,17 +1524,17 @@ export default function VideoGenerator() {
                   className="mt-0.5 min-h-11 w-full bg-transparent text-sm font-semibold text-white outline-none"
                 >
                   {availableOptions.map((option) => (
-                    <option key={option.model} value={option.model} className="bg-[#0c1527] text-white">
+                    <option key={option.model} value={option.model} className="bg-[#15171E] text-white">
                       {option.name}
                     </option>
                   ))}
-                  {!selectedOption && <option value="" className="bg-[#0c1527]">Unavailable</option>}
+                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
                 </select>
               </div>
 
               {/* Row 2: Duration & Aspect Ratio side-by-side */}
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-white/10 bg-[#070e1c] p-2.5">
+                <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
                   <label
                     htmlFor="video-duration-mobile"
                     className="block text-[11px] font-semibold text-slate-400"
@@ -1549,15 +1549,15 @@ export default function VideoGenerator() {
                     className="mt-0.5 min-h-11 w-full bg-transparent text-sm font-semibold text-white outline-none"
                   >
                     {selectedOption?.durations_seconds.map((seconds) => (
-                      <option key={seconds} value={seconds} className="bg-[#0c1527] text-white">
+                      <option key={seconds} value={seconds} className="bg-[#15171E] text-white">
                         {seconds}s
                       </option>
                     ))}
-                    {!selectedOption && <option value="" className="bg-[#0c1527]">Unavailable</option>}
+                    {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
                   </select>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#070e1c] p-2.5">
+                <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
                   <label
                     htmlFor="video-aspect-mobile"
                     className="block text-[11px] font-semibold text-slate-400"
@@ -1572,12 +1572,12 @@ export default function VideoGenerator() {
                   >
                     {supportedAspectRatios.length > 0 ? (
                       supportedAspectRatios.map((value) => (
-                        <option key={value} value={value} className="bg-[#0c1527] text-white">
+                        <option key={value} value={value} className="bg-[#15171E] text-white">
                           {value}
                         </option>
                       ))
                     ) : (
-                      <option value="16:9" className="bg-[#0c1527]">16:9</option>
+                      <option value="16:9" className="bg-[#15171E]">16:9</option>
                     )}
                   </select>
                 </div>
@@ -1592,11 +1592,11 @@ export default function VideoGenerator() {
                   estimatedCredits === undefined ||
                   !withinJobBudget
                 }
-                className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] py-3 text-sm font-bold text-white shadow-lg shadow-purple-950/50 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/40 transition hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <>
-                    <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
                     <span>Generating...</span>
                   </>
                 ) : hasInsufficientCredits ? (
@@ -1613,7 +1613,7 @@ export default function VideoGenerator() {
             {/* Desktop Controls Strip (5 horizontal items matching locked design) */}
             <div className="mt-4 hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 items-end gap-3">
               {/* Model Dropdown */}
-              <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
                 <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <SlidersHorizontal className="h-3 w-3 text-violet-400" />
                   <span>Model</span>
@@ -1657,16 +1657,16 @@ export default function VideoGenerator() {
                   className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
                 >
                   {availableOptions.map((option) => (
-                    <option key={option.model} value={option.model} className="bg-[#0c1527] text-white">
+                    <option key={option.model} value={option.model} className="bg-[#15171E] text-white">
                       {option.name}
                     </option>
                   ))}
-                  {!selectedOption && <option value="" className="bg-[#0c1527]">Unavailable</option>}
+                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
                 </select>
               </div>
 
               {/* Duration Dropdown */}
-              <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
                 <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <Clock className="h-3 w-3 text-violet-400" />
                   <span>Duration</span>
@@ -1679,16 +1679,16 @@ export default function VideoGenerator() {
                   className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
                 >
                   {selectedOption?.durations_seconds.map((seconds) => (
-                    <option key={seconds} value={seconds} className="bg-[#0c1527] text-white">
+                    <option key={seconds} value={seconds} className="bg-[#15171E] text-white">
                       {seconds}s
                     </option>
                   ))}
-                  {!selectedOption && <option value="" className="bg-[#0c1527]">Unavailable</option>}
+                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
                 </select>
               </div>
 
               {/* Aspect Ratio Quick-Toggle Pills (default 9:16 for Reels/Shorts) */}
-              <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
                 <div className="flex items-center gap-1.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <Crop className="h-3 w-3 text-violet-400" />
                   <span>Aspect Ratio</span>
@@ -1728,7 +1728,7 @@ export default function VideoGenerator() {
               </div>
 
               {/* Interactive Draft vs. HD Quality Toggle */}
-              <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
                 <div className="flex items-center justify-between gap-1 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   <span className="inline-flex items-center gap-1.5">
                     <Sparkles className="h-3 w-3 text-pink-400" />
@@ -1767,7 +1767,7 @@ export default function VideoGenerator() {
               </div>
 
               {/* Sliders / Advanced Settings Button matching mockup */}
-              <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition flex items-center justify-between cursor-pointer hover:border-violet-500/50"
+              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition flex items-center justify-between cursor-pointer hover:border-violet-500/50"
                 onClick={() => handleQualityTierChange(turboMode ? "hd" : "draft")}
               >
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -1790,11 +1790,11 @@ export default function VideoGenerator() {
                   estimatedCredits === undefined ||
                   !withinJobBudget
                 }
-                className="w-full max-w-md flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] py-3.5 px-8 text-sm sm:text-base font-bold text-white shadow-xl shadow-purple-900/60 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full max-w-md flex items-center justify-center gap-2.5 rounded-full bg-white py-3.5 px-8 text-sm sm:text-base font-semibold text-zinc-950 shadow-xl shadow-black/50 transition hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
                     <span>Generating...</span>
                   </>
                 ) : hasInsufficientCredits ? (
@@ -1816,7 +1816,7 @@ export default function VideoGenerator() {
                     type="checkbox"
                     checked={generateAudio}
                     onChange={(event) => setGenerateAudio(event.target.checked)}
-                    className="rounded border-white/20 bg-[#070e1c] text-violet-600 focus:ring-violet-500"
+                    className="rounded border-white/20 bg-[#0B0C10] text-violet-600 focus:ring-violet-500"
                   />
                   <span>Generate synchronized audio track</span>
                 </label>
@@ -1973,7 +1973,7 @@ export default function VideoGenerator() {
 
         {/* Video Job Status & Output Preview Drawer */}
         {(job || downloadUrl || (mode === "image-to-video" && previewUrl)) && (
-          <div className="border-t border-white/[0.08] bg-[#070e1c] p-3 sm:p-5">
+          <div className="border-t border-white/[0.08] bg-[#0B0C10] p-3 sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Generation Result

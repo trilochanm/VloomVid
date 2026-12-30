@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#070a13] text-slate-200 flex flex-col">
-      <header className="border-b border-white/10 bg-[#070a13]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#09090B] text-slate-200 flex flex-col">
+      <header className="border-b border-white/10 bg-[#09090B]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" aria-label="TRELON home" className="hover:opacity-90 transition">
             <TrelonLogo className="h-6 w-auto" />
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           </p>
         </div>
 
-        <div className="space-y-6 rounded-2xl border border-white/10 bg-[#0d1424] p-6 sm:p-8 text-sm leading-relaxed text-slate-300">
+        <div className="space-y-6 rounded-2xl border border-white/10 bg-[#121318] p-6 sm:p-8 text-sm leading-relaxed text-slate-300">
           <section className="space-y-2">
             <h2 className="text-base font-bold text-white">1. Information We Collect</h2>
             <p>

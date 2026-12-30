@@ -819,7 +819,7 @@ export default function DashboardPage() {
   // Render auth loading state
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#071326] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-[#09090B] text-white">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
           <p className="text-sm text-slate-400">Loading your dashboard...</p>
@@ -831,14 +831,14 @@ export default function DashboardPage() {
   // Render unauthenticated prompt
   if (!token) {
     return (
-      <div className="flex min-h-screen flex-col bg-[#071326] text-white">
+      <div className="flex min-h-screen flex-col bg-[#09090B] text-white">
         <header className="border-b border-white/10 px-6 py-4">
           <Link href="/" className="inline-block">
             <TrelonLogo className="h-6 sm:h-7 w-auto" />
           </Link>
         </header>
         <main className="flex flex-1 items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0c1c38] p-8 text-center shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121318] p-8 text-center shadow-2xl">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/20 text-2xl text-violet-400">
               ⚡
             </div>
@@ -879,9 +879,9 @@ export default function DashboardPage() {
   const currentLedgerPage = Math.floor(ledgerOffset / PAGE_SIZE) + 1;
 
   return (
-    <div className="min-h-screen bg-[#071326] text-white">
+    <div className="min-h-screen bg-[#09090B] text-white">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#071326]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#09090B]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-block">
@@ -1035,7 +1035,7 @@ export default function DashboardPage() {
             <h2 id="videos-heading" className="sr-only">Video Generations</h2>
 
             {videosLoading && (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40">
                 <div className="flex flex-col items-center gap-3">
                   <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
                   <p className="text-xs text-slate-400">Loading your video generations...</p>
@@ -1057,7 +1057,7 @@ export default function DashboardPage() {
             )}
 
             {!videosLoading && !videosError && videos.length === 0 && (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40 p-12 text-center">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40 p-12 text-center">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/10 text-2xl text-violet-400">
                   🎬
                 </div>
@@ -1105,7 +1105,7 @@ export default function DashboardPage() {
                   </div>
                 )}
 
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1c38]/70 shadow-sm backdrop-blur-sm">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#121318]/70 shadow-sm backdrop-blur-sm">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-white/10 bg-white/5 text-slate-400">
@@ -1253,7 +1253,7 @@ export default function DashboardPage() {
             <h2 id="ledger-heading" className="sr-only">Credit Ledger</h2>
 
             {ledgerLoading && (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40">
                 <div className="flex flex-col items-center gap-3">
                   <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
                   <p className="text-xs text-slate-400">Loading credit ledger entries...</p>
@@ -1275,7 +1275,7 @@ export default function DashboardPage() {
             )}
 
             {!ledgerLoading && !ledgerError && ledger.length === 0 && (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40 p-12 text-center">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40 p-12 text-center">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/10 text-2xl text-violet-400">
                   💳
                 </div>
@@ -1288,7 +1288,7 @@ export default function DashboardPage() {
 
             {!ledgerLoading && !ledgerError && ledger.length > 0 && (
               <div className="space-y-4">
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1c38]/70 shadow-sm backdrop-blur-sm">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#121318]/70 shadow-sm backdrop-blur-sm">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-white/10 bg-white/5 text-slate-400">
@@ -1386,7 +1386,7 @@ export default function DashboardPage() {
                   ? "annual"
                   : "monthly";
               return (
-                <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#0c1c38]/80 p-5 shadow-sm sm:flex-row sm:items-center">
+                <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#121318]/80 p-5 shadow-sm sm:flex-row sm:items-center">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
@@ -1478,7 +1478,7 @@ export default function DashboardPage() {
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <div
                   aria-label="Billing interval"
-                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
+                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#121318]/70 p-1 text-xs"
                   role="group"
                 >
                   {(["monthly", "annual"] as const).map((interval) => (
@@ -1500,7 +1500,7 @@ export default function DashboardPage() {
 
                 <div
                   aria-label="Checkout currency"
-                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#0c1c38]/70 p-1 text-xs"
+                  className="inline-flex items-center rounded-xl border border-white/10 bg-[#121318]/70 p-1 text-xs"
                   role="group"
                 >
                   <button
@@ -1553,7 +1553,7 @@ export default function DashboardPage() {
             )}
 
             {plansLoading && (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40">
                 <div className="flex flex-col items-center gap-3">
                   <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
                   <p className="text-xs text-slate-400">Loading subscription plans...</p>
@@ -1602,7 +1602,7 @@ export default function DashboardPage() {
                   return (
                       <div
                         key={plan.id}
-                        className={`flex flex-col justify-between rounded-2xl border bg-[#0c1c38]/70 p-6 shadow-md backdrop-blur-sm transition ${
+                        className={`flex flex-col justify-between rounded-2xl border bg-[#121318]/70 p-6 shadow-md backdrop-blur-sm transition ${
                           isCurrentPlanId
                             ? "border-violet-500 ring-1 ring-violet-500/40"
                             : "border-white/10 hover:border-violet-500/50"
@@ -1762,7 +1762,7 @@ export default function DashboardPage() {
             )}
 
             {/* Payment & Billing History */}
-            <div className="mt-8 rounded-2xl border border-white/10 bg-[#0c1c38]/70 p-6 shadow-sm">
+            <div className="mt-8 rounded-2xl border border-white/10 bg-[#121318]/70 p-6 shadow-sm">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                   <h3 className="text-sm font-semibold text-white">
@@ -1901,7 +1901,7 @@ export default function DashboardPage() {
             <h2 id="security-heading" className="sr-only">Profile & Account Security</h2>
 
             {profileLoading && (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#0c1c38]/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-white/10 bg-[#121318]/40">
                 <div className="flex flex-col items-center gap-3">
                   <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
                   <p className="text-xs text-slate-400">Loading profile and security details...</p>
@@ -1925,7 +1925,7 @@ export default function DashboardPage() {
             {!profileLoading && !profileError && (
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Account Details Card */}
-                <div className="rounded-2xl border border-white/10 bg-[#0c1c38] p-6 shadow-sm">
+                <div className="rounded-2xl border border-white/10 bg-[#121318] p-6 shadow-sm">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/20 text-lg text-violet-400">
                       👤
@@ -1976,7 +1976,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Password & Security Card */}
-                <div className="rounded-2xl border border-white/10 bg-[#0c1c38] p-6 shadow-sm">
+                <div className="rounded-2xl border border-white/10 bg-[#121318] p-6 shadow-sm">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600/20 text-lg text-violet-400">
                       🔒
@@ -2139,7 +2139,7 @@ export default function DashboardPage() {
       {/* Account Deletion Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-2xl border border-red-500/30 bg-[#0c1c38] p-6 shadow-2xl">
+          <div className="relative w-full max-w-lg rounded-2xl border border-red-500/30 bg-[#121318] p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-red-400">
                 <span className="text-xl">⚠️</span>
@@ -2247,7 +2247,7 @@ export default function DashboardPage() {
       {/* Video Preview Modal */}
       {previewVideoUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0c1c38] p-5 shadow-2xl">
+          <div className="relative w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121318] p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white line-clamp-1">
                 {previewPrompt || "Video Preview"}

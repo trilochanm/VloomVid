@@ -105,7 +105,7 @@ export default function MobileNav() {
           <nav
             id="mobile-navigation"
             aria-label="Mobile navigation"
-            className="absolute left-3 top-full z-[100] mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-white/10 bg-[#0d1424] p-3 shadow-2xl backdrop-blur-xl"
+            className="absolute left-3 top-full z-[100] mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-white/[0.08] bg-[#121318] p-3 shadow-2xl backdrop-blur-xl"
           >
             <div className="flex flex-col gap-1">
               {navItems.map((item) => {

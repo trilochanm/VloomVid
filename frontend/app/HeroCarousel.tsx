@@ -226,18 +226,18 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
   return (
     <>
       {/* Compact Mobile Header (< 768px) so the Studio console sits immediately above the fold */}
-      <div className="mb-3 flex md:hidden items-center justify-between gap-2 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-[#0d1530] via-[#131238] to-[#1a1038] px-3.5 py-2.5 shadow-lg shadow-violet-950/30">
+      <div className="mb-3 flex md:hidden items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#121318] px-3.5 py-2.5">
         <div className="min-w-0 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-pink-400" />
-          <p className="truncate text-xs font-semibold text-white">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+          <p className="truncate text-xs font-medium text-white">
             AI Studio{" "}
-            <span className="font-normal text-violet-200">• 15 Free Credits</span>
+            <span className="text-zinc-400">• 15 Free Credits</span>
           </p>
         </div>
         <button
           type="button"
           onClick={onExploreStudio}
-          className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-violet-200 transition hover:bg-white/20 hover:text-white"
+          className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-zinc-950 transition hover:bg-zinc-200"
         >
           Studio ↓
         </button>
@@ -257,11 +257,11 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
         onBlur={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative hidden md:block mb-4 sm:mb-5 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0c1328]/95 via-[#0e1635]/90 to-[#15113d]/95 p-3 sm:p-4 lg:p-3 shadow-2xl shadow-violet-950/40 backdrop-blur-xl overflow-clip focus:outline-none focus:ring-1 focus:ring-violet-500/40 min-[1400px]:rounded-[32px] min-[1400px]:border-violet-500/35 min-[1400px]:p-6"
+        className="relative hidden md:block mb-5 rounded-3xl border border-white/[0.08] bg-[#101116] p-5 lg:p-6 shadow-2xl shadow-black/60 overflow-clip focus:outline-none focus:ring-1 focus:ring-sky-400/40"
       >
-      {/* Background ambient glow flares */}
-      <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-pink-500/15 blur-3xl pointer-events-none" />
+      {/* Subtle studio ambient glow */}
+      <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-sky-500/8 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/8 blur-3xl pointer-events-none" />
 
       {/* Clean two-column desktop composition so mode icon pills never straddle the preview card border. */}
       <div className="relative z-10 grid items-center grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-x-6 lg:gap-x-8 min-[1400px]:min-h-[330px]">
@@ -305,36 +305,36 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
           </div>
 
           {/* Dynamic Headline */}
-          <h1 className="text-[24px] min-[480px]:text-[28px] sm:text-[40px] lg:text-[34px] xl:text-[38px] font-extrabold tracking-tight text-white leading-[1.08] [text-wrap:balance] min-[1400px]:text-[44px] min-[1400px]:leading-[1.04]">
+          <h1 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold tracking-tight text-white leading-[1.08] [text-wrap:balance]">
             {currentSlide.headlinePrefix}
-            <span className="bg-gradient-to-r from-pink-500 via-purple-400 to-indigo-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-sky-300 via-indigo-300 to-white bg-clip-text text-transparent">
               {currentSlide.headlineGradient}
             </span>
             {currentSlide.headlineSuffix}
           </h1>
 
           {/* Description */}
-          <p className="mt-3 sm:mt-4 text-[14px] sm:text-base lg:mt-2 lg:text-sm lg:leading-[1.4] text-slate-300 font-normal max-w-[560px] [text-wrap:pretty] min-[1400px]:mt-4 min-[1400px]:text-base min-[1400px]:leading-[1.45]">
+          <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-zinc-400 font-normal max-w-[520px] [text-wrap:pretty]">
             {currentSlide.description}
           </p>
 
           {/* CTAs */}
-          <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3 sm:gap-4 lg:mt-3 lg:gap-1.5 min-[1400px]:mt-6 min-[1400px]:gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handlePrimaryCtaClick}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] h-11 sm:h-12 px-6 text-sm sm:text-base lg:px-2 lg:text-sm font-bold text-white shadow-lg shadow-purple-900/40 transition hover:brightness-110 active:scale-95 min-[1400px]:h-[54px] min-[1400px]:px-5 min-[1400px]:text-base"
+              className="inline-flex items-center gap-2 rounded-full bg-white h-11 px-5 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/40 transition hover:bg-zinc-200 active:scale-[0.98]"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-indigo-600" />
               <span>{currentSlide.primaryCta}</span>
             </button>
 
             <button
               type="button"
               onClick={onExploreStudio}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] h-11 sm:h-12 px-6 text-sm sm:text-base lg:px-2 lg:text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white active:scale-95 min-[1400px]:h-[54px] min-[1400px]:px-5 min-[1400px]:text-base"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] h-11 px-5 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.09] hover:text-white active:scale-[0.98]"
             >
-              <Play className="h-3.5 w-3.5 fill-slate-300 text-slate-300 ml-0.5" />
+              <Play className="h-3.5 w-3.5 fill-zinc-300 text-zinc-300 ml-0.5" />
               <span>{currentSlide.secondaryCta}</span>
             </button>
           </div>

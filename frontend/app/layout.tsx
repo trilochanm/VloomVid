@@ -1,36 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trelonlabs.com"),
-  title: "TRELON — AI Video, Image, Audio & Talking Avatar Studio",
+  title: "TRELON — AI Creative Studio",
   description:
-    "Create cinematic AI videos, greeting cards, Indian & Odia voiceovers, music tracks, and talking AI avatars in seconds on TRELON.",
-  openGraph: {
-    title: "TRELON — AI Video, Image, Audio & Talking Avatar Studio",
-    description:
-      "Generate AI videos, images, Indian & Odia music/voiceovers, corporate greetings, and talking avatars in one studio.",
-    url: "https://trelonlabs.com",
-    siteName: "TRELON",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "TRELON — AI Creative Studio",
-    description:
-      "Create AI videos, images, Indian & Odia audio/music, and talking avatars in seconds.",
-  },
+    "TRELON is an AI creative studio for generating high-resolution cinematic videos from text prompts or reference images.",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",
@@ -51,9 +47,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#09090B] text-zinc-100">{children}</body>
     </html>
   );
 }

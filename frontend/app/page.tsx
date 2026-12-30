@@ -455,7 +455,7 @@ export default function Home() {
 
 
   return (
-    <div className="min-h-screen bg-[#070a13] text-slate-100 flex flex-col antialiased overflow-x-hidden selection:bg-purple-600 selection:text-white">
+    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col antialiased overflow-x-hidden selection:bg-sky-400 selection:text-zinc-950">
       {/* Search Modal */}
       {searchOpen && (
         <div
@@ -463,7 +463,7 @@ export default function Home() {
           onClick={() => setSearchOpen(false)}
         >
           <div
-            className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#0d1322] p-4 shadow-2xl"
+            className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#121318] p-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 border-b border-white/10 pb-3">
@@ -530,8 +530,8 @@ export default function Home() {
 
       {/* Outer Layout: Single Left Sidebar + Main Content Area (No duplicated horizontal nav) */}
       <div className="flex flex-1 min-h-screen w-full">
-        {/* Left Sidebar (Desktop: visible on lg:flex, w-60 / 240px) */}
-        <aside className="hidden lg:flex lg:w-60 flex-col justify-between border-r border-white/[0.08] bg-[#090e1c] p-3.5 shrink-0 sticky top-0 h-screen overflow-y-auto no-scrollbar">
+        {/* Left Sidebar (Desktop: Google Flow-inspired calm obsidian rail) */}
+        <aside className="hidden lg:flex lg:w-[232px] flex-col justify-between border-r border-white/[0.07] bg-[#0C0D10] p-3.5 shrink-0 sticky top-0 h-screen overflow-y-auto no-scrollbar">
           {/* Top Brand & Navigation */}
           <div>
             {/* Brand Logo */}
@@ -565,7 +565,7 @@ export default function Home() {
                 onClick={() => setActiveView("discover")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "discover"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06] shadow-md shadow-violet-950/50"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -578,7 +578,7 @@ export default function Home() {
                 onClick={() => setActiveView("templates")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "templates"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06] shadow-md shadow-violet-950/50"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -591,7 +591,7 @@ export default function Home() {
                 onClick={() => setActiveView("creations")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "creations"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/50"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06] shadow-md shadow-violet-950/50"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -609,7 +609,7 @@ export default function Home() {
                   }}
                   className={`flex w-full items-center justify-between rounded-xl px-3 py-2 transition ${
                     activeView === "tools"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                      ? "bg-white/[0.09] text-white border border-white/[0.06]"
                       : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                   }`}
                 >
@@ -663,7 +663,7 @@ export default function Home() {
                 onClick={() => setActiveView("projects")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "projects"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06]"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -676,7 +676,7 @@ export default function Home() {
                 onClick={() => setActiveView("assets")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "assets"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06]"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -691,7 +691,7 @@ export default function Home() {
                 onClick={() => setActiveView("billing")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "billing"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06]"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -704,7 +704,7 @@ export default function Home() {
                 onClick={() => setActiveView("settings")}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "settings"
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06]"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -715,38 +715,38 @@ export default function Home() {
           </div>
 
           {/* Credit balance (clickable -> Credit Ledger) */}
-          <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-3 shadow-lg">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#121318] p-3">
             <Link
               href={isAuthenticated ? "/dashboard?tab=credits" : "/login"}
-              className="group flex items-center justify-between gap-2 rounded-lg p-1 -m-1 transition hover:bg-white/5"
+              className="group flex items-center justify-between gap-2 rounded-lg p-1 -m-1 transition hover:bg-white/[0.04]"
               title={isAuthenticated ? "View Credit Ledger & usage history" : "Sign in to view credits"}
             >
-              <span className="flex items-center gap-1.5 text-xs font-bold text-white group-hover:text-violet-300 transition">
-                <Coins className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+              <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-300 group-hover:text-white transition">
+                <Coins className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                 Credit Balance
               </span>
-              <span className="text-[11px] font-medium text-white">
+              <span className="font-mono text-xs font-semibold text-white">
                 {credits !== null
-                  ? `${credits.toLocaleString()} credits`
+                  ? credits.toLocaleString()
                   : token
                     ? "..."
-                    : "Sign in to view"}
+                    : "Sign in"}
               </span>
             </Link>
             {isAuthenticated && (
               <Link
                 href="/dashboard?tab=credits"
-                className="mt-1.5 block text-[10px] font-medium text-violet-400 hover:text-violet-300 transition"
+                className="mt-1.5 block text-[11px] font-medium text-zinc-400 hover:text-sky-300 transition"
               >
-                View credit ledger & history →
+                View ledger & history →
               </Link>
             )}
             <button
               type="button"
               onClick={() => setUpgradeModalOpen(true)}
-              className="mt-2.5 flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
+              className="mt-2.5 flex w-full items-center justify-center rounded-xl bg-white py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
             >
-              Upgrade
+              Upgrade Plan
             </button>
           </div>
         </aside>
@@ -804,7 +804,7 @@ export default function Home() {
               <div className="flex-1 max-w-md hidden lg:block mx-auto">
                 <div
                   onClick={() => setSearchOpen(true)}
-                  className="flex items-center justify-between rounded-full border border-white/10 bg-[#0d1424] px-4 py-2 text-xs text-slate-400 cursor-pointer transition hover:border-white/20 hover:bg-white/[0.05] w-full"
+                  className="flex items-center justify-between rounded-full border border-white/10 bg-[#121318] px-4 py-2 text-xs text-slate-400 cursor-pointer transition hover:border-white/20 hover:bg-white/[0.05] w-full"
                 >
                   <div className="flex items-center gap-2.5 truncate">
                     <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -831,7 +831,7 @@ export default function Home() {
                 {/* Workspace Selector Dropdown */}
                 <div
                   title="My Workspace"
-                  className="hidden lg:flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d1424] px-3.5 py-1.5 text-xs font-medium text-slate-200 cursor-pointer hover:bg-white/5 transition"
+                  className="hidden lg:flex items-center gap-1.5 rounded-full border border-white/10 bg-[#121318] px-3.5 py-1.5 text-xs font-medium text-slate-200 cursor-pointer hover:bg-white/5 transition"
                 >
                   <Briefcase className="h-3.5 w-3.5 text-slate-400" />
                   <span className="hidden xl:inline">My Workspace</span>
@@ -885,7 +885,7 @@ export default function Home() {
                   <button
                     type="button"
                     aria-label="Notifications"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#0d1424] text-slate-400 transition hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#121318] text-slate-400 transition hover:text-white"
                   >
                     <Bell className="h-4 w-4" />
                   </button>
@@ -965,7 +965,7 @@ export default function Home() {
                           .getElementById("studio-console")
                           ?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
-                      className="shrink-0 min-h-10 rounded-full border border-white/15 bg-[#0c1324] px-3.5 py-2 text-xs font-semibold text-slate-200 transition active:scale-95 hover:border-violet-400"
+                      className="shrink-0 min-h-10 rounded-full border border-white/15 bg-[#121318] px-3.5 py-2 text-xs font-semibold text-slate-200 transition active:scale-95 hover:border-violet-400"
                     >
                       {item.label}
                     </button>
@@ -975,22 +975,51 @@ export default function Home() {
                 {/* Highlighted New Year 2027 & Corporate Greetings Campaign */}
                 <NewYear2027Banner />
 
-                {/* Hero Section: Compact Five-Category Dynamic Service Slider */}
-                <HeroCarousel
-                  onSelectMode={(mode) => {
-                    if (typeof window !== "undefined") {
-                      window.dispatchEvent(
-                        new CustomEvent("prismxp:set-mode", { detail: { mode } }),
-                      );
-                    }
-                  }}
-                  onExploreStudio={() => {
-                    const consoleEl = document.getElementById("studio-console");
-                    if (consoleEl) {
-                      consoleEl.scrollIntoView({ behavior: "smooth" });
-                    }
-                  }}
-                />
+                {/* Google Flow Logged-In Studio Header vs. Guest Marketing Hero */}
+                {isAuthenticated ? (
+                  <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.07] pb-4">
+                    <div>
+                      <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-sky-400">
+                        TRELON STUDIO
+                      </p>
+                      <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white">
+                        Create a new scene
+                      </h1>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href="/dashboard?tab=videos"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121318] px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Clapperboard className="h-3.5 w-3.5 text-zinc-400" />
+                        <span>My Library</span>
+                      </Link>
+                      <Link
+                        href="/dashboard?tab=credits"
+                        className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121318] px-3.5 py-1.5 font-mono text-xs font-medium text-zinc-200 transition hover:border-sky-400/40 hover:text-white"
+                      >
+                        <Coins className="h-3.5 w-3.5 text-sky-400" />
+                        <span>{credits !== null ? `${credits.toLocaleString()} credits` : "..."}</span>
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <HeroCarousel
+                    onSelectMode={(mode) => {
+                      if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                          new CustomEvent("prismxp:set-mode", { detail: { mode } }),
+                        );
+                      }
+                    }}
+                    onExploreStudio={() => {
+                      const consoleEl = document.getElementById("studio-console");
+                      if (consoleEl) {
+                        consoleEl.scrollIntoView({ behavior: "smooth" });
+                      }
+                    }}
+                  />
+                )}
 
                 {/* Studio Generation Console Card */}
                 <section id="studio-console" className="scroll-mt-24 mb-8 sm:mb-12 w-full">
@@ -1016,7 +1045,7 @@ export default function Home() {
                       <div
                         key={card.id}
                         onClick={() => handleSelectQuickStart(card.prompt, "text-to-video", "9:16")}
-                        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0c1322] transition hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30"
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#121318] transition hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30"
                       >
                         <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1085,7 +1114,7 @@ export default function Home() {
                   </div>
 
                   {/* Popular Sample Creations with 1-click Remix Prompt for zero-creation users */}
-                  <div className="rounded-2xl border border-white/10 bg-[#0c1322]/70 p-4 sm:p-5">
+                  <div className="rounded-2xl border border-white/10 bg-[#121318]/70 p-4 sm:p-5">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-white">Try these popular templates</h3>
@@ -1136,7 +1165,7 @@ export default function Home() {
                       ].map((sample) => (
                         <div
                           key={sample.id}
-                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#070b16] transition hover:border-violet-500/50 sm:w-auto sm:min-w-0"
+                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] transition hover:border-violet-500/50 sm:w-auto sm:min-w-0"
                         >
                           <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1190,7 +1219,7 @@ export default function Home() {
                 </div>
 
                 {/* Search Bar in Discover */}
-                <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#0d1424] px-3.5 py-2 text-xs text-slate-400 max-w-lg">
+                <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#121318] px-3.5 py-2 text-xs text-slate-400 max-w-lg">
                   <Search className="h-4 w-4 text-slate-400 shrink-0" />
                   <input
                     type="text"
@@ -1223,7 +1252,7 @@ export default function Home() {
                   {DISCOVER_ITEMS.map((item) => (
                     <div
                       key={item.id}
-                      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0c1322] transition hover:border-violet-500/50"
+                      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#121318] transition hover:border-violet-500/50"
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1279,7 +1308,7 @@ export default function Home() {
                   {TEMPLATE_CARDS.map((tpl) => (
                     <div
                       key={tpl.title}
-                      className="rounded-2xl border border-white/10 bg-[#0d1424] overflow-hidden group shadow-lg flex flex-col justify-between"
+                      className="rounded-2xl border border-white/10 bg-[#121318] overflow-hidden group shadow-lg flex flex-col justify-between"
                     >
                       <div>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1342,7 +1371,7 @@ export default function Home() {
                 </div>
 
                 {/* Honest Empty State */}
-                <div className="rounded-2xl border border-dashed border-white/10 bg-[#0d1424]/60 px-6 py-12 text-center">
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121318]/60 px-6 py-12 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
                     <FolderOpen className="h-6 w-6 text-violet-400" />
                   </div>
@@ -1377,7 +1406,7 @@ export default function Home() {
                   {CREATIVE_TOOLS.map((tool) => (
                     <div
                       key={tool.name}
-                      className="rounded-2xl border border-white/10 bg-[#0d1424] p-5 shadow-lg flex flex-col justify-between transition hover:border-violet-500/40"
+                      className="rounded-2xl border border-white/10 bg-[#121318] p-5 shadow-lg flex flex-col justify-between transition hover:border-violet-500/40"
                     >
                       <div>
                         <div className="flex items-center justify-between">
@@ -1423,7 +1452,7 @@ export default function Home() {
                 </div>
 
                 {/* Honest Empty State for Projects */}
-                <div className="rounded-2xl border border-dashed border-white/10 bg-[#0d1424]/60 px-6 py-12 text-center">
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121318]/60 px-6 py-12 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
                     <FolderKanban className="h-6 w-6 text-violet-400" />
                   </div>
@@ -1451,7 +1480,7 @@ export default function Home() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border-2 border-dashed border-white/15 bg-[#0d1424]/60 p-8 text-center">
+                <div className="rounded-2xl border-2 border-dashed border-white/15 bg-[#121318]/60 p-8 text-center">
                   <Images className="h-8 w-8 text-violet-400 mx-auto" />
                   <h3 className="mt-2 text-sm font-bold text-white">Asset Media Library</h3>
                   <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
@@ -1508,7 +1537,7 @@ export default function Home() {
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                     <div
                       aria-label="Billing interval"
-                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
+                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#121318] p-1 text-xs"
                       role="group"
                     >
                       <button
@@ -1539,7 +1568,7 @@ export default function Home() {
 
                     <div
                       aria-label="Checkout currency"
-                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#0d1424] p-1 text-xs"
+                      className="inline-flex items-center rounded-xl border border-white/10 bg-[#121318] p-1 text-xs"
                       role="group"
                     >
                       <button
@@ -1581,7 +1610,7 @@ export default function Home() {
                 </div>
 
                 {plansLoading && (
-                  <div className="flex h-48 items-center justify-center rounded-2xl border border-white/10 bg-[#0d1424]">
+                  <div className="flex h-48 items-center justify-center rounded-2xl border border-white/10 bg-[#121318]">
                     <div className="flex flex-col items-center gap-3">
                       <div className="h-7 w-7 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
                       <p className="text-xs text-slate-400">Loading plans...</p>
@@ -1603,7 +1632,7 @@ export default function Home() {
                 )}
 
                 {!plansLoading && !plansError && plans?.length === 0 && (
-                  <div className="rounded-2xl border border-white/10 bg-[#0d1424] p-6 text-center text-sm text-slate-300">
+                  <div className="rounded-2xl border border-white/10 bg-[#121318] p-6 text-center text-sm text-slate-300">
                     No plans are currently available.
                   </div>
                 )}
@@ -1624,7 +1653,7 @@ export default function Home() {
                       return (
                       <div
                         key={plan.id}
-                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0d1424] p-5 shadow-lg sm:p-6"
+                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#121318] p-5 shadow-lg sm:p-6"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -1746,7 +1775,7 @@ export default function Home() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-w-3xl">
                   <Link
                     href={isAuthenticated ? "/dashboard?tab=security" : "/login"}
-                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-violet-500/50"
+                    className="rounded-2xl border border-white/10 bg-[#121318] p-4 transition hover:border-violet-500/50"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-white">Profile & Security</span>
@@ -1761,7 +1790,7 @@ export default function Home() {
 
                   <Link
                     href={isAuthenticated ? "/dashboard?tab=credits" : "/register"}
-                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-amber-500/50"
+                    className="rounded-2xl border border-white/10 bg-[#121318] p-4 transition hover:border-amber-500/50"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-white">Credit Ledger & Usage</span>
@@ -1779,7 +1808,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setActiveView("billing")}
-                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 text-left transition hover:border-violet-500/50"
+                    className="rounded-2xl border border-white/10 bg-[#121318] p-4 text-left transition hover:border-violet-500/50"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-white">Plans & Billing</span>
@@ -1792,7 +1821,7 @@ export default function Home() {
 
                   <Link
                     href={isAuthenticated ? "/dashboard?tab=videos" : "/login"}
-                    className="rounded-2xl border border-white/10 bg-[#0d1424] p-4 transition hover:border-violet-500/50"
+                    className="rounded-2xl border border-white/10 bg-[#121318] p-4 transition hover:border-violet-500/50"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-white">My Video Generations</span>
@@ -1815,7 +1844,7 @@ export default function Home() {
                 </h2>
               </div>
 
-              <div className="mx-auto max-w-3xl divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#0d1424] px-4 sm:px-6 text-xs sm:text-sm text-slate-300">
+              <div className="mx-auto max-w-3xl divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#121318] px-4 sm:px-6 text-xs sm:text-sm text-slate-300">
                 <details className="group py-3.5">
                   <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-white">
                     What is TRELON?
@@ -1850,7 +1879,7 @@ export default function Home() {
           </main>
 
           {/* Unified Corporate Footer (Compliance & Support Links) */}
-          <footer className="border-t border-white/[0.08] bg-[#050914] px-4 py-6 pb-24 lg:pb-8 text-xs text-slate-400 sm:px-6">
+          <footer className="border-t border-white/[0.07] bg-[#0C0D10] px-4 py-6 pb-24 lg:pb-8 text-xs text-zinc-400 sm:px-6">
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
               <div className="flex items-center gap-2.5">
                 <TrelonLogo className="h-5 w-auto" />
