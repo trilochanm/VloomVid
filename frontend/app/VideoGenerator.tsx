@@ -226,6 +226,19 @@ function pickResolutionForTier(
   );
 }
 
+const T2V_RUNNING_PROMPTS = [
+  "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in",
+  "Midnight 2027 golden fireworks bursting over a glowing city skyline, floating lanterns, 9:16 cinema reel",
+  "Slow-motion espresso pour into a crystal glass with rising steam on a warm sunlit cafe table",
+  "Futuristic electric hypercar gliding down a neon-lit highway at dusk, low tracking camera shot",
+] as const;
+
+const I2V_RUNNING_PROMPTS = [
+  "Slow cinematic camera push-in with subtle golden light particles drifting across the product",
+  "Gentle parallax zoom with soft wind motion, warm studio rim lighting, and crisp depth of field",
+  "Smooth 360-degree turntable reveal with shimmering highlights and floating bokeh",
+] as const;
+
 export default function VideoGenerator() {
   const [mode, setMode] = useState<VideoMode>("text-to-video");
   const [activeTab, setActiveTab] = useState<
@@ -235,9 +248,9 @@ export default function VideoGenerator() {
   const [selectedModel, setSelectedModel] = useState("");
   const [turboMode, setTurboMode] = useState(true);
   const [optionsError, setOptionsError] = useState("");
-  const [prompt, setPrompt] = useState(
-    "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in",
-  );
+  const [prompt, setPrompt] = useState("");
+  const [typedPlaceholder, setTypedPlaceholder] = useState("");
+  const [runningPromptIdx, setRunningPromptIdx] = useState(0);
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState(
     "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80",
@@ -274,6 +287,46 @@ export default function VideoGenerator() {
   const prepareDownloadRef = useRef<(targetJobId?: string) => Promise<void>>(async () => {});
   const pendingImageSubmitRef = useRef<((accessToken: string) => Promise<void>) | null>(null);
   const [externalTemplate, setExternalTemplate] = useState<NewYearTemplatePayload | null>(null);
+
+  // Auto-completing running typewriter prompt placeholder when prompt input is empty
+  useEffect(() => {
+    if (prompt.length > 0) return;
+    const pool = mode === "image-to-video" ? I2V_RUNNING_PROMPTS : T2V_RUNNING_PROMPTS;
+    let promptIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timerId = 0;
+
+    const step = () => {
+      const fullText = pool[promptIdx];
+      if (!deleting) {
+        charIdx += 1;
+        setTypedPlaceholder(fullText.slice(0, charIdx));
+        if (charIdx >= fullText.length) {
+          deleting = true;
+          timerId = window.setTimeout(step, 2000);
+          return;
+        }
+        timerId = window.setTimeout(step, 34);
+      } else {
+        charIdx -= 2;
+        if (charIdx <= 0) {
+          charIdx = 0;
+          deleting = false;
+          promptIdx = (promptIdx + 1) % pool.length;
+          setRunningPromptIdx(promptIdx);
+          setTypedPlaceholder("");
+          timerId = window.setTimeout(step, 320);
+          return;
+        }
+        setTypedPlaceholder(fullText.slice(0, charIdx));
+        timerId = window.setTimeout(step, 16);
+      }
+    };
+
+    timerId = window.setTimeout(step, 250);
+    return () => window.clearTimeout(timerId);
+  }, [prompt.length, mode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1348,13 +1401,44 @@ export default function VideoGenerator() {
                     required
                     value={prompt}
                     onChange={(event) => setPrompt(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Tab" && !prompt.trim()) {
+                        event.preventDefault();
+                        const pool =
+                          mode === "image-to-video"
+                            ? I2V_RUNNING_PROMPTS
+                            : T2V_RUNNING_PROMPTS;
+                        setPrompt(pool[runningPromptIdx % pool.length]);
+                      }
+                    }}
                     placeholder={
-                      mode === "image-to-video"
-                        ? "Describe how the subject, camera, or scene should move in this image..."
-                        : "Cinematic close-up of a lone astronaut exploring a bioluminescent crystal cave on an alien world, purple and cyan lighting, particles floating, 8k, hyperrealistic..."
+                      typedPlaceholder
+                        ? `${typedPlaceholder}|`
+                        : mode === "image-to-video"
+                          ? "Describe motion..."
+                          : "Describe your scene..."
                     }
-                    className="w-full resize-none bg-transparent text-sm leading-relaxed text-white outline-none placeholder:text-slate-500"
+                    className="w-full resize-none bg-transparent text-sm leading-relaxed text-white outline-none placeholder:text-zinc-400"
                   />
+                  {!prompt.trim() && (
+                    <div className="mt-1 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pool =
+                            mode === "image-to-video"
+                              ? I2V_RUNNING_PROMPTS
+                              : T2V_RUNNING_PROMPTS;
+                          setPrompt(pool[runningPromptIdx % pool.length]);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition hover:border-sky-400/40 hover:text-sky-300"
+                      >
+                        <span>Tab</span>
+                        <span>↵</span>
+                        <span>Auto-fill</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
