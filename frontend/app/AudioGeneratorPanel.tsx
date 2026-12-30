@@ -566,7 +566,7 @@ export default function AudioGeneratorPanel({
                   ? "Describe the sound effect — e.g. crisp espresso pour, futuristic UI click, heavy rain on glass..."
                   : "Describe genre, instruments & mood — e.g. Bollywood romantic fusion, tabla, bansuri flute, acoustic guitar, 96 BPM..."
             }
-            className="w-full resize-none bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+            className="w-full resize-none bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none leading-relaxed"
           />
         </div>
 

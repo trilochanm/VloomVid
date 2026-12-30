@@ -743,19 +743,50 @@ export default function Home() {
 
         {/* Main Workspace Column */}
         <div className="flex-1 min-w-0 flex flex-col w-full">
-          {/* Top Single Utility Header (No duplicated horizontal primary navigation) */}
-          <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#070a13]/95 backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 py-2.5 sm:px-6 sm:py-3 w-full">
-              {/* Left: Mobile Brand & Logo */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
-                <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
+          {/* Top Corporate Utility Header + New Year 2027 Executive Ribbon */}
+          <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/95 backdrop-blur-xl shadow-lg shadow-black/30">
+            {/* Slim Corporate New Year 2027 Announcement Bar */}
+            <div className="border-b border-amber-400/20 bg-gradient-to-r from-[#17112b] via-[#1f162c] to-[#17112b] px-3 py-1.5 sm:px-6">
+              <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 text-xs sm:text-[13px]">
+                <span className="truncate font-medium text-amber-100">
+                  <span className="font-bold text-amber-300">New Year 2027:</span>{" "}
+                  Corporate &amp; Personal AI Greetings in English, Hindi &amp; Odia
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView("studio");
+                    window.setTimeout(() => {
+                      document
+                        .getElementById("new-year-2027")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 60);
+                  }}
+                  className="shrink-0 rounded-full bg-amber-400 px-3 py-1 text-[11px] sm:text-xs font-bold text-slate-950 transition hover:bg-amber-300 active:scale-95"
+                >
+                  Create 2027 →
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full">
+              {/* Left: Mobile Brand & Corporate Tag */}
+              <div className="flex items-center gap-2 shrink-0 min-w-0">
+                <div className="lg:hidden flex items-center gap-2">
                   <MobileNav />
                   <div
                     onClick={() => setActiveView("studio")}
-                    className="flex items-center cursor-pointer transition hover:opacity-90"
+                    className="flex items-center gap-2 cursor-pointer transition hover:opacity-90"
                   >
-                    <TrelonLogo className="h-4 sm:h-5 w-auto" />
+                    <TrelonLogo className="h-5 sm:h-6 w-auto" />
+                    <span className="hidden min-[400px]:inline-block border-l border-white/15 pl-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+                      Studio
+                    </span>
                   </div>
+                </div>
+                <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-300">
+                  <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+                  <span>Enterprise AI Creative Suite</span>
                 </div>
               </div>
 
@@ -776,18 +807,18 @@ export default function Home() {
               </div>
 
               {/* Right: Workspace, mobile credits/upgrade, Notifications, User profile */}
-              <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                {/* Search icon button on ultra-small mobile */}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                {/* Search icon button on mobile */}
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
                   aria-label="Search"
-                  className="lg:hidden flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400"
+                  className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-slate-300 transition hover:text-white"
                 >
                   <Search className="h-4 w-4" />
                 </button>
 
-                {/* Workspace Selector Dropdown matching Mockup */}
+                {/* Workspace Selector Dropdown */}
                 <div
                   title="My Workspace"
                   className="hidden lg:flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d1424] px-3.5 py-1.5 text-xs font-medium text-slate-200 cursor-pointer hover:bg-white/5 transition"
@@ -798,47 +829,47 @@ export default function Home() {
                   <ChevronDown className="h-3 w-3 text-slate-400" />
                 </div>
 
-                {/* Keep credit access / Guest Trial CTA on smaller screens where the sidebar is hidden. */}
+                {/* Readable mobile credit pill / Guest CTA */}
                 {isAuthenticated ? (
                   <Link
                     href="/dashboard?tab=credits"
                     aria-label={`${credits !== null ? credits.toLocaleString() : "Loading"} Credits — view credit ledger`}
                     title="View Credit Ledger & usage history"
-                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/20 px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-950/40"
+                    className="flex lg:hidden min-h-9 items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-950/30 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:border-amber-300"
                   >
-                    <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 shrink-0" />
+                    <Coins className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                     <span className="whitespace-nowrap">
                       {credits !== null ? (
                         <>
-                          <span className="max-[359px]:hidden">{credits.toLocaleString()} Credits</span>
-                          <span className="hidden max-[359px]:inline">{credits.toLocaleString()}</span>
+                          <span className="max-[379px]:hidden">{credits.toLocaleString()} cr</span>
+                          <span className="hidden max-[379px]:inline">{credits.toLocaleString()}</span>
                         </>
                       ) : (
-                        "Loading..."
+                        "..."
                       )}
                     </span>
                   </Link>
                 ) : (
                   <Link
                     href="/register"
-                    aria-label="Get 2 Free Drafts"
-                    className="flex lg:hidden items-center gap-1 sm:gap-1.5 rounded-full border border-violet-400/50 bg-gradient-to-r from-violet-600/30 to-pink-600/30 px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white whitespace-nowrap transition hover:brightness-110"
+                    aria-label="Start Free"
+                    className="flex lg:hidden min-h-9 items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-600/25 px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap transition hover:bg-violet-600/40"
                   >
-                    <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-pink-300 shrink-0" />
-                    <span className="whitespace-nowrap">2 Free Drafts</span>
+                    <Sparkles className="h-3.5 w-3.5 text-violet-300 shrink-0" />
+                    <span>Start Free</span>
                   </Link>
                 )}
 
-                {/* Keep the upgrade action on smaller screens where the sidebar is hidden. */}
+                {/* Mobile Upgrade Button */}
                 <button
                   type="button"
                   onClick={() => setUpgradeModalOpen(true)}
                   aria-label="Upgrade"
                   title="Upgrade"
-                  className="inline-flex lg:hidden h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-2 sm:px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110 active:scale-95"
+                  className="inline-flex lg:hidden min-h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 sm:px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110 active:scale-95"
                 >
                   <Crown className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Upgrade</span>
+                  <span className="hidden min-[380px]:inline">Upgrade</span>
                 </button>
 
                 {/* Notifications Bell with Badge */}
@@ -886,6 +917,56 @@ export default function Home() {
             {/* View Switching */}
             {activeView === "studio" && (
               <>
+                {/* Mobile Quick-Access Studio Jump Strip */}
+                <nav
+                  aria-label="Quick Studio Navigation"
+                  className="mb-4 flex lg:hidden items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document
+                        .getElementById("new-year-2027")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className="shrink-0 min-h-10 inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                    <span>2027 Greetings</span>
+                  </button>
+                  {(
+                    [
+                      { mode: "text-to-video", label: "Video" },
+                      { mode: "image-gen", label: "Images" },
+                      { mode: "audio-gen", label: "Audio & Odia" },
+                      { mode: "avatar-video", label: "Avatar" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.mode}
+                      type="button"
+                      onClick={() => {
+                        if (typeof window !== "undefined") {
+                          window.dispatchEvent(
+                            new CustomEvent("prismxp:set-mode", {
+                              detail: { mode: item.mode },
+                            }),
+                          );
+                        }
+                        document
+                          .getElementById("studio-console")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="shrink-0 min-h-10 rounded-full border border-white/15 bg-[#0c1324] px-3.5 py-2 text-xs font-semibold text-slate-200 transition active:scale-95 hover:border-violet-400"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </nav>
+
+                {/* Highlighted New Year 2027 & Corporate Greetings Campaign */}
+                <NewYear2027Banner />
+
                 {/* Hero Section: Compact Five-Category Dynamic Service Slider */}
                 <HeroCarousel
                   onSelectMode={(mode) => {
@@ -903,11 +984,8 @@ export default function Home() {
                   }}
                 />
 
-                {/* Temporary New Year 2027 & Corporate Greetings Campaign */}
-                <NewYear2027Banner />
-
                 {/* Studio Generation Console Card */}
-                <section id="studio-console" className="scroll-mt-20 mb-8 sm:mb-12 w-full">
+                <section id="studio-console" className="scroll-mt-24 mb-8 sm:mb-12 w-full">
                   <VideoGenerator />
                 </section>
 
@@ -1761,10 +1839,16 @@ export default function Home() {
                 </details>
               </div>
             </section>
-            {/* Site-wide Compliance & Support Footer (Required for Razorpay & Google OAuth) */}
-            <footer className="mt-10 border-t border-white/[0.08] pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-              <span>© 2027 TRELON Labs · trelonlabs.com</span>
-              <nav aria-label="Legal and support links" className="flex flex-wrap items-center justify-center gap-4">
+          </main>
+
+          {/* Unified Corporate Footer (Compliance & Support Links) */}
+          <footer className="border-t border-white/[0.08] bg-[#050914] px-4 py-6 pb-24 lg:pb-8 text-xs text-slate-400 sm:px-6">
+            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
+              <div className="flex items-center gap-2.5">
+                <TrelonLogo className="h-5 w-auto" />
+                <span>© 2027 TRELON Labs · trelonlabs.com</span>
+              </div>
+              <nav aria-label="Legal and support links" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium">
                 <Link href="/privacy" className="transition hover:text-white">
                   Privacy Policy
                 </Link>
@@ -1777,46 +1861,23 @@ export default function Home() {
                 <Link href="/contact" className="transition hover:text-white">
                   Contact Us
                 </Link>
-              </nav>
-            </footer>
-          </main>
-
-          {/* Footer */}
-          <footer className="border-t border-white/[0.08] bg-[#050914] px-4 py-6 sm:py-8 text-xs text-slate-500 sm:px-6">
-            <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
-              <div className="flex items-center gap-2.5">
-                <TrelonLogo className="h-5 w-auto" />
-                <span>— Creative Studio</span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-center">© 2026 TRELON. All rights reserved.</p>
-              <div className="flex gap-4 text-[11px] sm:text-xs">
-                <a href="#faq" className="hover:text-slate-300">
-                  FAQ
-                </a>
                 <button
                   type="button"
                   onClick={() => setActiveView("billing")}
-                  className="hover:text-slate-300"
+                  className="transition hover:text-white"
                 >
                   Pricing
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveView("creations")}
-                  className="hover:text-slate-300"
-                >
-                  Creations
-                </button>
-              </div>
+              </nav>
             </div>
           </footer>
         </div>
       </div>
 
-      {/* Focused Mobile Bottom Navigation Bar: Studio, Templates, Creations, Account */}
+      {/* Focused Mobile Bottom Navigation Bar: Studio, 2027, Creations, Pricing, Account */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#070a13]/95 px-2 pt-1.5 backdrop-blur-xl lg:hidden shadow-2xl"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/15 bg-[#060913]/95 px-1.5 pt-1.5 pb-2 backdrop-blur-xl lg:hidden shadow-2xl"
       >
         <button
           type="button"
@@ -1825,8 +1886,8 @@ export default function Home() {
             const el = document.getElementById("studio-console");
             el?.scrollIntoView({ behavior: "smooth" });
           }}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "studio" ? "text-violet-400" : "text-slate-400"
+          className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-semibold ${
+            activeView === "studio" ? "text-violet-400" : "text-slate-300"
           }`}
         >
           <LayoutDashboard className="h-5 w-5" />
@@ -1835,29 +1896,45 @@ export default function Home() {
 
         <button
           type="button"
-          onClick={() => setActiveView("templates")}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "templates" ? "text-violet-400" : "text-slate-400"
-          }`}
+          onClick={() => {
+            setActiveView("studio");
+            window.setTimeout(() => {
+              document
+                .getElementById("new-year-2027")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
+          }}
+          className="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-bold text-amber-300"
         >
-          <FolderOpen className="h-5 w-5" />
-          <span>Templates</span>
+          <Sparkles className="h-5 w-5" />
+          <span>2027</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveView("creations")}
-          className={`flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold ${
-            activeView === "creations" ? "text-violet-400" : "text-slate-400"
+          className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-semibold ${
+            activeView === "creations" ? "text-violet-400" : "text-slate-300"
           }`}
         >
           <Clapperboard className="h-5 w-5" />
           <span>Creations</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setActiveView("billing")}
+          className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-semibold ${
+            activeView === "billing" ? "text-violet-400" : "text-slate-300"
+          }`}
+        >
+          <CreditCard className="h-5 w-5" />
+          <span>Pricing</span>
+        </button>
+
         <Link
           href={isAuthenticated ? "/dashboard?tab=security" : "/login"}
-          className="flex min-h-11 flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold text-slate-400 transition hover:text-violet-400"
+          className="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-semibold text-slate-300 transition hover:text-violet-400"
         >
           <UserRound className="h-5 w-5" />
           <span>{isAuthenticated ? "Account" : "Sign In"}</span>

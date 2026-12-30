@@ -198,27 +198,32 @@ export default function NewYear2027Banner() {
 
   return (
     <section
+      id="new-year-2027"
       aria-label="New Year 2027 Greetings Studio"
-      className="relative mb-6 sm:mb-8 overflow-hidden rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#1b1235] via-[#121633] to-[#24162c] p-4 sm:p-6 shadow-2xl shadow-amber-950/20"
+      className="scroll-mt-28 relative mb-5 sm:mb-8 overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#16112d] via-[#0e152b] to-[#1e1326] p-4 sm:p-6 shadow-2xl shadow-amber-950/25"
     >
-      {/* Decorative subtle glow */}
+      {/* Top Executive Gold Accent Line */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
       />
 
       {/* Header Row */}
-      <div className="relative flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
-            <PartyPopper className="h-3.5 w-3.5 text-amber-300" />
-            <span>Limited-Time Special · New Year 2027</span>
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold tracking-wide text-amber-200">
+            <PartyPopper className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <span>New Year 2027 · Corporate &amp; Personal Edition</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            Create New Year 2027 & Corporate Greetings in 1 Click
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+            Create Branded 2027 Greetings in 1 Click
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Instant branded greeting videos, gold-foil corporate cards, CEO talking wishes (English, Hindi & Odia), and festive jingles.
+          <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+            Executive corporate videos, gold-foil greeting cards, CEO talking wishes (English, Hindi &amp; Odia), and festive jingles.
           </p>
         </div>
 
@@ -226,29 +231,29 @@ export default function NewYear2027Banner() {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss New Year 2027 banner"
-          className="rounded-full border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Personalization + Filter Bar */}
-      <div className="relative mt-4 flex flex-wrap items-center gap-2.5">
-        <div className="inline-flex rounded-full border border-white/10 bg-[#070b16]/80 p-0.5">
+      {/* Personalization + Filter Bar (Thumb-friendly 44px controls on mobile) */}
+      <div className="relative mt-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+        <div className="grid grid-cols-3 sm:inline-flex rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 p-1">
           {(
             [
-              { id: "all", label: "All Greetings" },
-              { id: "corporate", label: "Corporate & Brands" },
-              { id: "personal", label: "Personal & Reels" },
+              { id: "all", label: "All" },
+              { id: "corporate", label: "Corporate" },
+              { id: "personal", label: "Personal" },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+              className={`min-h-9 rounded-lg sm:rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 filter === item.id
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow"
+                  ? "bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow"
                   : "text-slate-300 hover:text-white"
               }`}
             >
@@ -257,28 +262,30 @@ export default function NewYear2027Banner() {
           ))}
         </div>
 
-        <div className="flex flex-1 min-w-[200px] items-center gap-2 rounded-full border border-white/10 bg-[#070b16]/80 px-3 py-1.5">
-          <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          <input
-            type="text"
-            value={brandName}
-            maxLength={60}
-            onChange={(e) => setBrandName(e.target.value)}
-            placeholder="Optional: Your Name or Company Name..."
-            className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none"
-          />
-        </div>
+        <div className="flex flex-1 gap-2">
+          <div className="flex flex-1 min-w-0 items-center gap-2 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3.5 min-h-11">
+            <Building2 className="h-4 w-4 shrink-0 text-amber-300" />
+            <input
+              type="text"
+              value={brandName}
+              maxLength={60}
+              onChange={(e) => setBrandName(e.target.value)}
+              placeholder="Your Name or Company..."
+              className="w-full bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none"
+            />
+          </div>
 
-        <select
-          aria-label="Greeting language"
-          value={lang}
-          onChange={(e) => setLang(e.target.value as GreetingLanguage)}
-          className="rounded-full border border-white/10 bg-[#070b16]/80 px-3 py-1.5 text-xs font-semibold text-white outline-none"
-        >
-          <option value="en" className="bg-[#0c1527]">English</option>
-          <option value="hi" className="bg-[#0c1527]">Hindi (हिन्दी)</option>
-          <option value="or" className="bg-[#0c1527]">Odia (ଓଡ଼ିଆ)</option>
-        </select>
+          <select
+            aria-label="Greeting language"
+            value={lang}
+            onChange={(e) => setLang(e.target.value as GreetingLanguage)}
+            className="min-h-11 shrink-0 rounded-xl sm:rounded-full border border-white/15 bg-[#070b16]/90 px-3 text-sm font-semibold text-white outline-none"
+          >
+            <option value="en" className="bg-[#0c1527]">English</option>
+            <option value="hi" className="bg-[#0c1527]">हिन्दी</option>
+            <option value="or" className="bg-[#0c1527]">ଓଡ଼ିଆ</option>
+          </select>
+        </div>
       </div>
 
       {/* Greeting Template Cards */}
@@ -290,24 +297,24 @@ export default function NewYear2027Banner() {
               key={tpl.id}
               type="button"
               onClick={() => handleApplyTemplate(tpl)}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070b16]/75 p-3 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428]"
+              className="group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070b16]/85 p-3.5 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428] active:scale-[0.99]"
             >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-500/25">
-                  <Icon className="h-4 w-4" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-500/25">
+                  <Icon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-xs sm:text-sm font-bold text-white group-hover:text-amber-200">
+                  <p className="truncate text-sm font-bold text-white group-hover:text-amber-200">
                     {tpl.title}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-300">
                     {tpl.badge}
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition group-hover:bg-amber-400 group-hover:text-slate-950">
-                <Sparkles className="h-3 w-3" />
-                <span>Use</span>
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/30 px-3 py-1.5 text-xs font-bold text-amber-200 transition group-hover:bg-amber-400 group-hover:text-slate-950">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Create</span>
               </span>
             </button>
           );

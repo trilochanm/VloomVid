@@ -609,7 +609,7 @@ export default function AvatarGeneratorPanel({
                   value={script}
                   onChange={(e) => setScript(e.target.value)}
                   placeholder="Write what you want your avatar to speak — supports Odia (ଓଡ଼ିଆ), Hindi, Tamil, Telugu, Bengali, Marathi, English & more..."
-                  className="w-full flex-1 resize-none bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+                  className="w-full flex-1 resize-none bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none leading-relaxed"
                 />
               </div>
             ) : (

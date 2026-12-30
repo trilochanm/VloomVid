@@ -397,7 +397,7 @@ export default function ImageGeneratorPanel({
               setActivePreset(null);
             }}
             placeholder="Describe the image you want to create — subject, lighting, camera angle, style, or text on poster..."
-            className="w-full resize-none bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+            className="w-full resize-none bg-transparent text-base sm:text-sm text-white placeholder-slate-400 outline-none leading-relaxed"
           />
         </div>
 
