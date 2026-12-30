@@ -231,7 +231,7 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
           <Sparkles className="h-4 w-4 shrink-0 text-pink-400" />
           <p className="truncate text-xs font-semibold text-white">
             AI Studio{" "}
-            <span className="font-normal text-violet-200">• 2 Free Drafts</span>
+            <span className="font-normal text-violet-200">• 15 Free Credits</span>
           </p>
         </div>
         <button

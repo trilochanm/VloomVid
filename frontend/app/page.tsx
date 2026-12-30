@@ -866,13 +866,13 @@ export default function Home() {
                   <>
                     <Link
                       href="/login"
-                      className="flex lg:hidden min-h-9 items-center rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                      className="hidden min-[420px]:flex lg:hidden min-h-9 items-center rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
                     >
                       Sign In
                     </Link>
                     <Link
                       href="/register"
-                      className="flex lg:hidden min-h-9 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 py-1 text-xs font-bold text-white shadow-md shadow-violet-950/40 transition hover:brightness-110"
+                      className="flex lg:hidden min-h-9 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 py-1 text-xs font-bold text-white shadow-md shadow-violet-950/40 whitespace-nowrap transition hover:brightness-110"
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0" />
                       <span>Start Free</span>
