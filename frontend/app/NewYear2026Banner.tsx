@@ -46,7 +46,7 @@ type NewYearTemplate = {
   meta: string;
   category: "corporate" | "personal";
   tab: StudioTab;
-  moodGradient: string;
+  previewImage: string;
   model?: string;
   aspectRatio?: string;
   buildPayload: (brandName: string, lang: GreetingLanguage) => NewYearTemplatePayload;
@@ -61,7 +61,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "4:3 · Gold Foil",
     category: "corporate",
     tab: "image-gen",
-    moodGradient: "from-amber-400/30 via-yellow-500/15 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=640&q=80",
     model: "recraft-v3",
     aspectRatio: "4:3",
     buildPayload: (brandName) => ({
@@ -81,7 +82,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "16:9 · Cinema",
     category: "corporate",
     tab: "text-to-video",
-    moodGradient: "from-amber-300/25 via-indigo-500/20 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=640&q=80",
     aspectRatio: "16:9",
     buildPayload: (brandName) => ({
       tab: "text-to-video",
@@ -99,7 +101,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "3 Languages",
     category: "corporate",
     tab: "avatar-video",
-    moodGradient: "from-rose-400/25 via-amber-400/15 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=640&q=80",
     buildPayload: (brandName, lang) => {
       const org = brandName || "our entire team";
       const scripts: Record<GreetingLanguage, string> = {
@@ -122,7 +125,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "1:1 · 1 Cr",
     category: "personal",
     tab: "image-gen",
-    moodGradient: "from-orange-400/30 via-amber-300/15 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=640&q=80",
     model: "z-image-turbo",
     aspectRatio: "1:1",
     buildPayload: (brandName) => ({
@@ -142,7 +146,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "9:16 · Viral",
     category: "personal",
     tab: "text-to-video",
-    moodGradient: "from-sky-400/25 via-amber-300/20 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&fit=crop&w=640&q=80",
     aspectRatio: "9:16",
     buildPayload: (brandName) => ({
       tab: "text-to-video",
@@ -160,7 +165,8 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     meta: "BGM · 2 Cr",
     category: "personal",
     tab: "audio-gen",
-    moodGradient: "from-emerald-400/25 via-amber-300/15 to-transparent",
+    previewImage:
+      "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=640&q=80",
     model: "ace-step",
     buildPayload: (_brandName, lang) => ({
       tab: "audio-gen",
@@ -471,31 +477,6 @@ function tabIcon(tab: StudioTab) {
       return UserRound;
     default:
       return Video;
-  }
-}
-
-function cardAccent(tab: StudioTab) {
-  switch (tab) {
-    case "image-gen":
-      return {
-        iconBg: "bg-amber-400/15 text-amber-200 border-amber-300/30",
-        pill: "text-amber-200 border-amber-300/20 bg-amber-400/10",
-      };
-    case "audio-gen":
-      return {
-        iconBg: "bg-emerald-400/15 text-emerald-200 border-emerald-300/30",
-        pill: "text-emerald-200 border-emerald-300/20 bg-emerald-400/10",
-      };
-    case "avatar-video":
-      return {
-        iconBg: "bg-rose-400/15 text-rose-200 border-rose-300/30",
-        pill: "text-rose-200 border-rose-300/20 bg-rose-400/10",
-      };
-    default:
-      return {
-        iconBg: "bg-sky-400/15 text-sky-200 border-sky-300/30",
-        pill: "text-sky-200 border-sky-300/20 bg-sky-400/10",
-      };
   }
 }
 
@@ -917,65 +898,57 @@ export default function NewYear2027Banner() {
               >
                 {slideCards.map((tpl) => {
                   const Icon = tabIcon(tpl.tab);
-                  const accent = cardAccent(tpl.tab);
                   return (
                     <button
                       key={tpl.id}
                       type="button"
                       onClick={() => handleApplyTemplate(tpl)}
-                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0B0C10]/85 p-3.5 sm:p-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-amber-300/55 hover:bg-[#121318]/95 hover:shadow-[0_14px_36px_-12px_rgba(245,158,11,0.3)] active:scale-[0.985]"
+                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0B0C10]/90 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/60 hover:bg-[#121318] hover:shadow-[0_14px_36px_-12px_rgba(56,189,248,0.28)] active:scale-[0.985]"
                     >
-                      {/* Atmospheric Scene Mood Glow */}
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b ${tpl.moodGradient} opacity-65 transition-opacity duration-300 group-hover:opacity-100`}
-                      />
-                      {/* Top Gold Rim Highlight on Hover */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-4 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-200/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                      />
+                      {/* Matching Visual Scene Thumbnail */}
+                      <div className="relative h-28 sm:h-32 w-full overflow-hidden bg-black">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={tpl.previewImage}
+                          alt={tpl.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
-                      <div className="relative space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border backdrop-blur-sm transition-transform duration-200 group-hover:scale-105 ${accent.iconBg}`}
-                          >
-                            <Icon className="h-4 w-4" />
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[10px] font-medium text-zinc-400">
-                              {tpl.meta}
-                            </span>
-                            <span
-                              className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${accent.pill}`}
-                            >
-                              {tpl.badge}
-                            </span>
-                          </div>
-                        </div>
+                        <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-md">
+                          <Icon className="h-3 w-3 shrink-0" />
+                          <span>{tpl.badge}</span>
+                        </span>
 
-                        <div className="space-y-1">
-                          <p className="font-display text-sm sm:text-[15px] font-semibold text-white leading-snug transition-colors group-hover:text-amber-100">
+                        <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-md">
+                          {tpl.meta}
+                        </span>
+                      </div>
+
+                      {/* Clean Title, Subtitle & Action */}
+                      <div className="flex flex-1 flex-col justify-between p-3.5">
+                        <div className="space-y-0.5">
+                          <p className="font-display text-sm sm:text-[15px] font-bold text-white leading-snug">
                             {tpl.title}
                           </p>
                           <p className="text-xs text-zinc-400 leading-snug">
                             {tpl.subtitle}
                           </p>
                         </div>
-                      </div>
 
-                      <div className="relative mt-3.5 pt-2.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-amber-200">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                          <span>Load Scene</span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.06] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-amber-300 group-hover:text-zinc-950"
-                        >
-                          →
-                        </span>
+                        <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-amber-200/90 group-hover:text-sky-300">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Load Scene</span>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] text-[11px] transition-all group-hover:translate-x-0.5 group-hover:bg-sky-500 group-hover:text-white"
+                          >
+                            →
+                          </span>
+                        </div>
                       </div>
                     </button>
                   );
