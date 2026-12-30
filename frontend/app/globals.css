@@ -251,6 +251,55 @@ details summary::-webkit-details-marker {
   animation: nyStarTwinkle 3.2s ease-in-out infinite;
 }
 
+/* Cinematic Ken Burns motion fallback while video buffers or on low-bandwidth */
+@keyframes kbDollyIn {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kbPanRight {
+  0% {
+    transform: scale(1.08) translate3d(-2.5%, 0, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(2.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-2.5%, 0, 0);
+  }
+}
+
+@keyframes kbPanLeft {
+  0% {
+    transform: scale(1.08) translate3d(2.5%, -1%, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-2.5%, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(2.5%, -1%, 0);
+  }
+}
+
+.kb-dolly-in {
+  animation: kbDollyIn 14s ease-in-out infinite;
+}
+
+.kb-pan-right {
+  animation: kbPanRight 16s ease-in-out infinite;
+}
+
+.kb-pan-left {
+  animation: kbPanLeft 15s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -37,6 +37,7 @@ import NavAuthButtons from "./NavAuthButtons";
 import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
+import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
 import { startRazorpayCheckout } from "./razorpayCheckout";
 import { useAuthSession } from "./useAuthSession";
 import {
@@ -60,7 +61,16 @@ export type ActiveView =
   | "billing"
   | "settings";
 
-const QUICK_START_CARDS = [
+const QUICK_START_CARDS: Array<{
+  id: string;
+  title: string;
+  category: string;
+  duration: string;
+  image: string;
+  video: string;
+  motionCurve: MotionCurve;
+  prompt: string;
+}> = [
   {
     id: "product-ad",
     title: "Product Ad",
@@ -68,6 +78,9 @@ const QUICK_START_CARDS = [
     duration: "0:08",
     image:
       "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
+    motionCurve: "dolly-in",
     prompt:
       "Luxury glass perfume bottle rotating on a polished marble surface, shimmering gold dust floating, dramatic studio lighting, 8k, slow motion commercial.",
   },
@@ -78,6 +91,9 @@ const QUICK_START_CARDS = [
     duration: "0:10",
     image:
       "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
+    motionCurve: "pan-right",
     prompt:
       "Cinematic aerial drone shot of jagged mountain peaks shrouded in morning mist at sunrise, golden light rays breaking through clouds, photorealistic.",
   },
@@ -88,6 +104,9 @@ const QUICK_START_CARDS = [
     duration: "0:15",
     image:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
+    motionCurve: "pan-left",
     prompt:
       "Energetic creator smiling and walking along sun-drenched coastal boardwalk at golden hour, vibrant cinematic colors, dynamic handheld motion.",
   },
@@ -98,6 +117,9 @@ const QUICK_START_CARDS = [
     duration: "0:08",
     image:
       "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
+    motionCurve: "dolly-in",
     prompt:
       "Cute 3D animated adventurer boy exploring a magical glowing cavern filled with crystal flowers and gentle flying fireflies, Pixar Disney aesthetic.",
   },
@@ -108,6 +130,9 @@ const QUICK_START_CARDS = [
     duration: "0:10",
     image:
       "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
+    motionCurve: "pan-right",
     prompt:
       "Photorealistic business professional speaking directly to camera in modern minimalist office, natural eye contact, high-definition lipsync.",
   },
@@ -118,69 +143,105 @@ const QUICK_START_CARDS = [
     duration: "0:08",
     image:
       "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=600&q=80",
+    video:
+      "https://assets.mixkit.co/videos/preview/mixkit-bright-fireworks-in-the-night-sky-4166-large.mp4",
+    motionCurve: "pan-left",
     prompt:
       "Luxury corporate New Year 2027 greeting animation with golden champagne sparkles forming sleek 3D '2027' on midnight navy silk, warm executive lighting.",
   },
 ];
 
 
-const DISCOVER_ITEMS = [
+const DISCOVER_ITEMS: Array<{
+  id: string;
+  title: string;
+  duration: string;
+  image: string;
+  video: string;
+  motionCurve: MotionCurve;
+}> = [
   {
     id: "disc-1",
     title: "Deep Space Astronaut",
     duration: "0:50",
     image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-spinning-around-the-earth-29351-large.mp4",
+    motionCurve: "dolly-in",
   },
   {
     id: "disc-2",
     title: "Electric Hypercar",
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
+    motionCurve: "pan-right",
   },
   {
     id: "disc-3",
     title: "Studio Model Portrait",
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
+    motionCurve: "pan-left",
   },
   {
     id: "disc-4",
     title: "Wild Bengal Tiger",
     duration: "0:05",
     image: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
+    motionCurve: "dolly-in",
   },
   {
     id: "disc-5",
     title: "Sunset Pagoda",
     duration: "0:06",
     image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
+    motionCurve: "pan-right",
   },
   {
     id: "disc-6",
     title: "Bioluminescent Bloom",
     duration: "0:16",
     image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
+    motionCurve: "pan-left",
   },
   {
     id: "disc-7",
     title: "Autonomous Android",
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-tunnel-with-neon-lights-41981-large.mp4",
+    motionCurve: "dolly-in",
   },
   {
     id: "disc-8",
     title: "Tokyo Cyber Alley",
     duration: "0:08",
     image: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-festive-fireworks-in-the-night-sky-4168-large.mp4",
+    motionCurve: "pan-right",
   },
 ];
 
-const TEMPLATE_CARDS = [
+const TEMPLATE_CARDS: Array<{
+  title: string;
+  subtitle: string;
+  category: string;
+  image: string;
+  video: string;
+  motionCurve: MotionCurve;
+  prompt: string;
+}> = [
   {
     title: "Product Ad",
     subtitle: "Showcase your product",
     category: "Ads",
     image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
+    motionCurve: "dolly-in",
     prompt: "Luxury product reveal with cinematic studio lighting and smooth rotating turntable camera.",
   },
   {
@@ -188,6 +249,8 @@ const TEMPLATE_CARDS = [
     subtitle: "Tell your brand story",
     category: "Film",
     image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
+    motionCurve: "pan-right",
     prompt: "Epic wide landscape with atmospheric haze and emotional orchestral movement.",
   },
   {
@@ -195,6 +258,8 @@ const TEMPLATE_CARDS = [
     subtitle: "Short engaging videos",
     category: "Social",
     image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
+    motionCurve: "pan-left",
     prompt: "Vibrant lifestyle portrait with quick camera zoom and engaging modern aesthetic.",
   },
   {
@@ -202,6 +267,8 @@ const TEMPLATE_CARDS = [
     subtitle: "Present ideas clearly",
     category: "Business",
     image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+    video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
+    motionCurve: "dolly-in",
     prompt: "Professional host presenting concepts in clean modern high-tech studio.",
   },
   {
@@ -209,6 +276,8 @@ const TEMPLATE_CARDS = [
     subtitle: "Bring ideas to life",
     category: "Animation",
     image: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80",
+    video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
+    motionCurve: "pan-right",
     prompt: "Expressive 3D stylized character running through whimsical colorful wonderland.",
   },
   {
@@ -216,6 +285,8 @@ const TEMPLATE_CARDS = [
     subtitle: "Realistic, relatable ads",
     category: "Ads",
     image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+    video: "https://videos.pexels.com/video-files/855029/855029-hd_1920_1080_30fps.mp4",
+    motionCurve: "pan-left",
     prompt: "Authentic selfie-perspective customer review highlighting product benefits with natural smile.",
   },
 ];
@@ -1047,15 +1118,20 @@ export default function Home() {
                         onClick={() => handleSelectQuickStart(card.prompt, "text-to-video", "9:16")}
                         className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#121318] transition hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30"
                       >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={card.image}
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#09090B]">
+                          <MotionPreview
+                            videoSrc={card.video}
+                            poster={card.image}
                             alt={card.title}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            motionCurve={card.motionCurve}
+                            playOnHover
+                            className="absolute inset-0 h-full w-full"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                          <div className="absolute inset-x-2 bottom-2 text-center">
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                          <span className="pointer-events-none absolute top-2 right-2 rounded bg-black/65 px-1.5 py-0.5 font-mono text-[9px] text-zinc-200 backdrop-blur-sm">
+                            {card.duration}
+                          </span>
+                          <div className="pointer-events-none absolute inset-x-2 bottom-2 text-center">
                             <span className="inline-block rounded-lg bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                               {card.title}
                             </span>
@@ -1135,8 +1211,11 @@ export default function Home() {
                           title: "Luxury Skincare Serum Reveal",
                           meta: "9:16 • 5s Draft",
                           mode: "image-to-video" as const,
+                          motionCurve: "dolly-in" as MotionCurve,
                           image:
                             "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80",
+                          video:
+                            "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
                           prompt:
                             "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in, crisp droplets",
                         },
@@ -1146,8 +1225,11 @@ export default function Home() {
                           title: "Diwali & New Year Gift Hamper",
                           meta: "9:16 • 6s Draft",
                           mode: "text-to-video" as const,
+                          motionCurve: "pan-left" as MotionCurve,
                           image:
                             "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80",
+                          video:
+                            "https://assets.mixkit.co/videos/preview/mixkit-hands-holding-sparklers-in-a-celebration-43093-large.mp4",
                           prompt:
                             "Vibrant Indian festive promo: glowing brass diyas and golden sparkles floating gently around a luxury festive gift box, warm commercial bokeh",
                         },
@@ -1157,28 +1239,32 @@ export default function Home() {
                           title: "Artisan Cafe Coffee Pour",
                           meta: "9:16 • 5s Draft",
                           mode: "text-to-video" as const,
+                          motionCurve: "pan-right" as MotionCurve,
                           image:
                             "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
+                          video:
+                            "https://videos.pexels.com/video-files/855029/855029-hd_1920_1080_30fps.mp4",
                           prompt:
                             "Dynamic vertical Reels hook: slow-motion espresso pour into crystal glass with rising steam, warm sunlit cafe table, ultra-crisp commercial food videography",
                         },
                       ].map((sample) => (
                         <div
                           key={sample.id}
-                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] transition hover:border-violet-500/50 sm:w-auto sm:min-w-0"
+                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] transition hover:border-sky-400/50 sm:w-auto sm:min-w-0"
                         >
-                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={sample.image}
+                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#09090B]">
+                            <MotionPreview
+                              videoSrc={sample.video}
+                              poster={sample.image}
                               alt={sample.title}
-                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                              motionCurve={sample.motionCurve}
+                              className="absolute inset-0 h-full w-full"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                            <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-violet-200 backdrop-blur-sm">
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                            <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-sm">
                               {sample.badge}
                             </span>
-                            <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                            <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
                               {sample.meta}
                             </span>
                           </div>
@@ -1254,17 +1340,19 @@ export default function Home() {
                       key={item.id}
                       className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#121318] transition hover:border-violet-500/50"
                     >
-                      <div className="relative aspect-[4/3] w-full overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.image}
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#09090B]">
+                        <MotionPreview
+                          videoSrc={item.video}
+                          poster={item.image}
                           alt={item.title}
-                          className="h-full w-full object-cover transition group-hover:scale-105"
+                          motionCurve={item.motionCurve}
+                          playOnHover
+                          className="absolute inset-0 h-full w-full"
                         />
-                        <div className="absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md">
+                        <div className="pointer-events-none absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md">
                           <span className="text-[10px]">▶</span>
                         </div>
-                        <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                        <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
                           {item.duration}
                         </span>
                       </div>
@@ -1311,12 +1399,16 @@ export default function Home() {
                       className="rounded-2xl border border-white/10 bg-[#121318] overflow-hidden group shadow-lg flex flex-col justify-between"
                     >
                       <div>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={tpl.image}
-                          alt={tpl.title}
-                          className="aspect-[16/10] w-full object-cover transition group-hover:scale-105"
-                        />
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
+                          <MotionPreview
+                            videoSrc={tpl.video}
+                            poster={tpl.image}
+                            alt={tpl.title}
+                            motionCurve={tpl.motionCurve}
+                            playOnHover
+                            className="absolute inset-0 h-full w-full"
+                          />
+                        </div>
                         <div className="p-3.5">
                           <h3 className="text-sm font-bold text-white">{tpl.title}</h3>
                           <p className="mt-0.5 text-xs text-slate-400">{tpl.subtitle}</p>

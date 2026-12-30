@@ -16,6 +16,7 @@ import {
   Zap,
   ShieldCheck,
 } from "lucide-react";
+import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
 
 export interface HeroSlide {
   id: string;
@@ -30,6 +31,8 @@ export interface HeroSlide {
   secondaryCta: string;
   targetMode: "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video";
   previewImage: string;
+  previewVideo?: string;
+  motionCurve?: MotionCurve;
   techBadge: string;
   timecode: string;
 }
@@ -50,6 +53,9 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "text-to-video",
     previewImage:
       "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
+    previewVideo:
+      "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
+    motionCurve: "dolly-in",
     techBadge: "9:16 & HD Ready • Fast Drafts",
     timecode: "00:00 / 00:08",
   },
@@ -68,6 +74,7 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "image-gen",
     previewImage:
       "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80",
+    motionCurve: "pan-right",
     techBadge: "8K UHD • HDR",
     timecode: "Photorealistic 32-bit",
   },
@@ -86,6 +93,9 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "audio-gen",
     previewImage:
       "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80",
+    previewVideo:
+      "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
+    motionCurve: "pan-left",
     techBadge: "Lossless • 48 kHz",
     timecode: "Multitrack Stems",
   },
@@ -104,6 +114,9 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "avatar-video",
     previewImage:
       "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=80",
+    previewVideo:
+      "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
+    motionCurve: "dolly-in",
     techBadge: "Neural Voice • 60 FPS",
     timecode: "Lip-Sync HD",
   },
@@ -122,6 +135,9 @@ const HERO_SLIDES: HeroSlide[] = [
     targetMode: "text-to-video",
     previewImage:
       "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=900&q=80",
+    previewVideo:
+      "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
+    motionCurve: "pan-right",
     techBadge: "Multi-Format • 9:16 & 16:9",
     timecode: "High CTR Presets",
   },
@@ -401,11 +417,13 @@ export default function HeroCarousel({ onSelectMode, onExploreStudio }: HeroCaro
 
             {/* 16:9 Aspect Ratio Canvas Preview */}
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-black flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={currentSlide.previewImage}
+              <MotionPreview
+                videoSrc={currentSlide.previewVideo}
+                poster={currentSlide.previewImage}
                 alt={currentSlide.tabLabel}
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                motionCurve={currentSlide.motionCurve ?? "dolly-in"}
+                showMotionBadge={Boolean(currentSlide.previewVideo)}
+                className="absolute inset-0 h-full w-full"
               />
 
               {/* Ambient gradient overlay */}
