@@ -27,6 +27,10 @@ import {
   Crop,
 } from "lucide-react";
 import AuthCard from "./AuthCard";
+import AudioGeneratorPanel from "./AudioGeneratorPanel";
+import AvatarGeneratorPanel from "./AvatarGeneratorPanel";
+import ImageGeneratorPanel from "./ImageGeneratorPanel";
+import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import UpgradeModal from "./UpgradeModal";
 import {
   AUTH_TOKEN_KEY,
@@ -268,6 +272,29 @@ export default function VideoGenerator() {
   const logoInput = useRef<HTMLInputElement>(null);
   const chargedCredits = useRef<number | undefined>(undefined);
   const prepareDownloadRef = useRef<(targetJobId?: string) => Promise<void>>(async () => {});
+  const pendingImageSubmitRef = useRef<((accessToken: string) => Promise<void>) | null>(null);
+  const [externalTemplate, setExternalTemplate] = useState<NewYearTemplatePayload | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    function onApplyTemplate(event: Event) {
+      const custom = event as CustomEvent<NewYearTemplatePayload>;
+      const payload = custom.detail;
+      if (!payload || !payload.tab) return;
+      setExternalTemplate({ ...payload });
+      setActiveTab(payload.tab);
+      setError("");
+      if (payload.tab === "text-to-video" || payload.tab === "image-to-video") {
+        setMode(payload.tab);
+        if (payload.prompt) setPrompt(payload.prompt);
+        if (payload.aspectRatio) setAspectRatio(payload.aspectRatio);
+      }
+    }
+    window.addEventListener("prismxp:apply-template", onApplyTemplate);
+    return () => {
+      window.removeEventListener("prismxp:apply-template", onApplyTemplate);
+    };
+  }, []);
 
   function updateDownloadUrl(newUrl: string) {
     setDownloadUrl((previous) => {
@@ -914,16 +941,6 @@ export default function VideoGenerator() {
     setError("");
     updateDownloadUrl("");
 
-    // If on a preview-only tab, notify clearly without failing silently
-    if (activeTab === "image-gen") {
-      setError("Image Generation studio is scheduled for Phase 4. Please switch to Text to Video or Image to Video.");
-      return;
-    }
-    if (activeTab === "audio-gen") {
-      setError("Audio Generation studio is scheduled for Phase 4. Use the 'Generate synchronized audio track' option in Text to Video.");
-      return;
-    }
-
     if (!selectedOption) {
       setError(NO_AVAILABLE_MODELS_MESSAGE);
       return;
@@ -1143,36 +1160,53 @@ export default function VideoGenerator() {
           </button>
         </div>
 
-        {/* Tab Preview Notice for non-video modes (Preserves design entry points honestly) */}
-        {activeTab !== "text-to-video" && activeTab !== "image-to-video" && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-500/20 bg-violet-950/40 px-3.5 py-2 text-xs text-violet-200 sm:px-5">
-            <div>
-              <span className="font-semibold text-amber-300">
-                {activeTab === "image-gen" && "Image Generation Studio — Preview State"}
-                {activeTab === "audio-gen" && "Audio Generation Studio — Preview State"}
-                {activeTab === "avatar-video" && "Avatar Video Studio — Beta State"}
-              </span>
-              <p className="mt-0.5 text-[11px] text-slate-300">
-                {activeTab === "image-gen" &&
-                  "Concept keyframing and standalone image generation will be unlocked in Phase 4."}
-                {activeTab === "audio-gen" &&
-                  "Audio stem generation is scheduled for Phase 4. Use the synchronized audio option below."}
-                {activeTab === "avatar-video" &&
-                  "Select HeyGen Avatar model in the Model dropdown to animate talking portraits."}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleModeSelect("text-to-video")}
-              className="rounded-lg bg-violet-600/30 px-2.5 py-1 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-600 hover:text-white"
-            >
-              Back to Video Studio →
-            </button>
-          </div>
-        )}
-
         {/* Main Console Body */}
         <div className="p-3 sm:p-5 lg:p-6">
+          {activeTab === "image-gen" ? (
+            <ImageGeneratorPanel
+              token={token}
+              sessionCredits={sessionCredits}
+              externalTemplate={externalTemplate}
+              onRequireAuth={(pendingSubmit) => {
+                pendingImageSubmitRef.current = pendingSubmit;
+                setAuthDialogOpen(true);
+              }}
+              onOpenUpgrade={() => setUpgradeModalOpen(true)}
+              onSessionExpired={() => setToken("")}
+              onAnimateImage={(file, promptText) => {
+                handleModeSelect("image-to-video");
+                chooseImage(file);
+                if (promptText) {
+                  setPrompt(promptText);
+                }
+              }}
+            />
+          ) : activeTab === "audio-gen" ? (
+            <AudioGeneratorPanel
+              token={token}
+              sessionCredits={sessionCredits}
+              externalTemplate={externalTemplate}
+              onRequireAuth={(pendingSubmit) => {
+                pendingImageSubmitRef.current = pendingSubmit;
+                setAuthDialogOpen(true);
+              }}
+              onOpenUpgrade={() => setUpgradeModalOpen(true)}
+              onSessionExpired={() => setToken("")}
+            />
+          ) : activeTab === "avatar-video" ? (
+            <AvatarGeneratorPanel
+              token={token}
+              sessionCredits={sessionCredits}
+              externalTemplate={externalTemplate}
+              onRequireAuth={(pendingSubmit) => {
+                pendingImageSubmitRef.current = pendingSubmit;
+                setAuthDialogOpen(true);
+              }}
+              onOpenUpgrade={() => setUpgradeModalOpen(true)}
+              onSessionExpired={() => setToken("")}
+            />
+          ) : (
+            <>
           {/* Explicit Text-to-Video vs. Image-to-Video Segmented Toggle (mobile only; desktop has separate top tabs) */}
           {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
             <div className="mb-3 flex md:hidden flex-wrap items-center justify-between gap-2">
@@ -1556,9 +1590,7 @@ export default function VideoGenerator() {
                   loading ||
                   !selectedOption ||
                   estimatedCredits === undefined ||
-                  !withinJobBudget ||
-                  activeTab === "image-gen" ||
-                  activeTab === "audio-gen"
+                  !withinJobBudget
                 }
                 className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] py-3 text-sm font-bold text-white shadow-lg shadow-purple-950/50 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -1567,8 +1599,6 @@ export default function VideoGenerator() {
                     <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                     <span>Generating...</span>
                   </>
-                ) : activeTab === "image-gen" || activeTab === "audio-gen" ? (
-                  <span>Coming Soon ✦</span>
                 ) : hasInsufficientCredits ? (
                   <span>✦ Shortfall</span>
                 ) : (
@@ -1758,9 +1788,7 @@ export default function VideoGenerator() {
                   loading ||
                   !selectedOption ||
                   estimatedCredits === undefined ||
-                  !withinJobBudget ||
-                  activeTab === "image-gen" ||
-                  activeTab === "audio-gen"
+                  !withinJobBudget
                 }
                 className="w-full max-w-md flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] py-3.5 px-8 text-sm sm:text-base font-bold text-white shadow-xl shadow-purple-900/60 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -1769,8 +1797,6 @@ export default function VideoGenerator() {
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                     <span>Generating...</span>
                   </>
-                ) : activeTab === "image-gen" || activeTab === "audio-gen" ? (
-                  <span>Coming Soon ✦</span>
                 ) : hasInsufficientCredits ? (
                   <span>✦ Shortfall</span>
                 ) : (
@@ -1941,6 +1967,8 @@ export default function VideoGenerator() {
               </p>
             )}
           </form>
+            </>
+          )}
         </div>
 
         {/* Video Job Status & Output Preview Drawer */}
@@ -2049,7 +2077,13 @@ export default function VideoGenerator() {
                   setToken(accessToken);
                   setAuthDialogOpen(false);
                   setAuthMessage("Signed in. Your prompt and settings are preserved.");
-                  await submitVideo(accessToken);
+                  const pendingImg = pendingImageSubmitRef.current;
+                  if (pendingImg) {
+                    pendingImageSubmitRef.current = null;
+                    await pendingImg(accessToken);
+                  } else {
+                    await submitVideo(accessToken);
+                  }
                 }}
                 subtitle="Your prompt and settings will be kept while you sign in."
               />

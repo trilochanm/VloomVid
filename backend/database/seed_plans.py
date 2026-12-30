@@ -8,7 +8,7 @@ PLANS = [
     {
         "plan_id": "free",
         "name": "Free",
-        "monthly_credits": 100,
+        "monthly_credits": 15,
         "price_cents": 0,
     },
     {

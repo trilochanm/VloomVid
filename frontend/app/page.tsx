@@ -31,6 +31,7 @@ import {
   FolderKanban,
 } from "lucide-react";
 import HeroCarousel from "./HeroCarousel";
+import NewYear2027Banner from "./NewYear2026Banner";
 import VideoGenerator from "./VideoGenerator";
 import NavAuthButtons from "./NavAuthButtons";
 import MobileNav from "./MobileNav";
@@ -902,6 +903,9 @@ export default function Home() {
                   }}
                 />
 
+                {/* Temporary New Year 2027 & Corporate Greetings Campaign */}
+                <NewYear2027Banner />
+
                 {/* Studio Generation Console Card */}
                 <section id="studio-console" className="scroll-mt-20 mb-8 sm:mb-12 w-full">
                   <VideoGenerator />
@@ -1757,6 +1761,24 @@ export default function Home() {
                 </details>
               </div>
             </section>
+            {/* Site-wide Compliance & Support Footer (Required for Razorpay & Google OAuth) */}
+            <footer className="mt-10 border-t border-white/[0.08] pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+              <span>© {new Date().getFullYear()} TRELON Labs · trelonlabs.com</span>
+              <nav aria-label="Legal and support links" className="flex flex-wrap items-center justify-center gap-4">
+                <Link href="/privacy" className="transition hover:text-white">
+                  Privacy Policy
+                </Link>
+                <Link href="/terms" className="transition hover:text-white">
+                  Terms &amp; Conditions
+                </Link>
+                <Link href="/refund" className="transition hover:text-white">
+                  Refund Policy
+                </Link>
+                <Link href="/contact" className="transition hover:text-white">
+                  Contact Us
+                </Link>
+              </nav>
+            </footer>
           </main>
 
           {/* Footer */}

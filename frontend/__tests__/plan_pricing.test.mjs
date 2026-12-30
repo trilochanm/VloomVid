@@ -189,7 +189,7 @@ test("keeps Free introductory credits separate from monthly releases and annual 
   const freePlan = {
     id: "free",
     name: "Free",
-    monthly_credits: 100,
+    monthly_credits: 15,
     price_cents: 0,
     price_usd: 0,
   };
@@ -201,7 +201,7 @@ test("keeps Free introductory credits separate from monthly releases and annual 
       currency: "USD",
       monthly_credit_release: null,
       annual_credit_total: null,
-      introductory_credits: 100,
+      introductory_credits: 15,
       billing_interval: "monthly",
       is_free: true,
     },

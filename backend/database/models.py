@@ -1235,3 +1235,384 @@ class PaymentWebhookEventDB(Base):
         nullable=False,
         default=utc_now,
     )
+
+
+class ImageJobDB(Base):
+    """
+    Persistent database model for AI image-generation jobs.
+    """
+
+    __tablename__ = "image_jobs"
+    __table_args__ = (
+        Index("ix_image_jobs_user_created", "user_id", "created_at"),
+        Index("ix_image_jobs_user_idempotency", "user_id", "idempotency_key"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        index=True,
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+
+    prompt: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    negative_prompt: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="queued",
+    )
+
+    aspect_ratio: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="1:1",
+    )
+
+    quality_tier: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="standard",
+    )
+
+    num_images: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+    )
+
+    width: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    height: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    output_paths: Mapped[list] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+    )
+
+    error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    generation_settings: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    estimated_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    actual_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    charged_credits_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    provider_request_id: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    latency_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+
+class AudioJobDB(Base):
+    """
+    Persistent database model for AI audio and music generation jobs.
+    """
+
+    __tablename__ = "audio_jobs"
+    __table_args__ = (
+        Index("ix_audio_jobs_user_created", "user_id", "created_at"),
+        Index("ix_audio_jobs_user_idempotency", "user_id", "idempotency_key"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        index=True,
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+
+    category: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="music",
+    )
+
+    prompt: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    lyrics: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="queued",
+    )
+
+    duration_seconds: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=30,
+    )
+
+    output_path: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    generation_settings: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    estimated_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    actual_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    charged_credits_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    provider_request_id: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    latency_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+
+class AvatarJobDB(Base):
+    """
+    Persistent database model for talking AI Avatar video jobs.
+    """
+
+    __tablename__ = "avatar_jobs"
+    __table_args__ = (
+        Index("ix_avatar_jobs_user_created", "user_id", "created_at"),
+        Index("ix_avatar_jobs_user_idempotency", "user_id", "idempotency_key"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+        index=True,
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+
+    provider: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="queued",
+    )
+
+    input_mode: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="script",
+    )
+
+    script: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    resolution: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+
+    duration_seconds: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=5,
+    )
+
+    image_path: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    audio_path: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    output_path: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    generation_settings: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    estimated_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    actual_cost_usd_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    charged_credits_micros: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    provider_request_id: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+    )
+
+    latency_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )

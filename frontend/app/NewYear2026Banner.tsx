@@ -1,0 +1,314 @@
+"use client";
+
+import { useState } from "react";
+import {
+  AudioLines,
+  Building2,
+  Image as ImageIcon,
+  PartyPopper,
+  Sparkles,
+  UserRound,
+  Video,
+  X,
+} from "lucide-react";
+import type { StudioTab } from "./VideoGenerator";
+
+/**
+ * Temporary New Year 2027 Campaign Configuration.
+ * Flip NEW_YEAR_CAMPAIGN_ENABLED to false (or set NEXT_PUBLIC_NEW_YEAR_CAMPAIGN=false)
+ * to instantly remove the campaign, or let it auto-expire after CAMPAIGN_END_ISO.
+ */
+export const NEW_YEAR_CAMPAIGN_ENABLED =
+  process.env.NEXT_PUBLIC_NEW_YEAR_CAMPAIGN !== "false";
+export const NEW_YEAR_CAMPAIGN_END_ISO = "2027-01-10T23:59:59+05:30";
+
+export type NewYearTemplatePayload = {
+  tab: StudioTab;
+  prompt?: string;
+  script?: string;
+  language?: string;
+  model?: string;
+  aspectRatio?: string;
+};
+
+type GreetingLanguage = "en" | "hi" | "or";
+
+type NewYearTemplate = {
+  id: string;
+  title: string;
+  badge: string;
+  category: "corporate" | "personal";
+  tab: StudioTab;
+  model?: string;
+  aspectRatio?: string;
+  buildPayload: (brandName: string, lang: GreetingLanguage) => NewYearTemplatePayload;
+};
+
+const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
+  {
+    id: "corp-video-2027",
+    title: "Corporate Greeting Video",
+    badge: "Video · 16:9",
+    category: "corporate",
+    tab: "text-to-video",
+    aspectRatio: "16:9",
+    buildPayload: (brandName) => ({
+      tab: "text-to-video",
+      aspectRatio: "16:9",
+      prompt: `Luxury corporate New Year 2027 video greeting${
+        brandName ? ` from ${brandName}` : ""
+      }, shimmering golden champagne bokeh particles forming sleek 3D metallic '2027' on deep midnight navy silk background, warm cinematic lens flare, executive celebration aesthetic, clean corner space for company logo`,
+    }),
+  },
+  {
+    id: "corp-card-2027",
+    title: "Corporate Greeting Card",
+    badge: "Image · Recraft V3",
+    category: "corporate",
+    tab: "image-gen",
+    model: "recraft-v3",
+    aspectRatio: "4:3",
+    buildPayload: (brandName) => ({
+      tab: "image-gen",
+      model: "recraft-v3",
+      aspectRatio: "4:3",
+      prompt: `Executive luxury corporate greeting card with crisp gold-foil serif typography reading 'HAPPY NEW YEAR 2027'${
+        brandName ? ` and '${brandName}' at the bottom` : ""
+      }, deep royal navy textured background, subtle golden geometric fireworks lines, minimal modern editorial graphic design`,
+    }),
+  },
+  {
+    id: "ceo-avatar-2027",
+    title: "CEO / Founder Talking Wish",
+    badge: "Avatar · Multi-Lang",
+    category: "corporate",
+    tab: "avatar-video",
+    buildPayload: (brandName, lang) => {
+      const org = brandName || "our entire team";
+      const scripts: Record<GreetingLanguage, string> = {
+        en: `Warmest New Year 2027 greetings from ${org}! Thank you for your trust and partnership this past year. Wishing you, your colleagues, and your family a prosperous, healthy, and inspiring 2027!`,
+        hi: `${brandName ? `${brandName} की ओर से` : "हमारी पूरी टीम की ओर से"} आप सभी को नव वर्ष 2027 की हार्दिक शुभकामनाएं! आपके विश्वास और साथ के लिए धन्यवाद। नया साल आपके लिए सुख, समृद्धि और नई सफलताएं लेकर आए!`,
+        or: `${brandName ? `${brandName} ପକ୍ଷରୁ` : "ଆମ ସମ୍ପୂର୍ଣ୍ଣ ଟିମ୍ ପକ୍ଷରୁ"} ଆପଣ ସମସ୍ତଙ୍କୁ ନୂତନ ବର୍ଷ ୨୦୨୭ ର ହାର୍ଦ୍ଦିକ ଶୁଭେଚ୍ଛା! ଆପଣଙ୍କ ବିଶ୍ୱାସ ଓ ସହଯୋଗ ପାଇଁ ଧନ୍ୟବାଦ। ନୂଆ ବର୍ଷ ଆପଣଙ୍କ ପାଇଁ ସୁଖ, ଶାନ୍ତି ଓ ସମୃଦ୍ଧି ଆଣିଦେଉ!`,
+      };
+      return {
+        tab: "avatar-video",
+        script: scripts[lang],
+        language: lang,
+      };
+    },
+  },
+  {
+    id: "whatsapp-reel-2027",
+    title: "WhatsApp & Reels Wishes",
+    badge: "Video · 9:16",
+    category: "personal",
+    tab: "text-to-video",
+    aspectRatio: "9:16",
+    buildPayload: (brandName) => ({
+      tab: "text-to-video",
+      aspectRatio: "9:16",
+      prompt: `Vibrant vertical 9:16 New Year 2027 celebration reel${
+        brandName ? ` by ${brandName}` : ""
+      }, dazzling golden and violet fireworks bursting over a glowing city skyline at midnight, floating sparkling lanterns, joyful festive atmosphere, ultra-crisp cinematic motion`,
+    }),
+  },
+  {
+    id: "festive-card-2027",
+    title: "Festive 2027 Greeting Card",
+    badge: "Image · 1 Credit",
+    category: "personal",
+    tab: "image-gen",
+    model: "z-image-turbo",
+    aspectRatio: "1:1",
+    buildPayload: (brandName) => ({
+      tab: "image-gen",
+      model: "z-image-turbo",
+      aspectRatio: "1:1",
+      prompt: `Warm festive New Year 2027 greeting illustration${
+        brandName ? ` signed by ${brandName}` : ""
+      }, glowing golden sparklers, fairy lights, festive marigold and champagne gold accents against a starry indigo night sky, joyful celebration postcard aesthetic`,
+    }),
+  },
+  {
+    id: "newyear-jingle-2027",
+    title: "New Year Celebration Jingle",
+    badge: "Music · 2 Credits",
+    category: "personal",
+    tab: "audio-gen",
+    model: "ace-step",
+    buildPayload: (_brandName, lang) => ({
+      tab: "audio-gen",
+      model: "ace-step",
+      language: lang,
+      prompt:
+        lang === "en"
+          ? "Uplifting celebratory New Year 2027 countdown anthem, sparkling synth chimes, warm orchestral strings, energetic pop drums, joyful festive corporate jingle, 122 BPM"
+          : "Joyful Indian festive New Year 2027 celebration music, upbeat dhol and acoustic guitar, sparkling chimes, celebratory Bollywood fusion instrumental, 120 BPM",
+    }),
+  },
+];
+
+function tabIcon(tab: StudioTab) {
+  switch (tab) {
+    case "image-gen":
+      return ImageIcon;
+    case "audio-gen":
+      return AudioLines;
+    case "avatar-video":
+      return UserRound;
+    default:
+      return Video;
+  }
+}
+
+export default function NewYear2027Banner() {
+  const [dismissed, setDismissed] = useState(false);
+  const [filter, setFilter] = useState<"all" | "corporate" | "personal">("all");
+  const [brandName, setBrandName] = useState("");
+  const [lang, setLang] = useState<GreetingLanguage>("en");
+
+  if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed) {
+    return null;
+  }
+  if (Date.now() > new Date(NEW_YEAR_CAMPAIGN_END_ISO).getTime()) {
+    return null;
+  }
+
+  const visibleTemplates =
+    filter === "all"
+      ? NEW_YEAR_TEMPLATES
+      : NEW_YEAR_TEMPLATES.filter((t) => t.category === filter);
+
+  function handleApplyTemplate(template: NewYearTemplate) {
+    const payload = template.buildPayload(brandName.trim(), lang);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("prismxp:apply-template", { detail: payload }),
+      );
+      const el = document.getElementById("studio-console");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
+  return (
+    <section
+      aria-label="New Year 2027 Greetings Studio"
+      className="relative mb-6 sm:mb-8 overflow-hidden rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#1b1235] via-[#121633] to-[#24162c] p-4 sm:p-6 shadow-2xl shadow-amber-950/20"
+    >
+      {/* Decorative subtle glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
+      />
+
+      {/* Header Row */}
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+            <PartyPopper className="h-3.5 w-3.5 text-amber-300" />
+            <span>Limited-Time Special · New Year 2027</span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-extrabold text-white">
+            Create New Year 2027 & Corporate Greetings in 1 Click
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300">
+            Instant branded greeting videos, gold-foil corporate cards, CEO talking wishes (English, Hindi & Odia), and festive jingles.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Dismiss New Year 2027 banner"
+          className="rounded-full border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Personalization + Filter Bar */}
+      <div className="relative mt-4 flex flex-wrap items-center gap-2.5">
+        <div className="inline-flex rounded-full border border-white/10 bg-[#070b16]/80 p-0.5">
+          {(
+            [
+              { id: "all", label: "All Greetings" },
+              { id: "corporate", label: "Corporate & Brands" },
+              { id: "personal", label: "Personal & Reels" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setFilter(item.id)}
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                filter === item.id
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-1 min-w-[200px] items-center gap-2 rounded-full border border-white/10 bg-[#070b16]/80 px-3 py-1.5">
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+          <input
+            type="text"
+            value={brandName}
+            maxLength={60}
+            onChange={(e) => setBrandName(e.target.value)}
+            placeholder="Optional: Your Name or Company Name..."
+            className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none"
+          />
+        </div>
+
+        <select
+          aria-label="Greeting language"
+          value={lang}
+          onChange={(e) => setLang(e.target.value as GreetingLanguage)}
+          className="rounded-full border border-white/10 bg-[#070b16]/80 px-3 py-1.5 text-xs font-semibold text-white outline-none"
+        >
+          <option value="en" className="bg-[#0c1527]">English</option>
+          <option value="hi" className="bg-[#0c1527]">Hindi (हिन्दी)</option>
+          <option value="or" className="bg-[#0c1527]">Odia (ଓଡ଼ିଆ)</option>
+        </select>
+      </div>
+
+      {/* Greeting Template Cards */}
+      <div className="relative mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {visibleTemplates.map((tpl) => {
+          const Icon = tabIcon(tpl.tab);
+          return (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => handleApplyTemplate(tpl)}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070b16]/75 p-3 text-left transition hover:border-amber-400/60 hover:bg-[#0d1428]"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 group-hover:bg-amber-500/25">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs sm:text-sm font-bold text-white group-hover:text-amber-200">
+                    {tpl.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    {tpl.badge}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition group-hover:bg-amber-400 group-hover:text-slate-950">
+                <Sparkles className="h-3 w-3" />
+                <span>Use</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

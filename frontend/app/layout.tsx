@@ -14,9 +14,23 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trelonlabs.com"),
-  title: "TRELON",
+  title: "TRELON — AI Video, Image, Audio & Talking Avatar Studio",
   description:
-    "TRELON is an AI creative studio for generating high-resolution cinematic videos from text prompts or reference images.",
+    "Create cinematic AI videos, greeting cards, Indian & Odia voiceovers, music tracks, and talking AI avatars in seconds on TRELON.",
+  openGraph: {
+    title: "TRELON — AI Video, Image, Audio & Talking Avatar Studio",
+    description:
+      "Generate AI videos, images, Indian & Odia music/voiceovers, corporate greetings, and talking avatars in one studio.",
+    url: "https://trelonlabs.com",
+    siteName: "TRELON",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TRELON — AI Creative Studio",
+    description:
+      "Create AI videos, images, Indian & Odia audio/music, and talking avatars in seconds.",
+  },
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",

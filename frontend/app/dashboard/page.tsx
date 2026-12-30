@@ -13,6 +13,7 @@ import {
   type CheckoutCurrency,
   type PlanItem,
 } from "./planPricing";
+import StudioAssetsSection from "./StudioAssetsSection";
 
 interface VideoJobItem {
   job_id: string;
@@ -1240,6 +1241,9 @@ export default function DashboardPage() {
                 </div>
               </div>
             )}
+            <div className="mt-6">
+              <StudioAssetsSection token={token} />
+            </div>
           </section>
         )}
 

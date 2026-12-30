@@ -1,0 +1,152 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
+
+from backend.config import settings
+from backend.providers.exceptions import (
+    VideoProviderError,
+    VideoProviderQuotaError,
+    VideoProviderTimeoutError,
+    VideoProviderUnavailableError,
+)
+from backend.services.avatar_catalog import AvatarModelSpec
+
+if settings.FAL_KEY:
+    os.environ["FAL_KEY"] = settings.FAL_KEY
+
+import fal_client
+
+
+@dataclass(frozen=True)
+class AvatarGenerationResult:
+    output_path: str
+    provider_request_id: str | None
+
+
+# Minimal valid MP4 ftyp box bytes for local mock mode & tests
+_MINIMAL_MP4_BYTES = (
+    b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"
+    b"\x00\x00\x00\x08free"
+)
+
+
+class MockAvatarProvider:
+    """Zero-cost local mock talking avatar provider for dev & automated tests."""
+
+    def generate(
+        self,
+        *,
+        spec: AvatarModelSpec,
+        image_path: str,
+        audio_path: str,
+        output_dir: Path,
+        job_id: str,
+        resolution: str | None = None,
+    ) -> AvatarGenerationResult:
+        if not Path(image_path).is_file():
+            raise ValueError("Avatar portrait image file is missing.")
+        if not Path(audio_path).is_file():
+            raise ValueError("Avatar driving audio file is missing.")
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        dest = output_dir / f"{job_id}.mp4"
+        dest.write_bytes(_MINIMAL_MP4_BYTES)
+        return AvatarGenerationResult(
+            output_path=str(dest),
+            provider_request_id=f"mock-avt-{job_id}",
+        )
+
+
+class FalAvatarProvider:
+    """Direct fal.ai talking-avatar provider (Kling AI Avatar V2 & VEED Fabric 1.0)."""
+
+    def __init__(self) -> None:
+        if not settings.FAL_KEY:
+            raise VideoProviderError(
+                "FAL_KEY is not configured. Add FAL_KEY to the .env file."
+            )
+        os.environ["FAL_KEY"] = settings.FAL_KEY
+
+    @staticmethod
+    def _extract_video_url(result: object) -> str | None:
+        if not isinstance(result, dict):
+            return None
+        for key in ("video", "output"):
+            val = result.get(key)
+            if isinstance(val, dict) and val.get("url"):
+                return str(val["url"])
+            if isinstance(val, str) and val.startswith("http"):
+                return val
+        return None
+
+    def generate(
+        self,
+        *,
+        spec: AvatarModelSpec,
+        image_path: str,
+        audio_path: str,
+        output_dir: Path,
+        job_id: str,
+        resolution: str | None = None,
+    ) -> AvatarGenerationResult:
+        os.environ["FAL_KEY"] = settings.FAL_KEY
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        provider_request_id: str | None = None
+
+        def _capture_request_id(req_id: str) -> None:
+            nonlocal provider_request_id
+            provider_request_id = req_id
+
+        try:
+            image_url = fal_client.upload_file(image_path)
+            audio_url = fal_client.upload_file(audio_path)
+
+            arguments: dict = {
+                "image_url": image_url,
+                "audio_url": audio_url,
+            }
+            if spec.model == "veed-fabric" and resolution:
+                arguments["resolution"] = resolution
+
+            result = fal_client.subscribe(
+                spec.fal_model_id,
+                arguments=arguments,
+                on_enqueue=_capture_request_id,
+            )
+        except Exception as exc:
+            message = str(exc)
+            lowered = message.lower()
+            if "quota" in lowered or "insufficient" in lowered or "exhausted" in lowered or "402" in lowered:
+                raise VideoProviderQuotaError(f"fal.ai quota error: {message}") from exc
+            if "timeout" in lowered or "timed out" in lowered:
+                raise VideoProviderTimeoutError(f"fal.ai avatar timeout: {message}") from exc
+            if "503" in lowered or "502" in lowered or "unavailable" in lowered:
+                raise VideoProviderUnavailableError(f"fal.ai unavailable: {message}") from exc
+            raise VideoProviderError(f"fal.ai avatar generation failed: {message}") from exc
+
+        video_url = self._extract_video_url(result)
+        if not video_url:
+            raise VideoProviderError("fal.ai avatar generation completed, but no video URL was returned.")
+
+        dest = output_dir / f"{job_id}.mp4"
+        try:
+            with urlopen(video_url, timeout=120) as resp:
+                dest.write_bytes(resp.read())
+        except (HTTPError, URLError, OSError) as exc:
+            raise VideoProviderError(f"Failed to download generated avatar video: {exc}") from exc
+
+        return AvatarGenerationResult(
+            output_path=str(dest),
+            provider_request_id=provider_request_id,
+        )
+
+
+def get_avatar_provider() -> FalAvatarProvider | MockAvatarProvider:
+    if settings.VIDEO_PROVIDER.strip().lower() == "mock":
+        return MockAvatarProvider()
+    return FalAvatarProvider()

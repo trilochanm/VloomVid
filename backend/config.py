@@ -388,6 +388,12 @@ class Settings(BaseSettings):
     FAL_VEO_31_FAST_ENABLED: bool = False
 
     # =========================================================
+    # Sarvam AI (Optional native Indic / Odia TTS)
+    # =========================================================
+
+    SARVAM_API_KEY: str = ""
+
+    # =========================================================
     # HeyGen
     # =========================================================
 
@@ -449,7 +455,7 @@ class Settings(BaseSettings):
     APPLE_KEY_ID: str = ""
     APPLE_PRIVATE_KEY: str = ""
 
-    # Welcome bonus credits for new users in microcredits (1 credit = 100 microcredits; 100 credits = 10_000). Set to 0 to disable.
+    # Welcome bonus credits for new users in microcredits (1 credit = 100 microcredits; 15 credits = 1_500). Set to 0 to disable.
     WELCOME_CREDITS_MICROCREDITS: int = 0
 
     # =========================================================
