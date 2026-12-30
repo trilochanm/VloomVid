@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AudioLines,
   Building2,
@@ -163,14 +163,18 @@ function tabIcon(tab: StudioTab) {
 
 export default function NewYear2027Banner() {
   const [dismissed, setDismissed] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [filter, setFilter] = useState<"all" | "corporate" | "personal">("all");
   const [brandName, setBrandName] = useState("");
   const [lang, setLang] = useState<GreetingLanguage>("en");
 
-  if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed) {
-    return null;
-  }
-  if (Date.now() > new Date(NEW_YEAR_CAMPAIGN_END_ISO).getTime()) {
+  useEffect(() => {
+    if (Date.now() > new Date(NEW_YEAR_CAMPAIGN_END_ISO).getTime()) {
+      setExpired(true);
+    }
+  }, []);
+
+  if (!NEW_YEAR_CAMPAIGN_ENABLED || dismissed || expired) {
     return null;
   }
 

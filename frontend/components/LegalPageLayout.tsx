@@ -72,7 +72,7 @@ export default function LegalPageLayout({
       </main>
 
       <footer className="border-t border-white/[0.08] py-6 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} TRELON Labs (trelonlabs.com). All rights reserved.
+        © 2027 TRELON Labs (trelonlabs.com). All rights reserved.
       </footer>
     </div>
   );

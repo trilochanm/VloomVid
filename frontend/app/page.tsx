@@ -1763,7 +1763,7 @@ export default function Home() {
             </section>
             {/* Site-wide Compliance & Support Footer (Required for Razorpay & Google OAuth) */}
             <footer className="mt-10 border-t border-white/[0.08] pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-              <span>© {new Date().getFullYear()} TRELON Labs · trelonlabs.com</span>
+              <span>© 2027 TRELON Labs · trelonlabs.com</span>
               <nav aria-label="Legal and support links" className="flex flex-wrap items-center justify-center gap-4">
                 <Link href="/privacy" className="transition hover:text-white">
                   Privacy Policy
