@@ -1,0 +1,384 @@
+"""Creative Tools media processing endpoints (Video Editor, Subtitles Burn-In, Format Convert).
+
+Uses the ffmpeg binary already installed in the production container, running inside
+isolated TemporaryDirectory sandboxes with strict file-size and parameter validation.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+
+from backend.auth.dependencies import get_current_user
+from backend.database.models import UserDB
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/v1/tools", tags=["Creative Tools"])
+
+MAX_VIDEO_BYTES = 100 * 1024 * 1024  # 100 MB safety ceiling
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v"}
+FFMPEG_TIMEOUT_SECONDS = 180
+
+ASPECT_RATIO_MAP: dict[str, tuple[int, int]] = {
+    "16:9": (16, 9),
+    "9:16": (9, 16),
+    "1:1": (1, 1),
+    "4:5": (4, 5),
+}
+
+
+def _require_ffmpeg() -> str:
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        raise HTTPException(
+            status_code=503,
+            detail="Media processing engine (ffmpeg) is not available on this server.",
+        )
+    return ffmpeg_bin
+
+
+async def _read_validated_video(upload: UploadFile, tmp_dir: Path) -> Path:
+    filename = upload.filename or "input.mp4"
+    ext = Path(filename).suffix.lower() or ".mp4"
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported video format '{ext}'. Supported: MP4, MOV, WebM, MKV, AVI.",
+        )
+
+    data = await upload.read()
+    if not data:
+        raise HTTPException(status_code=422, detail="Uploaded video file is empty.")
+    if len(data) > MAX_VIDEO_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Video file exceeds the 100 MB limit for Creative Tools.",
+        )
+
+    input_path = tmp_dir / f"input{ext}"
+    input_path.write_bytes(data)
+    return input_path
+
+
+def _run_ffmpeg(cmd: list[str], cwd: Path) -> None:
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=FFMPEG_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        logger.warning("ffmpeg timed out: %s", exc)
+        raise HTTPException(
+            status_code=504,
+            detail="Video processing timed out. Try a shorter clip or lower quality.",
+        ) from exc
+
+    if result.returncode != 0:
+        err_tail = (result.stderr or "").strip().splitlines()[-3:]
+        logger.warning("ffmpeg failed (%s): %s", result.returncode, " | ".join(err_tail))
+        raise HTTPException(
+            status_code=422,
+            detail="Could not process this video file. Please verify the file is a valid video.",
+        )
+
+
+def _build_atempo_chain(speed: float) -> str:
+    """Build valid ffmpeg atempo filter chain (each filter supports 0.5..2.0)."""
+    clamped = max(0.5, min(2.0, speed))
+    return f"atempo={clamped:.3f}"
+
+
+@router.post("/video-edit")
+async def edit_video(
+    video: UploadFile = File(...),
+    start_sec: float = Form(default=0.0),
+    end_sec: float | None = Form(default=None),
+    aspect_ratio: str = Form(default="original"),
+    speed: float = Form(default=1.0),
+    mute: bool = Form(default=False),
+    current_user: UserDB = Depends(get_current_user),
+) -> Response:
+    """Trim, crop aspect ratio, adjust speed, and optionally mute an uploaded video clip."""
+    del current_user
+    ffmpeg = _require_ffmpeg()
+
+    if start_sec < 0:
+        raise HTTPException(status_code=422, detail="start_sec must be >= 0.")
+    if end_sec is not None and end_sec <= start_sec:
+        raise HTTPException(status_code=422, detail="end_sec must be greater than start_sec.")
+    if not (0.5 <= speed <= 2.0):
+        raise HTTPException(status_code=422, detail="speed must be between 0.5 and 2.0.")
+    if aspect_ratio != "original" and aspect_ratio not in ASPECT_RATIO_MAP:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported aspect_ratio '{aspect_ratio}'.",
+        )
+
+    with tempfile.TemporaryDirectory(prefix="trelon_edit_") as tmp:
+        tmp_dir = Path(tmp)
+        input_path = await _read_validated_video(video, tmp_dir)
+        output_path = tmp_dir / "edited.mp4"
+
+        vf_filters: list[str] = []
+        if aspect_ratio in ASPECT_RATIO_MAP:
+            rw, rh = ASPECT_RATIO_MAP[aspect_ratio]
+            vf_filters.append(
+                f"crop='min(iw,ih*{rw}/{rh})':'min(ih,iw*{rh}/{rw})'"
+            )
+        if abs(speed - 1.0) > 0.01:
+            vf_filters.append(f"setpts=PTS/{speed:.3f}")
+        # Ensure even dimensions for H.264 yuv420p compatibility
+        vf_filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
+
+        cmd = [ffmpeg, "-y"]
+        if start_sec > 0:
+            cmd.extend(["-ss", f"{start_sec:.3f}"])
+        if end_sec is not None:
+            cmd.extend(["-to", f"{end_sec:.3f}"])
+        cmd.extend(["-i", str(input_path)])
+        cmd.extend(["-vf", ",".join(vf_filters)])
+
+        if mute:
+            cmd.append("-an")
+        else:
+            if abs(speed - 1.0) > 0.01:
+                cmd.extend(["-af", _build_atempo_chain(speed)])
+            cmd.extend(["-c:a", "aac", "-b:a", "128k"])
+
+        cmd.extend(
+            [
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                "22",
+                "-pix_fmt",
+                "yuv420p",
+                "-movflags",
+                "+faststart",
+                str(output_path),
+            ]
+        )
+
+        _run_ffmpeg(cmd, tmp_dir)
+        out_bytes = output_path.read_bytes()
+
+    return Response(
+        content=out_bytes,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="trelon-edited.mp4"'},
+    )
+
+
+@router.post("/subtitles")
+async def burn_subtitles(
+    video: UploadFile = File(...),
+    srt_content: str = Form(...),
+    font_size: int = Form(default=24),
+    position: str = Form(default="bottom"),
+    style: str = Form(default="classic"),
+    current_user: UserDB = Depends(get_current_user),
+) -> Response:
+    """Burn styled SRT subtitles directly into an uploaded video clip."""
+    del current_user
+    ffmpeg = _require_ffmpeg()
+
+    cleaned_srt = srt_content.strip()
+    if not cleaned_srt:
+        raise HTTPException(status_code=422, detail="Subtitles content must not be empty.")
+    if len(cleaned_srt) > 200_000:
+        raise HTTPException(status_code=422, detail="Subtitles content is too large.")
+
+    clamped_size = max(14, min(48, font_size))
+    alignment_map = {"bottom": 2, "center": 5, "top": 8}
+    alignment = alignment_map.get(position, 2)
+
+    if style == "yellow":
+        force_style = (
+            f"FontName=DejaVu Sans,FontSize={clamped_size},Bold=1,"
+            f"PrimaryColour=&H0038D9FF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,"
+            f"Alignment={alignment},MarginV=28"
+        )
+    elif style == "box":
+        force_style = (
+            f"FontName=DejaVu Sans,FontSize={clamped_size},Bold=1,"
+            f"PrimaryColour=&H00FFFFFF,BackColour=&H99000000,BorderStyle=3,Outline=1,Shadow=0,"
+            f"Alignment={alignment},MarginV=28"
+        )
+    else:
+        force_style = (
+            f"FontName=DejaVu Sans,FontSize={clamped_size},Bold=1,"
+            f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,"
+            f"Alignment={alignment},MarginV=28"
+        )
+
+    with tempfile.TemporaryDirectory(prefix="trelon_subs_") as tmp:
+        tmp_dir = Path(tmp)
+        input_path = await _read_validated_video(video, tmp_dir)
+        srt_path = tmp_dir / "captions.srt"
+        srt_path.write_text(cleaned_srt + "\n", encoding="utf-8")
+        output_path = tmp_dir / "subtitled.mp4"
+
+        # Use relative filename 'captions.srt' with cwd=tmp_dir so Windows/Linux drive colons never break ffmpeg filter syntax
+        vf = f"subtitles=captions.srt:force_style='{force_style}'"
+        cmd = [
+            ffmpeg,
+            "-y",
+            "-i",
+            str(input_path),
+            "-vf",
+            vf,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(output_path),
+        ]
+
+        _run_ffmpeg(cmd, tmp_dir)
+        out_bytes = output_path.read_bytes()
+
+    return Response(
+        content=out_bytes,
+        media_type="video/mp4",
+        headers={"Content-Disposition": 'attachment; filename="trelon-subtitled.mp4"'},
+    )
+
+
+@router.post("/convert")
+async def convert_video_format(
+    video: UploadFile = File(...),
+    target_format: str = Form(default="mp4"),
+    quality: str = Form(default="high"),
+    current_user: UserDB = Depends(get_current_user),
+) -> Response:
+    """Convert uploaded video between MP4, MOV, WebM, and high-quality Animated GIF."""
+    del current_user
+    ffmpeg = _require_ffmpeg()
+
+    fmt = re.sub(r"[^a-z0-9]", "", target_format.lower())
+    if fmt not in {"mp4", "mov", "webm", "gif"}:
+        raise HTTPException(
+            status_code=422,
+            detail="Unsupported target_format. Choose mp4, mov, webm, or gif.",
+        )
+
+    crf_map = {"high": "20", "medium": "24", "compact": "28"}
+    crf = crf_map.get(quality.lower(), "22")
+
+    with tempfile.TemporaryDirectory(prefix="trelon_conv_") as tmp:
+        tmp_dir = Path(tmp)
+        input_path = await _read_validated_video(video, tmp_dir)
+        output_path = tmp_dir / f"converted.{fmt}"
+
+        if fmt == "mp4":
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(input_path),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                crf,
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                "-movflags",
+                "+faststart",
+                str(output_path),
+            ]
+            media_type = "video/mp4"
+        elif fmt == "mov":
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(input_path),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                crf,
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "160k",
+                "-f",
+                "mov",
+                str(output_path),
+            ]
+            media_type = "video/quicktime"
+        elif fmt == "webm":
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(input_path),
+                "-c:v",
+                "libvpx",
+                "-b:v",
+                "2M" if quality == "high" else "1M",
+                "-crf",
+                crf,
+                "-c:a",
+                "libvorbis",
+                str(output_path),
+            ]
+            media_type = "video/webm"
+        else:
+            gif_width = 640 if quality == "high" else (480 if quality == "medium" else 360)
+            gif_fps = 14 if quality == "high" else 10
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(input_path),
+                "-vf",
+                f"fps={gif_fps},scale={gif_width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
+                "-loop",
+                "0",
+                str(output_path),
+            ]
+            media_type = "image/gif"
+
+        _run_ffmpeg(cmd, tmp_dir)
+        out_bytes = output_path.read_bytes()
+
+    base_name = re.sub(r"[^a-zA-Z0-9_-]", "", Path(video.filename or "trelon").stem) or "trelon"
+    return Response(
+        content=out_bytes,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{base_name}-converted.{fmt}"',
+            "X-Converted-Size": str(len(out_bytes)),
+        },
+    )

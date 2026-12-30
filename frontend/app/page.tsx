@@ -22,12 +22,6 @@ import {
   X,
   Sparkles,
   UserRound,
-  Scissors,
-  MessageSquareQuote,
-  Wand2,
-  Maximize2,
-  Film,
-  RefreshCcw,
   FolderKanban,
 } from "lucide-react";
 import HeroCarousel from "./HeroCarousel";
@@ -38,6 +32,11 @@ import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
 import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
+import {
+  CREATIVE_TOOL_LIST,
+  CreativeToolsWorkspace,
+  type ToolId,
+} from "../components/CreativeToolsWorkspace";
 import { startRazorpayCheckout } from "./razorpayCheckout";
 import { useAuthSession } from "./useAuthSession";
 import {
@@ -291,49 +290,11 @@ const TEMPLATE_CARDS: Array<{
   },
 ];
 
-const CREATIVE_TOOLS = [
-  {
-    name: "Video Editor",
-    icon: Scissors,
-    badge: "Essential",
-    description: "Trim, crop, merge and split generated video clips seamlessly.",
-  },
-  {
-    name: "Subtitles",
-    icon: MessageSquareQuote,
-    badge: "Auto AI",
-    description: "Auto-generate, sync, and translate animated video captions.",
-  },
-  {
-    name: "Background Removal",
-    icon: Wand2,
-    badge: "Instant",
-    description: "Remove image & video backgrounds with clean alpha matte export.",
-  },
-  {
-    name: "Image Upscale",
-    icon: Maximize2,
-    badge: "4K Clarity",
-    description: "Enhance keyframes and reference images up to crystal 4K resolution.",
-  },
-  {
-    name: "Frame Extractor",
-    icon: Film,
-    badge: "Precision",
-    description: "Capture exact high-res still frames directly from any video clip.",
-  },
-  {
-    name: "Format Convert",
-    icon: RefreshCcw,
-    badge: "Universal",
-    description: "Convert video assets between MP4, MOV, WebM, ProRes & GIF formats.",
-  },
-];
-
 export default function Home() {
   const router = useRouter();
   const [activeView, setActiveView] = useState<ActiveView>("studio");
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [creationFilter, setCreationFilter] = useState<"All" | "Videos" | "Images" | "Audio" | "Projects">("All");
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -697,34 +658,23 @@ export default function Home() {
 
                 {toolsOpen && (
                   <div className="mt-1 ml-6 flex flex-col gap-1 border-l border-white/10 pl-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("tools")}
-                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
-                    >
-                      Video Editor
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("tools")}
-                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
-                    >
-                      Image Tools
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("tools")}
-                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
-                    >
-                      Audio Tools
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("tools")}
-                      className="rounded-lg px-2 py-1 text-left text-slate-400 hover:text-white"
-                    >
-                      Utilities
-                    </button>
+                    {CREATIVE_TOOL_LIST.map((tool) => (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTool(tool.id);
+                          setActiveView("tools");
+                        }}
+                        className={`rounded-lg px-2 py-1 text-left transition ${
+                          activeView === "tools" && activeTool === tool.id
+                            ? "bg-white/[0.08] font-semibold text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {tool.name}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -1485,44 +1435,11 @@ export default function Home() {
 
             {/* Sub-Screen: Creative Tools */}
             {activeView === "tools" && (
-              <section id="tools" className="space-y-5">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Creative Tools</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Enhance, edit, and repurpose your content.
-                  </p>
-                </div>
-
-                {/* 6 Tool Cards Grid (3x2) matching mockup */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {CREATIVE_TOOLS.map((tool) => (
-                    <div
-                      key={tool.name}
-                      className="rounded-2xl border border-white/10 bg-[#121318] p-5 shadow-lg flex flex-col justify-between transition hover:border-violet-500/40"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <tool.icon className="h-6 w-6 text-violet-400" />
-                          <span className="rounded bg-violet-600/20 px-2 py-0.5 text-[10px] font-semibold text-violet-300">
-                            {tool.badge}
-                          </span>
-                        </div>
-                        <h3 className="mt-3 text-sm font-bold text-white">{tool.name}</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                          {tool.description}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveView("studio")}
-                        className="mt-4 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition"
-                      >
-                        Launch Tool
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
+              <CreativeToolsWorkspace
+                activeTool={activeTool}
+                onSelectTool={setActiveTool}
+                token={token || null}
+              />
             )}
 
             {/* Sub-Screen: Projects */}

@@ -16,6 +16,7 @@ from backend.api.routes import router
 from backend.api.subscription_routes import router as subscription_router
 from backend.api.credit_routes import router as credit_router
 from backend.api.plan_routes import router as plan_router
+from backend.api.tools_routes import router as tools_router
 from backend.api.user_routes import router as user_router
 from backend.config import settings
 from backend.database.connection import SessionLocal
@@ -100,6 +101,7 @@ app.include_router(billing_router)
 app.include_router(subscription_router)
 app.include_router(credit_router)
 app.include_router(plan_router)
+app.include_router(tools_router)
 app.include_router(user_router)
 app.include_router(admin_router)
 app.include_router(admin_model_router)
