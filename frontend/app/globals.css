@@ -580,58 +580,71 @@ details summary::-webkit-details-marker {
 }
 
 /* ============================================================================
- * NEW YEAR 2027 CAMPAIGN BANNER — Champagne Ivory & Royal Gold Gala (Light Mode)
+ * NEW YEAR 2027 CAMPAIGN BANNER — Glacial Sky & Indigo Brand Edition (Light Mode)
+ * Matches the <TrelonLogo /> signature #38BDF8 -> #6366F1 brand gradient
  * ============================================================================ */
 [data-theme="light"] #new-year-2027 {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 45%, #fff7ed 100%) !important;
-  border-color: rgba(217, 119, 6, 0.35) !important;
-  box-shadow: 0 20px 50px -18px rgba(180, 83, 9, 0.18), 0 0 0 1px rgba(217, 119, 6, 0.12) !important;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 48%, #eef2ff 100%) !important;
+  border-color: rgba(56, 189, 248, 0.38) !important;
+  box-shadow: 0 20px 50px -18px rgba(37, 99, 235, 0.14), 0 0 0 1px rgba(99, 102, 241, 0.1) !important;
 }
 
 [data-theme="light"] #new-year-2027 .ny-scrim {
   background: linear-gradient(
     to bottom,
-    rgba(255, 251, 235, 0.42) 0%,
-    rgba(254, 243, 199, 0.45) 55%,
-    rgba(255, 251, 235, 0.82) 100%
+    rgba(240, 249, 255, 0.42) 0%,
+    rgba(224, 242, 254, 0.45) 55%,
+    rgba(238, 242, 255, 0.84) 100%
   ) !important;
 }
 
 [data-theme="light"] #new-year-2027 .ny-gold-shimmer {
-  background-image: linear-gradient(90deg, #92400e 0%, #d97706 50%, #b45309 100%) !important;
+  background-image: linear-gradient(90deg, #0284c7 0%, #2563eb 50%, #4f46e5 100%) !important;
 }
 
 [data-theme="light"] #new-year-2027 h2 {
   text-shadow: none !important;
 }
 
+[data-theme="light"] #new-year-2027 .text-amber-100,
+[data-theme="light"] #new-year-2027 .text-amber-200,
+[data-theme="light"] #new-year-2027 .text-amber-300,
+[data-theme="light"] #new-year-2027 .text-amber-400 {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] #new-year-2027 .bg-amber-400,
+[data-theme="light"] #new-year-2027 .bg-amber-300 {
+  background-color: #0284c7 !important;
+}
+
 [data-theme="light"] #new-year-2027 .bg-black\/55,
 [data-theme="light"] #new-year-2027 .bg-black\/60,
 [data-theme="light"] #new-year-2027 .bg-black\/65 {
   background-color: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(180, 83, 9, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
   color: #0f172a !important;
 }
 
 [data-theme="light"] #new-year-2027 button[class*="from-amber-200"] {
   background-image: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
-  color: #fef3c7 !important;
+  color: #ffffff !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2) !important;
 }
 
 [data-theme="light"] #new-year-2027 .border-b {
-  border-color: rgba(180, 83, 9, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
 }
 
 [data-theme="light"] #new-year-2027 button.group {
   background-color: rgba(255, 255, 255, 0.94) !important;
-  border-color: rgba(180, 83, 9, 0.2) !important;
-  box-shadow: 0 8px 24px -10px rgba(180, 83, 9, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+  box-shadow: 0 8px 24px -10px rgba(37, 99, 235, 0.12) !important;
 }
 
 [data-theme="light"] #new-year-2027 button.group:hover {
   background-color: #ffffff !important;
-  border-color: rgba(217, 119, 6, 0.6) !important;
+  border-color: rgba(37, 99, 235, 0.55) !important;
 }
 
 /* Dark video overlay badges always stay white on dark scrim */

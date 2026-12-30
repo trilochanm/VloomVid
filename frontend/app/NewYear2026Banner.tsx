@@ -234,10 +234,10 @@ function MidnightFireworksBackdrop() {
     ];
 
     const LIGHT_PALETTES = [
-      ["#D97706", "#B45309", "#F59E0B", "#92400E"], // Burnished royal gold
-      ["#E11D48", "#F43F5E", "#D97706", "#FB7185"], // Gala crimson & rose
-      ["#4F46E5", "#2563EB", "#D97706", "#6366F1"], // Royal sapphire & gold
-      ["#EA580C", "#F59E0B", "#B45309", "#FB923C"], // Festive marigold
+      ["#0284C7", "#38BDF8", "#2563EB", "#6366F1"], // TRELON Sky & Indigo
+      ["#4F46E5", "#6366F1", "#38BDF8", "#818CF8"], // Brand Indigo Spark
+      ["#0EA5E9", "#0284C7", "#7C3AED", "#38BDF8"], // Cyan & Violet Burst
+      ["#2563EB", "#0284C7", "#0EA5E9", "#4F46E5"], // Royal Sapphire Gala
     ];
 
     const isLightMode = () =>
@@ -318,11 +318,11 @@ function MidnightFireworksBackdrop() {
     spawnBurst(width * 0.26, height * 0.3, 1);
 
     if (reducedMotion) {
-      ctx.fillStyle = isLightMode() ? "#FFFBEB" : "#08090E";
+      ctx.fillStyle = isLightMode() ? "#F0F9FF" : "#08090E";
       ctx.fillRect(0, 0, width, height);
       for (const s of stars) {
         ctx.fillStyle = isLightMode()
-          ? "rgba(217, 119, 6, 0.35)"
+          ? "rgba(2, 132, 199, 0.35)"
           : "rgba(254, 243, 199, 0.45)";
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -342,25 +342,25 @@ function MidnightFireworksBackdrop() {
 
       // Translucent trail fade creates smooth cinematic motion blur
       ctx.fillStyle = light
-        ? "rgba(255, 251, 235, 0.26)"
+        ? "rgba(240, 249, 255, 0.28)"
         : "rgba(7, 8, 13, 0.22)";
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle warm sky flash when a firework bursts
+      // Subtle sky flash when a firework bursts
       if (skyFlash > 0.005) {
         ctx.fillStyle = light
-          ? `rgba(245, 158, 11, ${skyFlash * 0.14})`
+          ? `rgba(56, 189, 248, ${skyFlash * 0.14})`
           : `rgba(251, 191, 36, ${skyFlash * 0.22})`;
         ctx.fillRect(0, 0, width, height);
         skyFlash *= 0.92;
       }
 
-      // Twinkling starfield / champagne sparkles
+      // Twinkling starfield / sky sparkles
       for (const star of stars) {
         star.phase += star.speed;
         const a = 0.2 + ((Math.sin(star.phase) + 1) / 2) * 0.55;
         ctx.fillStyle = light
-          ? `rgba(217, 119, 6, ${(a * 0.45).toFixed(2)})`
+          ? `rgba(2, 132, 199, ${(a * 0.4).toFixed(2)})`
           : `rgba(255, 250, 235, ${a.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
@@ -388,7 +388,7 @@ function MidnightFireworksBackdrop() {
           const pt = r.trail[t];
           const ratio = (t + 1) / r.trail.length;
           ctx.fillStyle = light
-            ? `rgba(180, 83, 9, ${(ratio * 0.65).toFixed(2)})`
+            ? `rgba(2, 132, 199, ${(ratio * 0.65).toFixed(2)})`
             : `rgba(253, 224, 71, ${(ratio * 0.7).toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 1.4 * ratio, 0, Math.PI * 2);
@@ -396,7 +396,7 @@ function MidnightFireworksBackdrop() {
         }
 
         // Rocket head glow
-        ctx.fillStyle = light ? "#B45309" : "#FFFBEB";
+        ctx.fillStyle = light ? "#2563EB" : "#FFFBEB";
         ctx.beginPath();
         ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
         ctx.fill();
