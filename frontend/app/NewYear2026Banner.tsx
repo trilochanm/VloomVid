@@ -841,13 +841,13 @@ export default function NewYear2027Banner() {
 
       {/* SECTION 3: Cinematic 3-Card Sliding Scene Carousel */}
       <div className="relative pt-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-            <span className="text-amber-300/90">Featured 2027 Scenes</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="hidden sm:inline text-amber-300/90">Featured 2027 Scenes</span>
             {totalSlides > 1 && (
               <>
-                <span aria-hidden="true" className="text-zinc-600">·</span>
-                <span className="font-mono text-zinc-300">
+                <span aria-hidden="true" className="hidden sm:inline text-zinc-600">·</span>
+                <span className="font-mono text-zinc-300 whitespace-nowrap">
                   0{activeSlide + 1} / 0{totalSlides} · {ALL_SLIDE_LABELS[activeSlide] ?? `Slide ${activeSlide + 1}`}
                 </span>
               </>

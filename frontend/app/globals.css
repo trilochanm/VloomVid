@@ -336,27 +336,40 @@ details summary::-webkit-details-marker {
   color: #2563eb;
 }
 
-/* Core obsidian canvas & surface remapping */
-[data-theme="light"] .bg-\[\#09090B\],
-[data-theme="light"] .bg-\[\#09090b\] {
+/* Core obsidian & legacy dark-navy canvas/surface remapping across ALL panels */
+[data-theme="light"] [class*="bg-[#09090B"],
+[data-theme="light"] [class*="bg-[#09090b"],
+[data-theme="light"] [class*="bg-[#040711"] {
   background-color: #f8fafc !important;
 }
 
-[data-theme="light"] .bg-\[\#0C0D10\],
-[data-theme="light"] .bg-\[\#0c0d10\],
-[data-theme="light"] .bg-\[\#101116\],
-[data-theme="light"] .bg-\[\#121318\],
-[data-theme="light"] .bg-\[\#121318\]\/70,
-[data-theme="light"] .bg-\[\#121318\]\/60,
-[data-theme="light"] .bg-\[\#121318\]\/95 {
+[data-theme="light"] [class*="bg-[#0C0D10"],
+[data-theme="light"] [class*="bg-[#0c0d10"],
+[data-theme="light"] [class*="bg-[#101116"],
+[data-theme="light"] [class*="bg-[#121318"],
+[data-theme="light"] [class*="bg-[#0b1020"],
+[data-theme="light"] [class*="bg-[#090f20"],
+[data-theme="light"] [class*="bg-[#0c1527"] {
   background-color: #ffffff !important;
 }
 
-[data-theme="light"] .bg-\[\#0B0C10\],
-[data-theme="light"] .bg-\[\#0B0C10\]\/85,
-[data-theme="light"] .bg-\[\#0B0C10\]\/90,
-[data-theme="light"] .bg-\[\#15171E\],
-[data-theme="light"] .bg-\[\#161820\],
+[data-theme="light"] [class*="bg-[#0B0C10"],
+[data-theme="light"] [class*="bg-[#050914"],
+[data-theme="light"] [class*="bg-[#060913"],
+[data-theme="light"] [class*="bg-[#070b16"],
+[data-theme="light"] [class*="bg-[#070b18"],
+[data-theme="light"] [class*="bg-[#070d18"],
+[data-theme="light"] [class*="bg-[#070e1c"],
+[data-theme="light"] [class*="bg-[#0a1226"],
+[data-theme="light"] [class*="bg-[#0b1931"],
+[data-theme="light"] [class*="bg-[#111d35"],
+[data-theme="light"] [class*="bg-[#15171E"],
+[data-theme="light"] [class*="bg-[#161820"],
+[data-theme="light"] .bg-slate-800,
+[data-theme="light"] .bg-slate-900,
+[data-theme="light"] .bg-slate-950,
+[data-theme="light"] .bg-zinc-900,
+[data-theme="light"] .bg-zinc-950,
 [data-theme="light"] .bg-white\/5,
 [data-theme="light"] .bg-white\/10,
 [data-theme="light"] .bg-white\/\[0\.02\],
@@ -366,6 +379,49 @@ details summary::-webkit-details-marker {
 [data-theme="light"] .bg-white\/\[0\.06\],
 [data-theme="light"] .bg-white\/\[0\.09\] {
   background-color: #f1f5f9 !important;
+}
+
+/* Refine purple shadows & glow borders into crisp corporate neutral elevation */
+[data-theme="light"] [class*="shadow-violet-"],
+[data-theme="light"] [class*="shadow-purple-"],
+[data-theme="light"] [class*="shadow-black"] {
+  --tw-shadow-color: rgba(15, 23, 42, 0.08) !important;
+}
+[data-theme="light"] [class*="border-violet-300"],
+[data-theme="light"] [class*="border-violet-500"] {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Executive corporate sidebar active item in Light Mode */
+[data-theme="light"] aside nav button.bg-white\/\[0\.09\] {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+[data-theme="light"] aside nav button.bg-white\/\[0\.09\] * {
+  color: #ffffff !important;
+}
+
+/* Corporate top announcement bar stays executive obsidian with crisp white/gold */
+[data-theme="light"] header > div:first-child {
+  background: #0f172a !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+[data-theme="light"] header > div:first-child span {
+  color: #f8fafc !important;
+}
+
+/* Crisp obsidian primary CTA buttons in Light Mode (replaces loud pink-purple gradients) */
+[data-theme="light"] button[class*="from-[#7028F5]"],
+[data-theme="light"] a[class*="from-[#7028F5]"] {
+  background-image: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.35) !important;
+}
+[data-theme="light"] button[class*="from-[#7028F5]"]:hover,
+[data-theme="light"] a[class*="from-[#7028F5]"]:hover {
+  background-image: linear-gradient(90deg, #1e293b 0%, #334155 100%) !important;
 }
 
 /* Header & Mobile Bottom Nav bars */

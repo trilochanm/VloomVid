@@ -314,7 +314,7 @@ const TEMPLATE_CARDS: Array<{
     subtitle: "Realistic, relatable ads",
     category: "Ads",
     image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
-    video: "https://videos.pexels.com/video-files/855029/855029-hd_1920_1080_30fps.mp4",
+    video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
     motionCurve: "pan-left",
     prompt: "Authentic selfie-perspective customer review highlighting product benefits with natural smile.",
   },
@@ -629,9 +629,9 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setActiveView("studio")}
-                className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                   activeView === "studio"
-                    ? "bg-[#7928F5] text-white shadow-lg shadow-purple-950/60 font-bold"
+                    ? "bg-white/[0.09] text-white border border-white/[0.06]"
                     : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
@@ -850,16 +850,16 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-6 sm:py-3 w-full max-w-full overflow-hidden">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 py-2 sm:px-6 sm:py-3 w-full max-w-full overflow-hidden">
               {/* Left: Mobile Brand & Corporate Tag */}
-              <div className="flex items-center gap-2 shrink-0 min-w-0">
-                <div className="lg:hidden flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+                <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
                   <MobileNav />
                   <div
                     onClick={() => setActiveView("studio")}
-                    className="flex items-center gap-2 cursor-pointer transition hover:opacity-90"
+                    className="flex items-center gap-1.5 cursor-pointer transition hover:opacity-90"
                   >
-                    <TrelonLogo className="h-[18px] sm:h-6 w-auto" />
+                    <TrelonLogo className="h-[16px] sm:h-6 w-auto" />
                   </div>
                 </div>
                 <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-300">
@@ -940,9 +940,9 @@ export default function Home() {
                     </Link>
                     <Link
                       href="/register"
-                      className="flex lg:hidden min-h-9 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 py-1 text-xs font-bold text-white shadow-md shadow-violet-950/40 whitespace-nowrap transition hover:brightness-110"
+                      className="flex lg:hidden min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white shadow-md shadow-violet-950/40 whitespace-nowrap transition hover:brightness-110"
                     >
-                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      <Sparkles className="h-3 w-3 shrink-0" />
                       <span>Start Free</span>
                     </Link>
                   </>
@@ -1245,8 +1245,7 @@ export default function Home() {
                           motionCurve: "pan-right" as MotionCurve,
                           image:
                             "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
-                          video:
-                            "https://videos.pexels.com/video-files/855029/855029-hd_1920_1080_30fps.mp4",
+                          video: undefined,
                           prompt:
                             "Dynamic vertical Reels hook: slow-motion espresso pour into crystal glass with rising steam, warm sunlit cafe table, ultra-crisp commercial food videography",
                         },
