@@ -22,7 +22,6 @@ import {
   X,
   Sparkles,
   UserRound,
-  FolderKanban,
 } from "lucide-react";
 import HeroCarousel from "./HeroCarousel";
 import NewYear2027Banner from "./NewYear2026Banner";
@@ -37,6 +36,12 @@ import {
   CreativeToolsWorkspace,
   type ToolId,
 } from "../components/CreativeToolsWorkspace";
+import {
+  AssetsView,
+  MyCreationsView,
+  ProjectsView,
+  StudioPreferencesPanel,
+} from "../components/WorkspaceSubViews";
 import { startRazorpayCheckout } from "./razorpayCheckout";
 import { useAuthSession } from "./useAuthSession";
 import {
@@ -154,74 +159,98 @@ const QUICK_START_CARDS: Array<{
 const DISCOVER_ITEMS: Array<{
   id: string;
   title: string;
+  category: string;
+  trending?: boolean;
   duration: string;
   image: string;
   video: string;
   motionCurve: MotionCurve;
+  prompt: string;
 }> = [
   {
     id: "disc-1",
     title: "Deep Space Astronaut",
+    category: "Film",
+    trending: true,
     duration: "0:50",
     image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-spinning-around-the-earth-29351-large.mp4",
     motionCurve: "dolly-in",
+    prompt: "Cinematic orbital shot of an astronaut floating above illuminated Earth at twilight, crisp lens flare, IMAX 70mm film grain.",
   },
   {
     id: "disc-2",
     title: "Electric Hypercar",
+    category: "Ads",
+    trending: true,
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
     motionCurve: "pan-right",
+    prompt: "Sleek electric hypercar gliding down a wet neon metropolitan highway at dusk, low tracking camera shot, luxury automotive commercial.",
   },
   {
     id: "disc-3",
     title: "Studio Model Portrait",
+    category: "Social",
+    trending: true,
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
     video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
     motionCurve: "pan-left",
+    prompt: "Editorial fashion portrait in warm golden-hour studio lighting, subtle slow-motion hair movement, shallow depth of field.",
   },
   {
     id: "disc-4",
     title: "Wild Bengal Tiger",
+    category: "Film",
     duration: "0:05",
     image: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
     motionCurve: "dolly-in",
+    prompt: "Majestic Bengal tiger walking silently through misty emerald jungle at dawn, documentary telephoto lens, natural sunlight rays.",
   },
   {
     id: "disc-5",
     title: "Sunset Pagoda",
+    category: "Product",
     duration: "0:06",
     image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
     motionCurve: "pan-right",
+    prompt: "Serene aerial glide over an ancient hilltop pagoda bathed in amber sunset clouds, tranquil atmospheric mist, cinematic travel reel.",
   },
   {
     id: "disc-6",
     title: "Bioluminescent Bloom",
+    category: "Animation",
+    trending: true,
     duration: "0:16",
     image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
     motionCurve: "pan-left",
+    prompt: "3D macro animation of glowing bioluminescent crystal petals unfolding in slow motion against a dark obsidian backdrop.",
   },
   {
     id: "disc-7",
     title: "Autonomous Android",
+    category: "Product",
     duration: "0:10",
     image: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-tunnel-with-neon-lights-41981-large.mp4",
     motionCurve: "dolly-in",
+    prompt: "Futuristic matte-white humanoid robot turning toward camera in a minimalist robotics lab, soft cyan rim light, product keynote reveal.",
   },
   {
     id: "disc-8",
     title: "Tokyo Cyber Alley",
+    category: "Animation",
+    trending: true,
     duration: "0:08",
     image: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=600&q=80",
     video: "https://assets.mixkit.co/videos/preview/mixkit-festive-fireworks-in-the-night-sky-4168-large.mp4",
     motionCurve: "pan-right",
+    prompt: "Rain-slicked cyberpunk Tokyo alleyway at midnight, glowing holographic billboards reflecting in puddles, smooth dolly forward.",
   },
 ];
 
@@ -295,6 +324,8 @@ export default function Home() {
   const [activeView, setActiveView] = useState<ActiveView>("studio");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+  const [discoverCategory, setDiscoverCategory] = useState<string>("All");
+  const [templateCategory, setTemplateCategory] = useState<string>("All");
   const [creationFilter, setCreationFilter] = useState<"All" | "Videos" | "Images" | "Audio" | "Projects">("All");
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -465,23 +496,38 @@ export default function Home() {
     return () => window.removeEventListener("prismxp:nav-view", handleNavEvent);
   }, []);
 
-  // Handle setting a prompt into VideoGenerator
+  // Handle setting a prompt into Studio (Video, Image, Audio, or Avatar)
   function handleSelectQuickStart(
     prompt: string,
-    mode: "text-to-video" | "image-to-video" = "text-to-video",
+    mode: "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video" = "text-to-video",
     aspectRatio = "9:16",
   ) {
     if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("prismxp:set-prompt", {
-          detail: { prompt, mode, aspectRatio },
-        }),
-      );
-      setActiveView("studio");
-      const consoleElement = document.getElementById("studio-console");
-      if (consoleElement) {
-        consoleElement.scrollIntoView({ behavior: "smooth" });
+      if (mode === "text-to-video" || mode === "image-to-video") {
+        window.dispatchEvent(
+          new CustomEvent("prismxp:set-prompt", {
+            detail: { prompt, mode, aspectRatio },
+          }),
+        );
+      } else {
+        window.dispatchEvent(
+          new CustomEvent("prismxp:apply-template", {
+            detail: {
+              tab: mode,
+              prompt,
+              script: mode === "avatar-video" ? prompt : undefined,
+              aspectRatio,
+            },
+          }),
+        );
       }
+      setActiveView("studio");
+      setTimeout(() => {
+        const consoleElement = document.getElementById("studio-console");
+        if (consoleElement) {
+          consoleElement.scrollIntoView({ behavior: "smooth" });
+        }
+      }, 60);
     }
   }
 
@@ -1267,14 +1313,15 @@ export default function Home() {
                 {/* Filter Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
                   {["All", "Trending", "Film", "Ads", "Animation", "Product", "Social"].map(
-                    (tab, idx) => (
+                    (tab) => (
                       <button
                         key={tab}
                         type="button"
-                        className={`rounded-lg px-3 py-1.5 font-semibold transition ${
-                          idx === 1
-                            ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
-                            : "bg-white/5 text-slate-400 hover:text-white"
+                        onClick={() => setDiscoverCategory(tab)}
+                        className={`shrink-0 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                          discoverCategory === tab
+                            ? "bg-white text-zinc-950"
+                            : "border border-white/10 bg-[#121318] text-zinc-400 hover:text-white"
                         }`}
                       >
                         {tab}
@@ -1283,12 +1330,18 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* 8-Card Responsive Grid */}
+                {/* Responsive Discover Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {DISCOVER_ITEMS.map((item) => (
-                    <div
+                  {DISCOVER_ITEMS.filter((item) => {
+                    if (discoverCategory === "All") return true;
+                    if (discoverCategory === "Trending") return Boolean(item.trending);
+                    return item.category === discoverCategory;
+                  }).map((item) => (
+                    <button
                       key={item.id}
-                      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#121318] transition hover:border-violet-500/50"
+                      type="button"
+                      onClick={() => handleSelectQuickStart(item.prompt, "text-to-video", "9:16")}
+                      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#121318] text-left transition hover:-translate-y-0.5 hover:border-sky-400/50"
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#09090B]">
                         <MotionPreview
@@ -1299,14 +1352,18 @@ export default function Home() {
                           playOnHover
                           className="absolute inset-0 h-full w-full"
                         />
-                        <div className="pointer-events-none absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md">
-                          <span className="text-[10px]">▶</span>
-                        </div>
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                        <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-sm">
+                          {item.category}
+                        </span>
+                        <span className="pointer-events-none absolute bottom-2 left-2 text-xs font-semibold text-white drop-shadow">
+                          {item.title}
+                        </span>
                         <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
                           {item.duration}
                         </span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </section>
@@ -1325,14 +1382,15 @@ export default function Home() {
                 {/* Filter Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
                   {["All", "Ads", "Film", "Social", "Animation", "Business"].map(
-                    (tab, idx) => (
+                    (tab) => (
                       <button
                         key={tab}
                         type="button"
-                        className={`rounded-lg px-3 py-1.5 font-semibold transition ${
-                          idx === 0
-                            ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
-                            : "bg-white/5 text-slate-400 hover:text-white"
+                        onClick={() => setTemplateCategory(tab)}
+                        className={`shrink-0 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                          templateCategory === tab
+                            ? "bg-white text-zinc-950"
+                            : "border border-white/10 bg-[#121318] text-zinc-400 hover:text-white"
                         }`}
                       >
                         {tab}
@@ -1341,9 +1399,11 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* 6 Template Cards Grid */}
+                {/* Template Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {TEMPLATE_CARDS.map((tpl) => (
+                  {TEMPLATE_CARDS.filter(
+                    (tpl) => templateCategory === "All" || tpl.category === templateCategory,
+                  ).map((tpl) => (
                     <div
                       key={tpl.title}
                       className="rounded-2xl border border-white/10 bg-[#121318] overflow-hidden group shadow-lg flex flex-col justify-between"
@@ -1381,56 +1441,12 @@ export default function Home() {
 
             {/* Sub-Screen: My Creations */}
             {activeView === "creations" && (
-              <section id="creations" className="space-y-5">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">My Creations</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    All your generated content and project history.
-                  </p>
-                </div>
-
-                {/* Filter Pills with Honest Counts */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-                  {[
-                    { label: "All (0)", active: true },
-                    { label: "Videos (0)", active: false },
-                    { label: "Images (0)", active: false },
-                    { label: "Audio (0)", active: false },
-                    { label: "Projects (0)", active: false },
-                  ].map((filter) => (
-                    <button
-                      key={filter.label}
-                      type="button"
-                      className={`rounded-lg px-3 py-1.5 font-semibold transition ${
-                        filter.active
-                          ? "bg-violet-600 text-white shadow-md shadow-violet-950/40"
-                          : "bg-white/5 text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {filter.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Honest Empty State */}
-                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121318]/60 px-6 py-12 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
-                    <FolderOpen className="h-6 w-6 text-violet-400" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold text-white">No creations saved</h3>
-                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-                    You have not generated any creative content yet. Start in the Studio to generate your first video or artwork.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView("studio")}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
-                  >
-                    <span>Open Studio</span>
-                    <span>✦</span>
-                  </button>
-                </div>
-              </section>
+              <MyCreationsView
+                token={token || null}
+                isAuthenticated={isAuthenticated}
+                onOpenStudio={() => setActiveView("studio")}
+                onRemix={(prompt, mode) => handleSelectQuickStart(prompt, mode)}
+              />
             )}
 
             {/* Sub-Screen: Creative Tools */}
@@ -1444,66 +1460,15 @@ export default function Home() {
 
             {/* Sub-Screen: Projects */}
             {activeView === "projects" && (
-              <section id="projects" className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-white">Projects</h2>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                      Organize your creative workspaces, teams, and assets.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110"
-                  >
-                    + New Project
-                  </button>
-                </div>
-
-                {/* Honest Empty State for Projects */}
-                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121318]/60 px-6 py-12 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-400 border border-white/10">
-                    <FolderKanban className="h-6 w-6 text-violet-400" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold text-white">No projects created yet</h3>
-                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-                    Organize your videos, generation prompts, and media into shared creative project spaces.
-                  </p>
-                  <button
-                    type="button"
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
-                  >
-                    <span>+ Create First Project</span>
-                  </button>
-                </div>
-              </section>
+              <ProjectsView
+                onLaunchProject={(prompt, aspectRatio) =>
+                  handleSelectQuickStart(prompt, "text-to-video", aspectRatio)
+                }
+              />
             )}
 
             {/* Sub-Screen: Assets */}
-            {activeView === "assets" && (
-              <section id="assets" className="space-y-5">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-white">Assets</h2>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                    Manage your uploaded media, logos, audio stems, and character references.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border-2 border-dashed border-white/15 bg-[#121318]/60 p-8 text-center">
-                  <Images className="h-8 w-8 text-violet-400 mx-auto" />
-                  <h3 className="mt-2 text-sm font-bold text-white">Asset Media Library</h3>
-                  <p className="mt-1 text-xs text-slate-400 max-w-sm mx-auto">
-                    Drag and drop logos, audio stems, and character photos here to reuse across generations.
-                  </p>
-                  <button
-                    type="button"
-                    className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
-                  >
-                    Upload Media Asset
-                  </button>
-                </div>
-              </section>
-            )}
+            {activeView === "assets" && <AssetsView token={token || null} />}
 
             {/* Sub-Screen: Plans & Billing */}
             {activeView === "billing" && (
@@ -1841,6 +1806,8 @@ export default function Home() {
                     </p>
                   </Link>
                 </div>
+
+                <StudioPreferencesPanel />
               </section>
             )}
 
