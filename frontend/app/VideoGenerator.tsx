@@ -230,7 +230,7 @@ export default function VideoGenerator() {
   const [mode, setMode] = useState<VideoMode>("text-to-video");
   const [activeTab, setActiveTab] = useState<
     "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video"
-  >("text-to-video");
+  >("image-gen");
   const [options, setOptions] = useState<VideoOption[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [turboMode, setTurboMode] = useState(true);
@@ -1037,20 +1037,8 @@ export default function VideoGenerator() {
   return (
     <>
       <div className="w-full max-w-full overflow-hidden rounded-3xl border-2 border-[#A42BFF] shadow-[0_0_35px_rgba(164,43,255,0.22)] bg-[#0C1226]/95 backdrop-blur-xl transition-all">
-        {/* Mobile Mode Selector (4 buttons matching Mobile Mockup) */}
+        {/* Mobile Mode Selector (Image 1st, then Video, Audio, Avatar) */}
         <div className="grid grid-cols-4 gap-1.5 border-b border-white/[0.08] bg-[#070b16] p-2 sm:hidden">
-          <button
-            type="button"
-            onClick={() => handleModeSelect("text-to-video")}
-            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
-              activeTab === "text-to-video" || activeTab === "image-to-video"
-                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <Video className="h-[18px] w-[18px]" />
-            <span>Video</span>
-          </button>
           <button
             type="button"
             onClick={() => handleModeSelect("image-gen")}
@@ -1062,6 +1050,18 @@ export default function VideoGenerator() {
           >
             <ImageIcon className="h-[18px] w-[18px]" />
             <span>Image</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeSelect("text-to-video")}
+            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
+              activeTab === "text-to-video" || activeTab === "image-to-video"
+                ? "border border-purple-500 bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-lg shadow-purple-950/50"
+                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
+            }`}
+          >
+            <Video className="h-[18px] w-[18px]" />
+            <span>Video</span>
           </button>
           <button
             type="button"
@@ -1089,14 +1089,27 @@ export default function VideoGenerator() {
           </button>
         </div>
 
-        {/* Desktop Mode Selector (5 tabs matching locked design) */}
+        {/* Desktop Mode Selector (Image 1st, then Text to Video, Image to Video, Audio, Avatar) */}
         <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap border-b border-white/[0.08] bg-[#070b16] p-3">
           <button
             type="button"
-            onClick={() => handleModeSelect("text-to-video")}
+            onClick={() => handleModeSelect("image-gen")}
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
-              activeTab === "text-to-video"
+              activeTab === "image-gen"
                 ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60"
+                : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <ImageIcon className="h-4 w-4 shrink-0" />
+            <span>Image Generation</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleModeSelect("text-to-video")}
+            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "text-to-video"
+                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1115,19 +1128,6 @@ export default function VideoGenerator() {
           >
             <ImagePlay className="h-4 w-4 shrink-0" />
             <span>Image to Video</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeSelect("image-gen")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "image-gen"
-                ? "bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] text-white shadow-lg shadow-purple-950/60 font-bold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <ImageIcon className="h-4 w-4 shrink-0" />
-            <span>Image Generation</span>
           </button>
 
           <button

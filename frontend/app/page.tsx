@@ -944,8 +944,8 @@ export default function Home() {
                   </button>
                   {(
                     [
-                      { mode: "text-to-video", label: "Video" },
                       { mode: "image-gen", label: "Images" },
+                      { mode: "text-to-video", label: "Video" },
                       { mode: "audio-gen", label: "Audio & Odia" },
                       { mode: "avatar-video", label: "Avatar" },
                     ] as const

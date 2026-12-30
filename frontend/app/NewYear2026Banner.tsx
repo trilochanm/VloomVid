@@ -46,21 +46,6 @@ type NewYearTemplate = {
 
 const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
   {
-    id: "corp-video-2027",
-    title: "Corporate Greeting Video",
-    badge: "Video · 16:9",
-    category: "corporate",
-    tab: "text-to-video",
-    aspectRatio: "16:9",
-    buildPayload: (brandName) => ({
-      tab: "text-to-video",
-      aspectRatio: "16:9",
-      prompt: `Luxury corporate New Year 2027 video greeting${
-        brandName ? ` from ${brandName}` : ""
-      }, shimmering golden champagne bokeh particles forming sleek 3D metallic '2027' on deep midnight navy silk background, warm cinematic lens flare, executive celebration aesthetic, clean corner space for company logo`,
-    }),
-  },
-  {
     id: "corp-card-2027",
     title: "Corporate Greeting Card",
     badge: "Image · Recraft V3",
@@ -75,6 +60,21 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
       prompt: `Executive luxury corporate greeting card with crisp gold-foil serif typography reading 'HAPPY NEW YEAR 2027'${
         brandName ? ` and '${brandName}' at the bottom` : ""
       }, deep royal navy textured background, subtle golden geometric fireworks lines, minimal modern editorial graphic design`,
+    }),
+  },
+  {
+    id: "corp-video-2027",
+    title: "Corporate Greeting Video",
+    badge: "Video · 16:9",
+    category: "corporate",
+    tab: "text-to-video",
+    aspectRatio: "16:9",
+    buildPayload: (brandName) => ({
+      tab: "text-to-video",
+      aspectRatio: "16:9",
+      prompt: `Luxury corporate New Year 2027 video greeting${
+        brandName ? ` from ${brandName}` : ""
+      }, shimmering golden champagne bokeh particles forming sleek 3D metallic '2027' on deep midnight navy silk background, warm cinematic lens flare, executive celebration aesthetic, clean corner space for company logo`,
     }),
   },
   {
@@ -98,21 +98,6 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
     },
   },
   {
-    id: "whatsapp-reel-2027",
-    title: "WhatsApp & Reels Wishes",
-    badge: "Video · 9:16",
-    category: "personal",
-    tab: "text-to-video",
-    aspectRatio: "9:16",
-    buildPayload: (brandName) => ({
-      tab: "text-to-video",
-      aspectRatio: "9:16",
-      prompt: `Vibrant vertical 9:16 New Year 2027 celebration reel${
-        brandName ? ` by ${brandName}` : ""
-      }, dazzling golden and violet fireworks bursting over a glowing city skyline at midnight, floating sparkling lanterns, joyful festive atmosphere, ultra-crisp cinematic motion`,
-    }),
-  },
-  {
     id: "festive-card-2027",
     title: "Festive 2027 Greeting Card",
     badge: "Image · 1 Credit",
@@ -127,6 +112,21 @@ const NEW_YEAR_TEMPLATES: NewYearTemplate[] = [
       prompt: `Warm festive New Year 2027 greeting illustration${
         brandName ? ` signed by ${brandName}` : ""
       }, glowing golden sparklers, fairy lights, festive marigold and champagne gold accents against a starry indigo night sky, joyful celebration postcard aesthetic`,
+    }),
+  },
+  {
+    id: "whatsapp-reel-2027",
+    title: "WhatsApp & Reels Wishes",
+    badge: "Video · 9:16",
+    category: "personal",
+    tab: "text-to-video",
+    aspectRatio: "9:16",
+    buildPayload: (brandName) => ({
+      tab: "text-to-video",
+      aspectRatio: "9:16",
+      prompt: `Vibrant vertical 9:16 New Year 2027 celebration reel${
+        brandName ? ` by ${brandName}` : ""
+      }, dazzling golden and violet fireworks bursting over a glowing city skyline at midnight, floating sparkling lanterns, joyful festive atmosphere, ultra-crisp cinematic motion`,
     }),
   },
   {
