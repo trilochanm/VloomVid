@@ -465,14 +465,26 @@ details summary::-webkit-details-marker {
   font-weight: 700 !important;
 }
 
-/* Corporate top announcement bar stays executive obsidian with crisp white/gold */
+/* Corporate top announcement bar stays executive obsidian with crisp white/sky/gold */
 [data-theme="light"] header > div:first-child {
-  background: #0f172a !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: #0b0d14 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
   color: #f8fafc !important;
 }
-[data-theme="light"] header > div:first-child span {
+[data-theme="light"] header > div:first-child .text-white,
+[data-theme="light"] header > div:first-child .text-zinc-100,
+[data-theme="light"] header > div:first-child .text-zinc-300 {
   color: #f8fafc !important;
+}
+[data-theme="light"] header > div:first-child .text-amber-300 {
+  color: #fcd34d !important;
+}
+[data-theme="light"] header > div:first-child .text-sky-300 {
+  color: #7dd3fc !important;
+}
+[data-theme="light"] header > div:first-child .bg-white\/10 {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
 /* Crisp obsidian primary CTA buttons in Light Mode (replaces loud pink-purple gradients) */

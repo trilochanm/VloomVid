@@ -31,6 +31,7 @@ import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { NewYearSaleRibbon } from "../components/NewYearSaleRibbon";
 import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
 import {
   RECENT_CREATION_SAMPLES,
@@ -774,32 +775,13 @@ export default function Home() {
         <div className="flex-1 min-w-0 flex flex-col w-full">
           {/* Top Corporate Utility Header + New Year 2027 Executive Ribbon */}
           <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/95 backdrop-blur-xl shadow-lg shadow-black/30">
-            {/* Slim Corporate New Year 2027 Announcement Bar */}
-            <div className="border-b border-amber-400/25 bg-gradient-to-r from-[#181130] via-[#241734] to-[#181130] px-3 py-1.5 sm:px-6">
-              <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 text-xs sm:text-[13px]">
-                <span className="truncate font-semibold text-amber-100">
-                  <span className="font-extrabold text-amber-300">✨ New Year 2027:</span>{" "}
-                  <span className="sm:hidden">Corporate &amp; Personal Greetings</span>
-                  <span className="hidden sm:inline">
-                    Corporate &amp; Personal AI Greetings in English, Hindi &amp; Odia
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveView("studio");
-                    window.setTimeout(() => {
-                      document
-                        .getElementById("new-year-2027")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }, 60);
-                  }}
-                  className="shrink-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-400 px-3 py-1 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-sm transition hover:brightness-110 active:scale-95"
-                >
-                  Create →
-                </button>
-              </div>
-            </div>
+            {/* Slim New Year Sale Countdown Ribbon */}
+            <NewYearSaleRibbon
+              onClaimOffer={() => {
+                setActiveView("billing");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
 
             <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 py-2 sm:px-6 sm:py-3 w-full max-w-full overflow-hidden">
               {/* Left: Mobile Brand & Corporate Tag */}
