@@ -567,7 +567,7 @@ const TAB_HEADLINES: Record<FilterTab, readonly HeadlineItem[]> = {
 function formatCountdown(targetMs: number, nowMs: number): { isLive: boolean; label: string } {
   const diff = targetMs - nowMs;
   if (diff <= 0) {
-    return { isLive: true, label: "HAPPY NEW YEAR 2027" };
+    return { isLive: true, label: "CELEBRATION LIVE" };
   }
   const totalSeconds = Math.floor(diff / 1000);
   const days = Math.floor(totalSeconds / 86400);
@@ -748,7 +748,7 @@ export default function NewYear2027Banner() {
               </div>
 
               {countdown && (
-                <div className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/15 bg-black/60 px-2 py-0.5 sm:px-3 sm:py-1 font-mono text-[10px] sm:text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
+                <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
                   <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
                     <span className="relative inline-flex h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-amber-400" />
