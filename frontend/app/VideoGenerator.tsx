@@ -25,11 +25,15 @@ import {
   Info,
   Clock,
   Crop,
+  FileText,
+  Package,
+  Clapperboard,
 } from "lucide-react";
 import AuthCard from "./AuthCard";
 import AudioGeneratorPanel from "./AudioGeneratorPanel";
 import AvatarGeneratorPanel from "./AvatarGeneratorPanel";
 import ImageGeneratorPanel from "./ImageGeneratorPanel";
+import ScriptGeneratorPanel from "./ScriptGeneratorPanel";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import UpgradeModal from "./UpgradeModal";
 import {
@@ -40,7 +44,18 @@ import {
 } from "./useAuthSession";
 
 export type VideoMode = "text-to-video" | "image-to-video";
-export type StudioTab = "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video";
+export type VideoSubMode =
+  | "text-to-video"
+  | "image-to-video"
+  | "product-ad"
+  | "script-to-video";
+export type StudioTab =
+  | "text-to-video"
+  | "image-to-video"
+  | "image-gen"
+  | "audio-gen"
+  | "avatar-video"
+  | "script-gen";
 
 export type VideoOption = {
   mode: VideoMode;
@@ -241,9 +256,10 @@ const I2V_RUNNING_PROMPTS = [
 
 export default function VideoGenerator() {
   const [mode, setMode] = useState<VideoMode>("text-to-video");
-  const [activeTab, setActiveTab] = useState<
-    "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video"
-  >("image-gen");
+  const [videoSubMode, setVideoSubMode] = useState<VideoSubMode>("text-to-video");
+  const [cameraMotion, setCameraMotion] = useState<string>("Slow Push-In");
+  const [lightingStyle, setLightingStyle] = useState<string>("Studio Softbox");
+  const [activeTab, setActiveTab] = useState<StudioTab>("image-gen");
   const [options, setOptions] = useState<VideoOption[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [turboMode, setTurboMode] = useState(true);
@@ -740,9 +756,7 @@ export default function VideoGenerator() {
     chooseImage(event.dataTransfer.files[0]);
   }
 
-  function handleModeSelect(
-    selectedTab: "text-to-video" | "image-to-video" | "image-gen" | "audio-gen" | "avatar-video",
-  ) {
+  function handleModeSelect(selectedTab: StudioTab) {
     setActiveTab(selectedTab);
     setError("");
     if (typeof window !== "undefined") {
@@ -902,10 +916,17 @@ export default function VideoGenerator() {
         setBrandLogoId(resolvedLogoId);
       }
 
+      const effectivePrompt =
+        videoSubMode === "product-ad"
+          ? `${prompt.trim()}. Commercial product advertisement with ${cameraMotion} camera movement, ${lightingStyle} lighting, ultra-crisp 4K D2C studio polish.`
+          : videoSubMode === "script-to-video"
+            ? `${prompt.trim()}. Multi-beat narrative pacing with smooth cinematic transitions, expressive visual storytelling, synchronized sound design.`
+            : prompt.trim();
+
       let response: Response;
       if (mode === "image-to-video" && image) {
         const body = new FormData();
-        body.set("prompt", prompt);
+        body.set("prompt", effectivePrompt);
         body.set("provider", selectedOption.provider);
         body.set("model", selectedOption.model);
         body.set("duration_seconds", String(duration));
@@ -936,7 +957,7 @@ export default function VideoGenerator() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            prompt,
+            prompt: effectivePrompt,
             provider: selectedOption.provider,
             model: selectedOption.model,
             duration_seconds: duration,
@@ -1090,59 +1111,87 @@ export default function VideoGenerator() {
   return (
     <>
       <div className="w-full max-w-full overflow-hidden rounded-3xl border border-white/[0.09] bg-[#121318] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] transition-all">
-        {/* Mobile Mode Selector (Image 1st, then Video, Audio, Avatar) */}
-        <div className="grid grid-cols-4 gap-1.5 border-b border-white/[0.07] bg-[#0C0D10] p-2 sm:hidden">
+        {/* Mobile Mode Selector: 4 distinct icon + text tiles visible, swipe/slide for additional modes */}
+        <div
+          role="tablist"
+          aria-label="Studio generation modes"
+          className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth border-b border-white/[0.07] bg-[#0C0D10] p-2 sm:hidden"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "image-gen"}
             onClick={() => handleModeSelect("image-gen")}
-            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
+            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
               activeTab === "image-gen"
                 ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
-            <ImageIcon className="h-[18px] w-[18px]" />
-            <span>Image</span>
+            <ImageIcon className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">Image</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={
+              activeTab === "text-to-video" || activeTab === "image-to-video"
+            }
             onClick={() => handleModeSelect("text-to-video")}
-            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
+            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
               activeTab === "text-to-video" || activeTab === "image-to-video"
                 ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
-            <Video className="h-[18px] w-[18px]" />
-            <span>Video</span>
+            <Video className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">Video</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "audio-gen"}
             onClick={() => handleModeSelect("audio-gen")}
-            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
+            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
               activeTab === "audio-gen"
                 ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
-            <AudioLines className="h-[18px] w-[18px]" />
-            <span>Audio</span>
+            <AudioLines className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">Audio</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "avatar-video"}
             onClick={() => handleModeSelect("avatar-video")}
-            className={`flex h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition ${
+            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
               activeTab === "avatar-video"
                 ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
                 : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
             }`}
           >
-            <UserRound className="h-[18px] w-[18px]" />
-            <span>Avatar</span>
+            <UserRound className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">Avatar</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "script-gen"}
+            onClick={() => handleModeSelect("script-gen")}
+            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
+              activeTab === "script-gen"
+                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
+                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
+            }`}
+          >
+            <FileText className="h-[18px] w-[18px] shrink-0" />
+            <span className="truncate">Script</span>
           </button>
         </div>
 
-        {/* Desktop Mode Selector (Image 1st, then Text to Video, Image to Video, Audio, Avatar) */}
+        {/* Desktop Mode Selector (Image, Video, Audio, Avatar, Script & Storyboard) */}
         <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap border-b border-white/[0.08] bg-[#0B0C10] p-3">
           <button
             type="button"
@@ -1159,28 +1208,19 @@ export default function VideoGenerator() {
 
           <button
             type="button"
-            onClick={() => handleModeSelect("text-to-video")}
+            onClick={() =>
+              handleModeSelect(
+                activeTab === "image-to-video" ? "image-to-video" : "text-to-video",
+              )
+            }
             className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "text-to-video"
+              activeTab === "text-to-video" || activeTab === "image-to-video"
                 ? "bg-white text-zinc-950 shadow-sm font-semibold"
                 : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Video className="h-4 w-4 shrink-0" />
-            <span>Text to Video</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeSelect("image-to-video")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "image-to-video"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <ImagePlay className="h-4 w-4 shrink-0" />
-            <span>Image to Video</span>
+            <span>Video Generation</span>
           </button>
 
           <button
@@ -1211,6 +1251,22 @@ export default function VideoGenerator() {
               BETA
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleModeSelect("script-gen")}
+            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "script-gen"
+                ? "bg-white text-zinc-950 shadow-sm font-semibold"
+                : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            <span>Script &amp; Storyboard</span>
+            <span className="rounded-full bg-emerald-400/15 border border-emerald-400/25 px-2 py-0.5 text-[9px] font-semibold text-emerald-300 uppercase tracking-wider">
+              FREE
+            </span>
+          </button>
         </div>
 
         {/* Main Console Body */}
@@ -1227,6 +1283,7 @@ export default function VideoGenerator() {
               onOpenUpgrade={() => setUpgradeModalOpen(true)}
               onSessionExpired={() => setToken("")}
               onAnimateImage={(file, promptText) => {
+                setVideoSubMode("image-to-video");
                 handleModeSelect("image-to-video");
                 chooseImage(file);
                 if (promptText) {
@@ -1258,50 +1315,171 @@ export default function VideoGenerator() {
               onOpenUpgrade={() => setUpgradeModalOpen(true)}
               onSessionExpired={() => setToken("")}
             />
+          ) : activeTab === "script-gen" ? (
+            <ScriptGeneratorPanel
+              onSendToVideo={(videoPrompt) => {
+                setVideoSubMode("script-to-video");
+                setGenerateAudio(true);
+                handleModeSelect("text-to-video");
+                setPrompt(videoPrompt);
+              }}
+              onSendToImage={(imagePrompt) => {
+                setExternalTemplate({
+                  tab: "image-gen",
+                  prompt: imagePrompt,
+                  aspectRatio: "16:9",
+                });
+                handleModeSelect("image-gen");
+              }}
+              onSendToAudio={(scriptText) => {
+                setExternalTemplate({
+                  tab: "audio-gen",
+                  prompt: scriptText,
+                });
+                handleModeSelect("audio-gen");
+              }}
+              onSendToAvatar={(scriptText) => {
+                setExternalTemplate({
+                  tab: "avatar-video",
+                  prompt: scriptText,
+                });
+                handleModeSelect("avatar-video");
+              }}
+            />
           ) : (
             <>
-          {/* Explicit Text-to-Video vs. Image-to-Video Segmented Toggle (mobile only; desktop has separate top tabs) */}
+          {/* Video Mode Sub-buttons (Text to Video, Image to Video, Product Ad, Script to Video) */}
           {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
-            <div className="mb-3 flex md:hidden flex-wrap items-center justify-between gap-2">
-              <div
-                role="tablist"
-                aria-label="Video generation mode"
-                className="inline-flex rounded-full border border-white/10 bg-[#0B0C10] p-0.5"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "text-to-video"}
-                  onClick={() => handleModeSelect("text-to-video")}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    mode === "text-to-video"
-                      ? "bg-white text-zinc-950 shadow-sm"
-                      : "text-slate-400 hover:text-white"
-                  }`}
+            <div className="mb-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  role="tablist"
+                  aria-label="Video generation mode"
+                  className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
                 >
-                  <Video className="h-3 w-3 shrink-0" />
-                  <span>Text to Video</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "image-to-video"}
-                  onClick={() => handleModeSelect("image-to-video")}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    mode === "image-to-video"
-                      ? "bg-white text-zinc-950 shadow-sm"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <ImagePlay className="h-3 w-3 shrink-0" />
-                  <span>Image to Video</span>
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={videoSubMode === "text-to-video"}
+                    onClick={() => {
+                      setVideoSubMode("text-to-video");
+                      handleModeSelect("text-to-video");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      videoSubMode === "text-to-video"
+                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <Video className="h-3 w-3 shrink-0" />
+                    <span>Text to Video</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={videoSubMode === "image-to-video"}
+                    onClick={() => {
+                      setVideoSubMode("image-to-video");
+                      handleModeSelect("image-to-video");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      videoSubMode === "image-to-video"
+                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <ImagePlay className="h-3 w-3 shrink-0" />
+                    <span>Image to Video</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={videoSubMode === "product-ad"}
+                    onClick={() => {
+                      setVideoSubMode("product-ad");
+                      handleModeSelect(image ? "image-to-video" : "text-to-video");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      videoSubMode === "product-ad"
+                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <Package className="h-3 w-3 shrink-0" />
+                    <span>Product Ad</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={videoSubMode === "script-to-video"}
+                    onClick={() => {
+                      setVideoSubMode("script-to-video");
+                      setGenerateAudio(true);
+                      handleModeSelect("text-to-video");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      videoSubMode === "script-to-video"
+                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <Clapperboard className="h-3 w-3 shrink-0" />
+                    <span>Script to Video</span>
+                  </button>
+                </div>
+                <span className="hidden sm:inline text-[11px] text-slate-400">
+                  {videoSubMode === "image-to-video"
+                    ? "Animate a product photo or start frame"
+                    : videoSubMode === "product-ad"
+                      ? "D2C commercial with camera motion & lighting controls"
+                      : videoSubMode === "script-to-video"
+                        ? "Narrative scene video with synced audio enabled"
+                        : "Generate fresh scenes from text"}
+                </span>
               </div>
-              <span className="hidden sm:inline text-[11px] text-slate-400">
-                {mode === "image-to-video"
-                  ? "Animate a product photo or start frame"
-                  : "Generate fresh scenes from text"}
-              </span>
+
+              {videoSubMode === "product-ad" && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-[11px]">
+                  <span className="font-semibold uppercase tracking-wider text-slate-400">
+                    Camera:
+                  </span>
+                  {(["Slow Push-In", "Orbit 360°", "Macro Reveal", "Dynamic Tracking"] as const).map(
+                    (motion) => (
+                      <button
+                        key={motion}
+                        type="button"
+                        onClick={() => setCameraMotion(motion)}
+                        className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                          cameraMotion === motion
+                            ? "bg-sky-500/20 border border-sky-400/50 text-sky-300"
+                            : "border border-white/10 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {motion}
+                      </button>
+                    ),
+                  )}
+                  <span className="ml-1 font-semibold uppercase tracking-wider text-slate-400">
+                    Lighting:
+                  </span>
+                  {(["Studio Softbox", "Golden Hour", "Dark Marble", "Neon Glow"] as const).map(
+                    (light) => (
+                      <button
+                        key={light}
+                        type="button"
+                        onClick={() => setLightingStyle(light)}
+                        className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                          lightingStyle === light
+                            ? "bg-violet-500/20 border border-violet-400/50 text-violet-300"
+                            : "border border-white/10 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {light}
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
             </div>
           )}
 

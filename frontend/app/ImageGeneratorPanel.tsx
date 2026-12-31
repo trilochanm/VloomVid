@@ -7,6 +7,9 @@ import {
   Image as ImageIcon,
   ImagePlay,
   Layers,
+  LayoutTemplate,
+  Package,
+  PenTool,
   SlidersHorizontal,
   Sparkles,
   Zap,
@@ -93,6 +96,53 @@ const IMAGE_PRESETS: ImagePreset[] = [
   },
 ];
 
+type ImageSubMode = "standard" | "product" | "logo" | "poster";
+
+const IMAGE_SUB_MODES: Array<{
+  id: ImageSubMode;
+  label: string;
+  icon: typeof ImageIcon;
+  defaultRatio: string;
+  styleHint: string;
+  placeholder: string;
+}> = [
+  {
+    id: "standard",
+    label: "Text to Image",
+    icon: ImageIcon,
+    defaultRatio: "16:9",
+    styleHint: "",
+    placeholder: "Describe any scene, portrait, or concept in detail...",
+  },
+  {
+    id: "product",
+    label: "Product Shots",
+    icon: Package,
+    defaultRatio: "1:1",
+    styleHint:
+      "commercial studio product photography, clean podium lighting, sharp focus, ultra-crisp 8k advertising packshot",
+    placeholder: "Describe your product, surface material, and lighting mood...",
+  },
+  {
+    id: "logo",
+    label: "Logo & Brand",
+    icon: PenTool,
+    defaultRatio: "1:1",
+    styleHint:
+      "minimalist vector brand logo design, clean geometric shapes, balanced negative space, crisp flat presentation",
+    placeholder: "Describe your brand name, symbol idea, and color palette...",
+  },
+  {
+    id: "poster",
+    label: "Posters & Thumbnails",
+    icon: LayoutTemplate,
+    defaultRatio: "16:9",
+    styleHint:
+      "high-contrast viral thumbnail & editorial poster composition, bold focal subject, dramatic rim lighting, clean layout",
+    placeholder: "Describe your YouTube thumbnail, event flyer, or campaign poster...",
+  },
+];
+
 const INR_PER_CREDIT = 0.86;
 
 async function readErrorMessage(response: Response): Promise<string> {
@@ -135,6 +185,7 @@ export default function ImageGeneratorPanel({
   const [qualityTier, setQualityTier] = useState<"standard" | "hd">("standard");
   const [numImages, setNumImages] = useState<number>(1);
   const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [imageSubMode, setImageSubMode] = useState<ImageSubMode>("standard");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -260,6 +311,12 @@ export default function ImageGeneratorPanel({
           ? crypto.randomUUID()
           : `img-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
+      const activeModeMeta = IMAGE_SUB_MODES.find((m) => m.id === imageSubMode);
+      const effectivePrompt =
+        activeModeMeta && activeModeMeta.styleHint
+          ? `${prompt.trim()}, ${activeModeMeta.styleHint}`
+          : prompt.trim();
+
       const response = await fetch("/api/v1/images", {
         method: "POST",
         headers: {
@@ -268,7 +325,7 @@ export default function ImageGeneratorPanel({
           "Idempotency-Key": idempotencyKey,
         },
         body: JSON.stringify({
-          prompt: prompt.trim(),
+          prompt: effectivePrompt,
           model: selectedOption.model,
           aspect_ratio: aspectRatio,
           quality_tier: effectiveTier,
@@ -346,10 +403,41 @@ export default function ImageGeneratorPanel({
 
   return (
     <div className="space-y-4">
-      {/* Quick Presets Bar */}
-      <div className="relative">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-6 no-scrollbar">
-          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
+      {/* Image Sub-Modes + Quick Presets Bar (matching Audio & Video Generation) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Image generation mode"
+          className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
+        >
+          {IMAGE_SUB_MODES.map(({ id, label, icon: Icon, defaultRatio }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={imageSubMode === id}
+              onClick={() => {
+                setImageSubMode(id);
+                if (
+                  selectedOption?.supported_aspect_ratios.includes(defaultRatio)
+                ) {
+                  setAspectRatio(defaultRatio);
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                imageSubMode === id
+                  ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Icon className="h-3 w-3 shrink-0" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Quick Picks:
           </span>
           {IMAGE_PRESETS.map((preset) => {
@@ -359,7 +447,7 @@ export default function ImageGeneratorPanel({
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                   isSelected
                     ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/50"
                     : "border-white/10 bg-[#070b16] text-slate-300 hover:border-violet-500/40 hover:text-white"

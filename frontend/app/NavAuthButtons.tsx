@@ -34,20 +34,14 @@ export default function NavAuthButtons() {
     );
   }
 
-  // Authenticated state
+  // Authenticated state (My Creations is already in the sidebar & bottom nav)
   if (token && (isValidated || networkError)) {
     return (
       <div className="flex shrink-0 items-center gap-2">
-        <Link
-          href="/dashboard"
-          className="hidden rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-violet-400 hover:text-white sm:inline-flex"
-        >
-          My Creations
-        </Link>
         <button
           type="button"
           onClick={logout}
-          className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white hover:text-white sm:rounded-xl sm:px-3 sm:py-1.5"
+          className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white hover:text-white sm:rounded-xl"
         >
           Sign out
         </button>

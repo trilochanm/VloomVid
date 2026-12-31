@@ -52,6 +52,61 @@ pre,
 
 a {
   text-decoration: none;
+  transition:
+    color 0.16s ease,
+    text-decoration-color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease,
+    filter 0.16s ease;
+}
+
+/* Distinct mouseover & keyboard focus states for text hyperlinks (Dark Mode default) */
+a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):hover,
+a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):focus-visible,
+footer nav a:hover,
+footer nav a:focus-visible,
+footer nav button:hover,
+footer nav button:focus-visible {
+  color: #38bdf8 !important;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(56, 189, 248, 0.85);
+}
+
+a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):active,
+footer nav a:active,
+footer nav button:active {
+  color: #7dd3fc !important;
+}
+
+/* Distinct mouseover states for pill, outline, and card hyperlinks (Dark Mode default) */
+a[class*="rounded-"]:not([class*="from-"]):not(.bg-white):not(.bg-violet-600):not([class*="bg-gradient-"]):hover,
+a[class*="rounded-"]:not([class*="from-"]):not(.bg-white):not(.bg-violet-600):not([class*="bg-gradient-"]):focus-visible {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  background-color: rgba(56, 189, 248, 0.1) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.28);
+  transform: translateY(-1px);
+}
+
+/* Distinct mouseover elevation for primary gradient & solid CTA hyperlinks */
+a[class*="from-"]:hover,
+a[class*="from-"]:focus-visible,
+a.bg-white:hover,
+a.bg-white:focus-visible,
+a.bg-violet-600:hover,
+a.bg-violet-600:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -6px rgba(99, 102, 241, 0.42);
+  filter: brightness(1.07);
+}
+
+a:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.7);
+  outline-offset: 3px;
 }
 
 button,
@@ -402,6 +457,14 @@ details summary::-webkit-details-marker {
   color: #ffffff !important;
 }
 
+/* Active submenu item under Tools in Light Mode: crisp cobalt highlight */
+[data-theme="light"] aside nav button.tools-submenu-active {
+  background-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(37, 99, 235, 0.4) !important;
+  font-weight: 700 !important;
+}
+
 /* Corporate top announcement bar stays executive obsidian with crisp white/gold */
 [data-theme="light"] header > div:first-child {
   background: #0f172a !important;
@@ -664,6 +727,70 @@ details summary::-webkit-details-marker {
 [data-theme="light"] #new-year-2027 .bg-black\/60 *,
 [data-theme="light"] #new-year-2027 .bg-black\/65 * {
   color: #0f172a !important;
+}
+
+/* ============================================================================
+ * LIGHT MODE HYPERLINK & INTERACTIVE HOVER REFINEMENTS
+ * Prevents invisible hover:text-white on light surfaces and guarantees
+ * unmistakably distinct mouseover states for all hyperlinks.
+ * ============================================================================ */
+[data-theme="light"] a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):hover,
+[data-theme="light"] a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):focus-visible,
+[data-theme="light"] footer nav a:hover,
+[data-theme="light"] footer nav a:focus-visible,
+[data-theme="light"] footer nav button:hover,
+[data-theme="light"] footer nav button:focus-visible {
+  color: #2563eb !important;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(37, 99, 235, 0.85);
+}
+
+[data-theme="light"] a:not([class*="rounded-"]):not([class*="border"]):not([class*="bg-"]):not([aria-label*="home"]):not(:has(.trelon-logo-adaptive)):active,
+[data-theme="light"] footer nav a:active,
+[data-theme="light"] footer nav button:active {
+  color: #1d4ed8 !important;
+}
+
+[data-theme="light"] a[class*="rounded-"]:not([class*="from-"]):not(.bg-white):not(.bg-violet-600):not([class*="bg-gradient-"]):hover,
+[data-theme="light"] a[class*="rounded-"]:not([class*="from-"]):not(.bg-white):not(.bg-violet-600):not([class*="bg-gradient-"]):focus-visible {
+  border-color: rgba(37, 99, 235, 0.55) !important;
+  background-color: #eff6ff !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.22);
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] a[class*="from-"]:hover,
+[data-theme="light"] a[class*="from-"]:focus-visible,
+[data-theme="light"] a.bg-white:hover,
+[data-theme="light"] a.bg-white:focus-visible,
+[data-theme="light"] a.bg-violet-600:hover,
+[data-theme="light"] a.bg-violet-600:focus-visible {
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.32) !important;
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] a:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.65);
+  outline-offset: 3px;
+}
+
+/* Prevent hover:text-white and hover:bg-white/* from washing out in Light Mode */
+[data-theme="light"] .hover\:text-white:hover:not(.bg-white):not(.bg-violet-600):not([class*="from-"]):not(.bg-black\/60):not(.bg-black\/65):not(.bg-black\/70):not(.bg-black\/80),
+[data-theme="light"] .group:hover .group-hover\:text-white:not(.bg-white):not(.bg-violet-600):not([class*="from-"]) {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .hover\:bg-white\/5:hover,
+[data-theme="light"] .hover\:bg-white\/10:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.05\]:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.06\]:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.09\]:hover {
+  background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

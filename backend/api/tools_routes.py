@@ -14,9 +14,11 @@ import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.auth.dependencies import get_current_user
 from backend.database.models import UserDB
+from backend.providers.groq_llm import GroqLLMProvider
 
 logger = logging.getLogger(__name__)
 
@@ -382,3 +384,150 @@ async def convert_video_format(
             "X-Converted-Size": str(len(out_bytes)),
         },
     )
+
+
+class ScriptStoryboardRequest(BaseModel):
+    topic: str = Field(..., min_length=3, max_length=600)
+    format: str = Field(default="reel-ad", max_length=40)
+    tone: str = Field(default="cinematic", max_length=40)
+    language: str = Field(default="en", max_length=20)
+    duration_seconds: int = Field(default=15, ge=5, le=60)
+
+
+class StoryboardScene(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scene_number: int
+    timing: str
+    visual_prompt: str
+    voiceover: str
+    on_screen_text: str
+
+
+class _LLMScriptStoryboard(BaseModel):
+    """Strict-schema model for Groq structured JSON output (all fields required, no extra keys)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+    hook: str
+    voiceover_script: str
+    video_prompt: str
+    image_prompt: str
+    scenes: list[StoryboardScene]
+
+
+class ScriptStoryboardResponse(BaseModel):
+    title: str
+    hook: str
+    voiceover_script: str
+    video_prompt: str
+    image_prompt: str
+    scenes: list[StoryboardScene]
+    engine: str = "groq"
+
+
+def _build_fallback_storyboard(req: ScriptStoryboardRequest) -> ScriptStoryboardResponse:
+    topic = req.topic.strip()
+    fmt_labels = {
+        "reel-ad": "High-Converting Reel Ad",
+        "product-launch": "Product Launch Film",
+        "youtube-hook": "YouTube Intro & Hook",
+        "festival-greeting": "Festive Brand Greeting",
+    }
+    label = fmt_labels.get(req.format, "Creative Video")
+    lang_note = {
+        "hi": "Hindi",
+        "or": "Odia",
+        "en": "English",
+    }.get(req.language, "English")
+
+    third = max(2, req.duration_seconds // 3)
+    hook = f"Stop scrolling — discover {topic} like never before."
+    vo = (
+        f"{hook} Designed with precision and crafted to stand out, {topic} brings effortless impact "
+        f"to every moment. Ready to experience the difference? Start today."
+    )
+    scenes = [
+        StoryboardScene(
+            scene_number=1,
+            timing=f"0s–{third}s",
+            visual_prompt=f"Dramatic macro opening shot introducing {topic}, {req.tone} studio lighting, shallow depth of field, smooth dolly-in, 4K commercial cinema",
+            voiceover=hook,
+            on_screen_text=f"Meet {topic[:36]}",
+        ),
+        StoryboardScene(
+            scene_number=2,
+            timing=f"{third}s–{third * 2}s",
+            visual_prompt=f"Dynamic mid-shot showcasing {topic} in action, crisp motion tracking, rich color grading, {req.tone} atmosphere, premium commercial polish",
+            voiceover=f"Crafted to elevate every detail of {topic} with unmistakable quality.",
+            on_screen_text="Built to Stand Out",
+        ),
+        StoryboardScene(
+            scene_number=3,
+            timing=f"{third * 2}s–{req.duration_seconds}s",
+            visual_prompt=f"Hero wide reveal of {topic} with soft rim light and clean brand-safe composition, slow pull-back finale, 4K HDR",
+            voiceover="Experience it today and make every second unforgettable.",
+            on_screen_text="Try Now →",
+        ),
+    ]
+    return ScriptStoryboardResponse(
+        title=f"{label}: {topic[:48]}",
+        hook=hook,
+        voiceover_script=vo,
+        video_prompt=(
+            f"Cinematic {req.tone} {label.lower()} showcasing {topic}. "
+            f"Opens with a dramatic macro dolly-in, transitions into dynamic hero showcase with crisp studio rim lighting, "
+            f"and finishes on a clean wide reveal. Ultra-sharp 4K commercial color grading, smooth camera motion."
+        ),
+        image_prompt=(
+            f"Hero commercial key visual of {topic}, {req.tone} studio lighting, crisp composition, "
+            f"shallow depth of field, ultra-detailed 8K advertising photography"
+        ),
+        scenes=scenes,
+        engine=f"studio-template ({lang_note})",
+    )
+
+
+@router.post("/script-storyboard", response_model=ScriptStoryboardResponse)
+async def generate_script_storyboard(
+    request: ScriptStoryboardRequest,
+) -> ScriptStoryboardResponse:
+    """Generate a structured AI script, hook, voiceover, and shot-by-shot storyboard."""
+    lang_map = {"en": "English", "hi": "Hindi (Devanagari)", "or": "Odia"}
+    lang_name = lang_map.get(request.language, "English")
+
+    try:
+        llm = GroqLLMProvider()
+        system_prompt = (
+            "You are an elite commercial creative director for an AI video & audio studio. "
+            "Produce a concise, high-impact script and 3-scene storyboard in JSON. "
+            "Keep visual_prompt and video_prompt in vivid English cinematography language suitable for AI video/image models. "
+            f"Write hook, voiceover_script, scene voiceover, and on_screen_text in {lang_name}."
+        )
+        user_prompt = (
+            f"Topic / Product: {request.topic.strip()}\n"
+            f"Format: {request.format}\n"
+            f"Tone / Visual Style: {request.tone}\n"
+            f"Target Duration: {request.duration_seconds} seconds\n"
+            "Return 3 well-paced scenes covering Hook, Showcase, and Call-To-Action."
+        )
+        result = llm.generate_structured(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            response_model=_LLMScriptStoryboard,
+        )
+        if isinstance(result, _LLMScriptStoryboard):
+            return ScriptStoryboardResponse(
+                title=result.title,
+                hook=result.hook,
+                voiceover_script=result.voiceover_script,
+                video_prompt=result.video_prompt,
+                image_prompt=result.image_prompt,
+                scenes=result.scenes,
+                engine=f"groq ({llm.model})",
+            )
+    except Exception as exc:
+        logger.warning("Groq script-storyboard unavailable, using studio template fallback: %s", exc)
+
+    return _build_fallback_storyboard(request)

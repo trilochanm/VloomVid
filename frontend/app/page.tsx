@@ -10,18 +10,18 @@ import {
   Clapperboard,
   WandSparkles,
   BriefcaseBusiness,
-  Briefcase,
   Images,
   CreditCard,
   Settings,
   Search,
   Coins,
-  Bell,
   Crown,
   ChevronDown,
   X,
   Sparkles,
   UserRound,
+  Play,
+  Volume2,
 } from "lucide-react";
 import HeroCarousel from "./HeroCarousel";
 import NewYear2027Banner from "./NewYear2026Banner";
@@ -32,6 +32,13 @@ import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
+import {
+  RECENT_CREATION_SAMPLES,
+  STUDIO_TEMPLATES,
+  TEMPLATE_CATEGORIES,
+  buildTemplatePrompt,
+  type TemplateCategory,
+} from "./studioTemplates";
 import {
   CREATIVE_TOOL_LIST,
   CreativeToolsWorkspace,
@@ -255,79 +262,18 @@ const DISCOVER_ITEMS: Array<{
   },
 ];
 
-const TEMPLATE_CARDS: Array<{
-  title: string;
-  subtitle: string;
-  category: string;
-  image: string;
-  video: string;
-  motionCurve: MotionCurve;
-  prompt: string;
-}> = [
-  {
-    title: "Product Ad",
-    subtitle: "Showcase your product",
-    category: "Ads",
-    image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=600&q=80",
-    video: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
-    motionCurve: "dolly-in",
-    prompt: "Luxury product reveal with cinematic studio lighting and smooth rotating turntable camera.",
-  },
-  {
-    title: "Brand Film",
-    subtitle: "Tell your brand story",
-    category: "Film",
-    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80",
-    video: "https://assets.mixkit.co/videos/preview/mixkit-cloudy-sky-118-large.mp4",
-    motionCurve: "pan-right",
-    prompt: "Epic wide landscape with atmospheric haze and emotional orchestral movement.",
-  },
-  {
-    title: "Social Reel",
-    subtitle: "Short engaging videos",
-    category: "Social",
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
-    video: "https://assets.mixkit.co/videos/preview/mixkit-daytime-city-traffic-aerial-view-56-large.mp4",
-    motionCurve: "pan-left",
-    prompt: "Vibrant lifestyle portrait with quick camera zoom and engaging modern aesthetic.",
-  },
-  {
-    title: "Explainer Video",
-    subtitle: "Present ideas clearly",
-    category: "Business",
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
-    video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
-    motionCurve: "dolly-in",
-    prompt: "Professional host presenting concepts in clean modern high-tech studio.",
-  },
-  {
-    title: "Animation",
-    subtitle: "Bring ideas to life",
-    category: "Animation",
-    image: "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80",
-    video: "https://assets.mixkit.co/videos/preview/mixkit-abstract-neon-lights-background-animation-42777-large.mp4",
-    motionCurve: "pan-right",
-    prompt: "Expressive 3D stylized character running through whimsical colorful wonderland.",
-  },
-  {
-    title: "UGC Ad",
-    subtitle: "Realistic, relatable ads",
-    category: "Ads",
-    image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
-    video: "https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4",
-    motionCurve: "pan-left",
-    prompt: "Authentic selfie-perspective customer review highlighting product benefits with natural smile.",
-  },
-];
-
 export default function Home() {
   const router = useRouter();
   const [activeView, setActiveView] = useState<ActiveView>("studio");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [discoverCategory, setDiscoverCategory] = useState<string>("All");
-  const [templateCategory, setTemplateCategory] = useState<string>("All");
-  const [creationFilter, setCreationFilter] = useState<"All" | "Videos" | "Images" | "Audio" | "Projects">("All");
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("All");
+  const [templateBrand, setTemplateBrand] = useState("");
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [creationFilter, setCreationFilter] = useState<
+    "All" | "Videos" | "Images" | "Audio" | "Avatar"
+  >("All");
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -705,23 +651,28 @@ export default function Home() {
 
                 {toolsOpen && (
                   <div className="mt-1 ml-6 flex flex-col gap-1 border-l border-white/10 pl-2 text-xs">
-                    {CREATIVE_TOOL_LIST.map((tool) => (
-                      <button
-                        key={tool.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveTool(tool.id);
-                          setActiveView("tools");
-                        }}
-                        className={`rounded-lg px-2 py-1 text-left transition ${
-                          activeView === "tools" && activeTool === tool.id
-                            ? "bg-white/[0.08] font-semibold text-white"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {tool.name}
-                      </button>
-                    ))}
+                    {CREATIVE_TOOL_LIST.map((tool) => {
+                      const isToolActive =
+                        activeView === "tools" && activeTool === tool.id;
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          aria-current={isToolActive ? "page" : undefined}
+                          onClick={() => {
+                            setActiveTool(tool.id);
+                            setActiveView("tools");
+                          }}
+                          className={`rounded-lg px-2.5 py-1.5 text-left transition ${
+                            isToolActive
+                              ? "tools-submenu-active border border-sky-400/40 bg-sky-500/15 font-semibold text-sky-300 shadow-sm"
+                              : "border border-transparent text-slate-400 hover:bg-white/[0.06] hover:text-white"
+                          }`}
+                        >
+                          {tool.name}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -896,18 +847,7 @@ export default function Home() {
                   <Search className="h-4 w-4" />
                 </button>
 
-                {/* Workspace Selector Dropdown */}
-                <div
-                  title="My Workspace"
-                  className="hidden lg:flex items-center gap-1.5 rounded-full border border-white/10 bg-[#121318] px-3.5 py-1.5 text-xs font-medium text-slate-200 cursor-pointer hover:bg-white/5 transition"
-                >
-                  <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="hidden xl:inline">My Workspace</span>
-                  <span className="sr-only xl:hidden">My Workspace</span>
-                  <ChevronDown className="h-3 w-3 text-slate-400" />
-                </div>
-
-                {/* Readable mobile credit pill / Guest CTA — guaranteed never to clip on 320px+ */}
+                {/* Single clear mobile CTA — guaranteed never to clip on 320px+ */}
                 {isAuthenticated ? (
                   <>
                     <Link
@@ -931,58 +871,34 @@ export default function Home() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="hidden min-[420px]:flex lg:hidden min-h-9 items-center rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
-                    >
-                      Sign In
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="flex lg:hidden min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-white shadow-md shadow-violet-950/40 whitespace-nowrap transition hover:brightness-110"
-                    >
-                      <Sparkles className="h-3 w-3 shrink-0" />
-                      <span>Start Free</span>
-                    </Link>
-                  </>
+                  <Link
+                    href="/register"
+                    className="flex lg:hidden min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-3 py-1 text-[11px] sm:text-xs font-bold text-white shadow-md shadow-violet-950/40 whitespace-nowrap transition hover:brightness-110"
+                  >
+                    <Sparkles className="h-3 w-3 shrink-0" />
+                    <span>Start Free</span>
+                  </Link>
                 )}
 
                 {/* Single Responsive Theme Switcher (Icon-only on mobile, pill on desktop) */}
                 <ThemeToggle />
 
-                {/* Notifications Bell with Badge */}
-                <div className="relative hidden lg:block">
-                  <button
-                    type="button"
-                    aria-label="Notifications"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#121318] text-slate-400 transition hover:text-white"
-                  >
-                    <Bell className="h-4 w-4" />
-                  </button>
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow">
-                    1
-                  </span>
-                </div>
-
-                {/* User Profile Avatar / Auth Controls */}
+                {/* User Profile Avatar (when signed in) + Auth Controls */}
                 <div className="flex items-center gap-2">
-                  <Link
-                    href={isAuthenticated ? "/dashboard" : "/login"}
-                    aria-label={isAuthenticated ? "Open account" : "Sign in to your account"}
-                    className="hidden lg:flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-violet-500/60 bg-slate-800 text-slate-300 shrink-0 transition hover:border-violet-400 hover:text-white"
-                  >
-                    {isAuthenticated ? (
-                      // eslint-disable-next-line @next/next/no-img-element
+                  {isAuthenticated && (
+                    <Link
+                      href="/dashboard"
+                      aria-label="Open account"
+                      className="hidden lg:flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-violet-500/60 bg-slate-800 text-slate-300 shrink-0 transition hover:border-violet-400 hover:text-white"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
                         alt=""
                         className="h-full w-full object-cover"
                       />
-                    ) : (
-                      <UserRound aria-hidden="true" className="h-4 w-4" />
-                    )}
-                  </Link>
+                    </Link>
+                  )}
                   <div className="hidden lg:block">
                     <NavAuthButtons />
                   </div>
@@ -996,83 +912,18 @@ export default function Home() {
             {/* View Switching */}
             {activeView === "studio" && (
               <>
-                {/* Mobile Quick-Access Studio Jump Strip */}
-                <nav
-                  aria-label="Quick Studio Navigation"
-                  className="mb-4 flex lg:hidden items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document
-                        .getElementById("new-year-2027")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                    className="shrink-0 min-h-10 inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                    <span>2027 Greetings</span>
-                  </button>
-                  {(
-                    [
-                      { mode: "image-gen", label: "Images" },
-                      { mode: "text-to-video", label: "Video" },
-                      { mode: "audio-gen", label: "Audio & Odia" },
-                      { mode: "avatar-video", label: "Avatar" },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.mode}
-                      type="button"
-                      onClick={() => {
-                        if (typeof window !== "undefined") {
-                          window.dispatchEvent(
-                            new CustomEvent("prismxp:set-mode", {
-                              detail: { mode: item.mode },
-                            }),
-                          );
-                        }
-                        document
-                          .getElementById("studio-console")
-                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      className="shrink-0 min-h-10 rounded-full border border-white/15 bg-[#121318] px-3.5 py-2 text-xs font-semibold text-slate-200 transition active:scale-95 hover:border-violet-400"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </nav>
-
                 {/* Highlighted New Year 2027 & Corporate Greetings Campaign */}
                 <NewYear2027Banner />
 
                 {/* Google Flow Logged-In Studio Header vs. Guest Marketing Hero */}
                 {isAuthenticated ? (
-                  <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.07] pb-4">
-                    <div>
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-400">
-                        TRELON STUDIO
-                      </p>
-                      <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                        Create a <span className="gradient-text">New Scene</span>
-                      </h1>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Link
-                        href="/dashboard?tab=videos"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121318] px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
-                      >
-                        <Clapperboard className="h-3.5 w-3.5 text-zinc-400" />
-                        <span>My Library</span>
-                      </Link>
-                      <Link
-                        href="/dashboard?tab=credits"
-                        className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#121318] px-3.5 py-1.5 font-mono text-xs font-medium text-zinc-200 transition hover:border-sky-400/40 hover:text-white"
-                      >
-                        <Coins className="h-3.5 w-3.5 text-sky-400" />
-                        <span>{credits !== null ? `${credits.toLocaleString()} credits` : "..."}</span>
-                      </Link>
-                    </div>
+                  <div className="mb-5 border-b border-white/[0.07] pb-4">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-400">
+                      TRELON STUDIO
+                    </p>
+                    <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                      Create a <span className="gradient-text">New Scene</span>
+                    </h1>
                   </div>
                 ) : (
                   <HeroCarousel
@@ -1162,14 +1013,14 @@ export default function Home() {
 
                     <div className="flex w-full items-center gap-1 sm:w-auto sm:justify-end sm:gap-2">
                       {/* Filter pills */}
-                      <div className="flex w-full items-center gap-1 sm:w-auto sm:gap-1.5">
-                        {(["All", "Videos", "Images", "Audio"] as const).map(
+                      <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar sm:w-auto sm:gap-1.5">
+                        {(["All", "Videos", "Images", "Audio", "Avatar"] as const).map(
                           (filter) => (
                             <button
                               key={filter}
                               type="button"
                               onClick={() => setCreationFilter(filter)}
-                              className={`min-h-10 flex-1 rounded-full px-2.5 py-1 text-xs font-semibold transition sm:flex-none sm:px-3.5 ${
+                              className={`min-h-10 flex-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition sm:flex-none sm:px-3.5 ${
                                 creationFilter === filter
                                   ? "bg-white text-zinc-950 font-bold"
                                   : "border border-white/10 bg-[#121318] text-slate-400 hover:text-white"
@@ -1191,104 +1042,130 @@ export default function Home() {
                     </div>
                   </div>
 
-                  {/* Popular Sample Creations with 1-click Remix Prompt for zero-creation users */}
+                  {/* Categorized Recent Creations Grid with 1-click Studio Remix */}
                   <div className="rounded-2xl border border-white/10 bg-[#121318]/70 p-4 sm:p-5">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="font-display text-base font-bold text-white">Popular Templates</h3>
+                        <h3 className="font-display text-base font-bold text-white">
+                          {creationFilter === "All"
+                            ? "Featured Across All Studios"
+                            : `${creationFilter} Showcase`}
+                        </h3>
                         <p className="text-[11px] text-zinc-400">
-                          1-click remix into Studio.
+                          Click any creation to remix it directly in Studio.
                         </p>
                       </div>
                       <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-300">
-                        9:16 Ready
+                        {creationFilter === "All"
+                          ? `${RECENT_CREATION_SAMPLES.filter((s) => s.featuredInAll).length} Highlights`
+                          : `${RECENT_CREATION_SAMPLES.filter((s) => s.category === creationFilter).length} Ready`}
                       </span>
                     </div>
 
-                    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pr-4 no-scrollbar sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 sm:pr-0">
-                      {[
-                        {
-                          id: "sample-d2c",
-                          badge: "D2C Product Ad",
-                          title: "Luxury Skincare Serum Reveal",
-                          meta: "9:16 • 5s Draft",
-                          mode: "image-to-video" as const,
-                          motionCurve: "dolly-in" as MotionCurve,
-                          image:
-                            "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80",
-                          video:
-                            "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
-                          prompt:
-                            "Cinematic studio shot of a luxury skincare serum bottle on wet marble with golden morning sunlight, slow camera push-in, crisp droplets",
-                        },
-                        {
-                          id: "sample-festive",
-                          badge: "Festive Promo",
-                          title: "Diwali & New Year Gift Hamper",
-                          meta: "9:16 • 6s Draft",
-                          mode: "text-to-video" as const,
-                          motionCurve: "pan-left" as MotionCurve,
-                          image:
-                            "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80",
-                          video:
-                            "https://assets.mixkit.co/videos/preview/mixkit-hands-holding-sparklers-in-a-celebration-43093-large.mp4",
-                          prompt:
-                            "Vibrant Indian festive promo: glowing brass diyas and golden sparkles floating gently around a luxury festive gift box, warm commercial bokeh",
-                        },
-                        {
-                          id: "sample-reels",
-                          badge: "Reels Hook",
-                          title: "Artisan Cafe Coffee Pour",
-                          meta: "9:16 • 5s Draft",
-                          mode: "text-to-video" as const,
-                          motionCurve: "pan-right" as MotionCurve,
-                          image:
-                            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
-                          video: undefined,
-                          prompt:
-                            "Dynamic vertical Reels hook: slow-motion espresso pour into crystal glass with rising steam, warm sunlit cafe table, ultra-crisp commercial food videography",
-                        },
-                      ].map((sample) => (
-                        <div
-                          key={sample.id}
-                          className="group flex w-[68%] min-w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] transition hover:border-sky-400/50 sm:w-auto sm:min-w-0"
-                        >
-                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#09090B]">
-                            <MotionPreview
-                              videoSrc={sample.video}
-                              poster={sample.image}
-                              alt={sample.title}
-                              motionCurve={sample.motionCurve}
-                              className="absolute inset-0 h-full w-full"
-                            />
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                            <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-sm">
-                              {sample.badge}
-                            </span>
-                            <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
-                              {sample.meta}
-                            </span>
-                          </div>
-                          <div className="flex flex-1 flex-col justify-between p-3">
-                            <div>
-                              <h4 className="font-display text-sm font-bold text-white">{sample.title}</h4>
-                              <p className="mt-1 line-clamp-2 text-xs text-slate-400">
-                                {sample.prompt}
-                              </p>
+                    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pr-4 no-scrollbar sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:pb-0 sm:pr-0">
+                      {(creationFilter === "All"
+                        ? RECENT_CREATION_SAMPLES.filter((s) => s.featuredInAll)
+                        : RECENT_CREATION_SAMPLES.filter(
+                            (s) => s.category === creationFilter,
+                          )
+                      ).map((sample) => {
+                        const isVideoLike =
+                          sample.category === "Videos" || sample.category === "Avatar";
+                        const isAudio = sample.category === "Audio";
+                        return (
+                          <button
+                            key={sample.id}
+                            type="button"
+                            onClick={() =>
+                              handleSelectQuickStart(
+                                sample.prompt,
+                                sample.mode,
+                                sample.aspectRatio,
+                              )
+                            }
+                            className="group flex w-[68%] min-w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] text-left transition hover:-translate-y-0.5 hover:border-sky-400/50 sm:w-auto sm:min-w-0"
+                          >
+                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
+                              <MotionPreview
+                                videoSrc={sample.video}
+                                poster={sample.image}
+                                alt={sample.title}
+                                motionCurve={sample.motionCurve}
+                                className="absolute inset-0 h-full w-full"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/25" />
+
+                              {/* Top badges */}
+                              <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-sm">
+                                {sample.badge}
+                              </span>
+                              <span className="pointer-events-none absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-white backdrop-blur-sm">
+                                {isVideoLike
+                                  ? `HD · ${sample.aspectRatio}`
+                                  : isAudio
+                                    ? "AUDIO"
+                                    : `4K · ${sample.aspectRatio}`}
+                              </span>
+
+                              {/* Center Play / Waveform Overlay */}
+                              {isVideoLike && (
+                                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-black/55 text-white shadow-lg backdrop-blur-md transition duration-200 group-hover:scale-110 group-hover:border-sky-300 group-hover:bg-sky-500/80">
+                                    <Play className="ml-0.5 h-4 w-4 fill-white text-white" />
+                                  </span>
+                                </div>
+                              )}
+
+                              {isAudio && (
+                                <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-1">
+                                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white backdrop-blur-md mr-1">
+                                    <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
+                                  </span>
+                                  <div className="flex h-7 items-end gap-0.5">
+                                    {[0, 0.15, 0.3, 0.45, 0.2, 0.35, 0.1].map((delay, idx) => (
+                                      <span
+                                        key={idx}
+                                        className="wave-bar w-1 rounded-full bg-sky-300/90"
+                                        style={{ animationDelay: `${delay}s` }}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Bottom Video/Audio Timeline Scrubber Bar */}
+                              {isVideoLike || isAudio ? (
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/75 px-2.5 py-1.5 font-mono text-[9px] text-slate-200 backdrop-blur-sm">
+                                  <span>0:00</span>
+                                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+                                    <div className="h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-300 group-hover:w-3/4" />
+                                  </div>
+                                  <span>{sample.duration ?? sample.meta.split("•")[0].trim()}</span>
+                                  <Volume2 className="h-3 w-3 shrink-0 text-sky-300" />
+                                </div>
+                              ) : (
+                                <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                                  {sample.meta}
+                                </span>
+                              )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleSelectQuickStart(sample.prompt, sample.mode, "9:16")
-                              }
-                              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-bold text-zinc-950 transition hover:bg-zinc-200"
-                            >
-                              <Sparkles className="h-3.5 w-3.5" />
-                              <span>Remix Prompt</span>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+
+                            <div className="flex flex-1 flex-col justify-between p-3">
+                              <div>
+                                <h4 className="font-display text-sm font-bold text-white">
+                                  {sample.title}
+                                </h4>
+                                <p className="mt-1 line-clamp-2 text-xs text-slate-400">
+                                  {sample.prompt}
+                                </p>
+                              </div>
+                              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-400 transition group-hover:translate-x-0.5">
+                                <span>Remix in {sample.category} →</span>
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>
@@ -1380,72 +1257,117 @@ export default function Home() {
             {/* Sub-Screen: Templates */}
             {activeView === "templates" && (
               <section id="templates" className="space-y-5">
-                <div>
-                  <p className="section-eyebrow mb-1">PRESETS</p>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                    Studio <span className="gradient-text">Templates</span>
-                  </h2>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    1-click commercial prompts &amp; presets.
-                  </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="section-eyebrow mb-1">PRODUCTION LIBRARY</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                      Studio <span className="gradient-text">Templates</span>
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-400">
+                      16 ready-to-launch Video, Image, Audio &amp; Avatar templates — personalize with your brand name and launch in 1 click.
+                    </p>
+                  </div>
+
+                  {/* Personalize + Search Controls */}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="text"
+                      value={templateBrand}
+                      onChange={(e) => setTemplateBrand(e.target.value)}
+                      maxLength={60}
+                      placeholder="Your brand or product name..."
+                      aria-label="Personalize templates with your brand or product name"
+                      className="studio-input rounded-xl px-3 py-2 text-xs sm:w-52"
+                    />
+                    <input
+                      type="search"
+                      value={templateSearch}
+                      onChange={(e) => setTemplateSearch(e.target.value)}
+                      placeholder="Search templates..."
+                      aria-label="Search templates"
+                      className="studio-input rounded-xl px-3 py-2 text-xs sm:w-44"
+                    />
+                  </div>
                 </div>
 
                 {/* Filter Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-                  {["All", "Ads", "Film", "Social", "Animation", "Business"].map(
-                    (tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => setTemplateCategory(tab)}
-                        className={`shrink-0 rounded-full px-3.5 py-1.5 font-semibold transition ${
-                          templateCategory === tab
-                            ? "bg-white text-zinc-950"
-                            : "border border-white/10 bg-[#121318] text-zinc-400 hover:text-white"
-                        }`}
-                      >
-                        {tab}
-                      </button>
-                    ),
-                  )}
+                  {TEMPLATE_CATEGORIES.map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setTemplateCategory(tab)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                        templateCategory === tab
+                          ? "bg-white text-zinc-950"
+                          : "border border-white/10 bg-[#121318] text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
                 </div>
 
-                {/* Template Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {TEMPLATE_CARDS.filter(
-                    (tpl) => templateCategory === "All" || tpl.category === templateCategory,
-                  ).map((tpl) => (
-                    <div
-                      key={tpl.title}
-                      className="rounded-2xl border border-white/10 bg-[#121318] overflow-hidden group shadow-lg flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
-                          <MotionPreview
-                            videoSrc={tpl.video}
-                            poster={tpl.image}
-                            alt={tpl.title}
-                            motionCurve={tpl.motionCurve}
-                            playOnHover
-                            className="absolute inset-0 h-full w-full"
-                          />
+                {/* Real Multi-Modal Template Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {STUDIO_TEMPLATES.filter((tpl) => {
+                    const matchesCategory =
+                      templateCategory === "All" || tpl.category === templateCategory;
+                    const q = templateSearch.trim().toLowerCase();
+                    const matchesSearch =
+                      !q ||
+                      tpl.title.toLowerCase().includes(q) ||
+                      tpl.subtitle.toLowerCase().includes(q) ||
+                      tpl.category.toLowerCase().includes(q) ||
+                      tpl.modeBadge.toLowerCase().includes(q);
+                    return matchesCategory && matchesSearch;
+                  }).map((tpl) => {
+                    const finalPrompt = buildTemplatePrompt(tpl, templateBrand);
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() =>
+                          handleSelectQuickStart(finalPrompt, tpl.mode, tpl.aspectRatio)
+                        }
+                        className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#121318] text-left shadow-lg transition hover:-translate-y-0.5 hover:border-sky-400/50"
+                      >
+                        <div>
+                          <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
+                            <MotionPreview
+                              videoSrc={tpl.video}
+                              poster={tpl.image}
+                              alt={tpl.title}
+                              motionCurve={tpl.motionCurve}
+                              playOnHover
+                              className="absolute inset-0 h-full w-full"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-200 backdrop-blur-sm">
+                              {tpl.modeBadge}
+                            </span>
+                            <span className="pointer-events-none absolute bottom-2 right-2.5 rounded bg-black/70 px-2 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-sm">
+                              {tpl.formatLabel}
+                            </span>
+                          </div>
+                          <div className="p-3.5">
+                            <h3 className="text-sm font-bold text-white leading-snug">
+                              {tpl.title}
+                            </h3>
+                            <p className="mt-1 text-xs text-slate-400 leading-snug">
+                              {tpl.subtitle}
+                            </p>
+                            <p className="mt-2 line-clamp-2 rounded-lg border border-white/[0.06] bg-[#0B0C10] px-2.5 py-1.5 text-[11px] text-zinc-400">
+                              {finalPrompt}
+                            </p>
+                          </div>
                         </div>
-                        <div className="p-3.5">
-                          <h3 className="text-sm font-bold text-white">{tpl.title}</h3>
-                          <p className="mt-0.5 text-xs text-slate-400">{tpl.subtitle}</p>
+                        <div className="px-3.5 pb-3.5 pt-1 flex items-center justify-between text-xs font-semibold text-sky-400">
+                          <span>Open in {tpl.modeBadge} Studio →</span>
                         </div>
-                      </div>
-                      <div className="p-3.5 pt-0">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectQuickStart(tpl.prompt)}
-                          className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2 text-xs font-semibold text-white shadow-md shadow-violet-950/40 hover:brightness-110 transition"
-                        >
-                          Use Template
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             )}
