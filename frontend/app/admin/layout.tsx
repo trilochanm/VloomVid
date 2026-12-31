@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { clearAuthToken } from "../useAuthSession";
@@ -58,8 +59,8 @@ function AdminNavHeader() {
                   href={item.href}
                   className={`px-3.5 py-2 rounded-lg text-sm font-medium transition ${
                     isActive
-                      ? "bg-slate-800 text-white shadow-sm font-semibold"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                      ? "admin-nav-active bg-slate-800 text-white shadow-sm font-semibold border border-white/10"
+                      : "text-slate-300 hover:text-white hover:bg-slate-800/60"
                   }`}
                 >
                   {item.label}
@@ -69,10 +70,11 @@ function AdminNavHeader() {
           </nav>
 
           {/* Right: Quick actions & Logout */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             <Link
               href="/dashboard"
-              className="hidden sm:inline-flex text-xs font-medium text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded-md border border-slate-800 hover:border-slate-700 transition"
+              className="hidden sm:inline-flex text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-md border border-slate-700 hover:border-slate-500 transition"
               title="Switch to customer dashboard"
             >
               Customer App →
@@ -101,8 +103,8 @@ function AdminNavHeader() {
               href={item.href}
               className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition ${
                 isActive
-                  ? "bg-slate-800 text-white font-semibold"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "admin-nav-active bg-slate-800 text-white font-semibold border border-white/10"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
               {item.label}

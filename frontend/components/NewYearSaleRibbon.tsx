@@ -64,7 +64,7 @@ export function NewYearSaleRibbon({ onClaimOffer }: NewYearSaleRibbonProps) {
   if (expired) return null;
 
   return (
-    <div className="border-b border-white/10 bg-[#0B0D14] px-2.5 py-1.5 sm:px-6 text-white">
+    <div className="ny-sale-ribbon border-b border-white/10 bg-[#0B0D14] px-2.5 py-1.5 sm:px-6 text-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:justify-center sm:gap-4">
         {/* Countdown cluster: "Offer ends in [03 h] [56 m] [10 s]" */}
         <div className="flex items-center gap-1.5 shrink-0">

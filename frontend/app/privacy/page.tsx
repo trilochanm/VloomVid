@@ -3,8 +3,10 @@ import Link from "next/link";
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — TRELON",
-  description: "Privacy Policy for TRELON AI Creative Studio (trelonlabs.com).",
+  title: "Privacy Policy",
+  description:
+    "Privacy Policy for TRELON AI Creative Studio (trelonlabs.com) — how we collect, protect, and manage your data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

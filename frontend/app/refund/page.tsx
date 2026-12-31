@@ -3,8 +3,10 @@ import Link from "next/link";
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Cancellation & Refund Policy — TRELON",
-  description: "Cancellation and Refund Policy for TRELON AI Creative Studio (trelonlabs.com).",
+  title: "Cancellation & Refund Policy",
+  description:
+    "Cancellation and Refund Policy for subscriptions and credit purchases on TRELON AI Creative Studio (trelonlabs.com).",
+  alternates: { canonical: "/refund" },
 };
 
 export default function RefundPage() {

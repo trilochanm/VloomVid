@@ -3,8 +3,10 @@ import Link from "next/link";
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Contact Us — TRELON",
-  description: "Contact TRELON Labs support for billing, technical help, or enterprise inquiries.",
+  title: "Contact Us",
+  description:
+    "Contact TRELON Labs support for billing, technical help, or enterprise AI creative studio inquiries.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {

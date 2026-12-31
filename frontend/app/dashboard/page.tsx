@@ -1,6 +1,7 @@
 "use client";
 
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuthSession } from "../useAuthSession";
@@ -941,6 +942,7 @@ export default function DashboardPage() {
                 Upgrade
               </button>
             </div>
+            <ThemeToggle />
             <button
               type="button"
               onClick={logout}

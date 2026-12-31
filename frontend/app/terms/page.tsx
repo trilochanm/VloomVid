@@ -3,8 +3,10 @@ import Link from "next/link";
 import { TrelonLogo } from "../../components/brand/TrelonLogo";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — TRELON",
-  description: "Terms and Conditions for using TRELON AI Creative Studio (trelonlabs.com).",
+  title: "Terms & Conditions",
+  description:
+    "Terms and Conditions governing use of TRELON AI Creative Studio (trelonlabs.com), credits, and commercial rights.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
