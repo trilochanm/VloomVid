@@ -737,22 +737,23 @@ export default function NewYear2027Banner() {
 
       {/* SECTION 1: Hero Title & Compact Description */}
       <div className="relative pb-5 sm:pb-6 border-b border-white/[0.12]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-3">
-            {/* Eyebrow Badges: Gala Tag + Live Countdown */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-black/55 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-amber-200 backdrop-blur-md">
-                <Film className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                <span>Happy New Year 2027 · Midnight Celebration</span>
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
+          <div className="min-w-0 space-y-2 sm:space-y-3">
+            {/* Eyebrow Badges: ultra-compact single row on mobile, full gala tag on desktop */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-amber-300/40 bg-black/55 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-amber-200 backdrop-blur-md">
+                <Film className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-300 shrink-0" />
+                <span className="sm:hidden">New Year 2027</span>
+                <span className="hidden sm:inline">Happy New Year 2027 · Midnight Celebration</span>
               </div>
 
               {countdown && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
-                  <span className="relative flex h-2 w-2">
+                <div className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/15 bg-black/60 px-2 py-0.5 sm:px-3 sm:py-1 font-mono text-[10px] sm:text-[11px] font-semibold tracking-wide text-amber-100 backdrop-blur-md">
+                  <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
+                    <span className="relative inline-flex h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-amber-400" />
                   </span>
-                  <Clock className="h-3 w-3 text-amber-300/90 shrink-0" />
+                  <Clock className="hidden sm:inline h-3 w-3 text-amber-300/90 shrink-0" />
                   <span>{countdown.label}</span>
                 </div>
               )}

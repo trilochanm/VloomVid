@@ -15,6 +15,7 @@ import {
   UserRound,
   Video,
 } from "lucide-react";
+import { SubFeatureSlider } from "../components/SubFeatureSlider";
 
 type ScriptFormat = "reel-ad" | "product-launch" | "youtube-hook" | "festival-greeting";
 type ScriptTone = "cinematic" | "energetic" | "luxury" | "conversational";
@@ -172,13 +173,9 @@ export default function ScriptGeneratorPanel({
 
   return (
     <div className="space-y-4">
-      {/* Sub-buttons + Quick Picks matching Audio / Video / Image */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Script format"
-          className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
-        >
+      {/* Sub-buttons (desktop slider, hidden on mobile) + Quick Picks */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <SubFeatureSlider ariaLabel="Script format">
           {FORMAT_TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -186,7 +183,7 @@ export default function ScriptGeneratorPanel({
               role="tab"
               aria-selected={format === id}
               onClick={() => setFormat(id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 format === id
                   ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -196,7 +193,7 @@ export default function ScriptGeneratorPanel({
               <span>{label}</span>
             </button>
           ))}
-        </div>
+        </SubFeatureSlider>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
@@ -210,7 +207,7 @@ export default function ScriptGeneratorPanel({
                 setFormat(item.format);
                 setTopic(item.topic);
               }}
-              className="shrink-0 rounded-full border border-white/10 bg-[#070b16] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-violet-500/40 hover:text-white"
+              className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-[#070b16] px-3 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-violet-500/40 hover:text-white"
             >
               {item.label}
             </button>
@@ -219,16 +216,16 @@ export default function ScriptGeneratorPanel({
       </div>
 
       <form onSubmit={handleGenerate} className="space-y-3.5">
-        <div className="rounded-2xl border border-white/10 bg-[#070b16] p-3 transition focus-within:border-violet-500/70">
-          <div className="mb-1.5 flex items-center justify-between">
+        <div className="rounded-2xl border border-white/10 bg-[#070b16] p-3.5 transition focus-within:border-violet-500/70">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="script-topic"
               className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400"
             >
-              <FileText className="h-3.5 w-3.5 text-violet-400" />
+              <FileText className="h-3.5 w-3.5 text-violet-400 shrink-0" />
               <span>Campaign Idea / Product Brief</span>
             </label>
-            <span className="text-[11px] text-slate-500">{topic.length}/600</span>
+            <span className="shrink-0 text-[11px] text-slate-500">{topic.length}/600</span>
           </div>
           <textarea
             id="script-topic"
@@ -237,17 +234,17 @@ export default function ScriptGeneratorPanel({
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder={activeFormatMeta.placeholder}
-            className="w-full resize-none bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+            className="w-full resize-none bg-transparent text-sm leading-relaxed text-white placeholder-slate-500 outline-none"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:flex sm:flex-wrap sm:items-center">
             <select
               aria-label="Visual tone"
               value={tone}
               onChange={(e) => setTone(e.target.value as ScriptTone)}
-              className="rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60"
+              className="min-h-10 w-full rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60 sm:w-auto"
             >
               <option value="cinematic">Tone: Cinematic</option>
               <option value="energetic">Tone: Energetic / Viral</option>
@@ -259,7 +256,7 @@ export default function ScriptGeneratorPanel({
               aria-label="Script language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as ScriptLanguage)}
-              className="rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60"
+              className="min-h-10 w-full rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60 sm:w-auto"
             >
               <option value="en">Language: English</option>
               <option value="hi">Language: Hindi (हिन्दी)</option>
@@ -270,7 +267,7 @@ export default function ScriptGeneratorPanel({
               aria-label="Target duration"
               value={durationSeconds}
               onChange={(e) => setDurationSeconds(Number(e.target.value))}
-              className="rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60"
+              className="min-h-10 w-full rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-violet-500/60 sm:w-auto"
             >
               <option value={10}>Duration: 10s</option>
               <option value={15}>Duration: 15s</option>
@@ -281,7 +278,7 @@ export default function ScriptGeneratorPanel({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:text-sm"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7028F5] via-[#B322E8] to-[#F02DAD] px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60 sm:text-sm lg:w-auto"
           >
             {loading ? (
               <>
@@ -308,9 +305,9 @@ export default function ScriptGeneratorPanel({
       )}
 
       {result && (
-        <div className="space-y-4 rounded-2xl border border-white/10 bg-[#070b16] p-4">
+        <div className="space-y-4 rounded-2xl border border-white/10 bg-[#070b16] p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-            <div>
+            <div className="min-w-0">
               <h3 className="font-display text-sm font-bold text-white sm:text-base">
                 {result.title}
               </h3>
@@ -318,43 +315,43 @@ export default function ScriptGeneratorPanel({
                 Hook: &ldquo;{result.hook}&rdquo;
               </p>
             </div>
-            <span className="rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-300">
+            <span className="shrink-0 rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-300">
               {result.engine}
             </span>
           </div>
 
           {/* 1-Click Handoff into Video / Image / Voice / Avatar */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => onSendToVideo(result.video_prompt)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-zinc-200"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-zinc-200"
             >
-              <Video className="h-3.5 w-3.5" />
+              <Video className="h-3.5 w-3.5 shrink-0" />
               <span>Send to Video →</span>
             </button>
             <button
               type="button"
               onClick={() => onSendToAvatar(result.voiceover_script)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
             >
-              <UserRound className="h-3.5 w-3.5" />
+              <UserRound className="h-3.5 w-3.5 shrink-0" />
               <span>Send to Avatar</span>
             </button>
             <button
               type="button"
               onClick={() => onSendToAudio(result.voiceover_script)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
             >
-              <AudioLines className="h-3.5 w-3.5" />
+              <AudioLines className="h-3.5 w-3.5 shrink-0" />
               <span>Send to Voiceover</span>
             </button>
             <button
               type="button"
               onClick={() => onSendToImage(result.image_prompt)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
             >
-              <ImageIcon className="h-3.5 w-3.5" />
+              <ImageIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Send to Image</span>
             </button>
           </div>
@@ -389,7 +386,7 @@ export default function ScriptGeneratorPanel({
           </div>
 
           {/* 3-Scene Shot List */}
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {result.scenes.map((scene) => (
               <div
                 key={scene.scene_number}

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { AudioModelOption } from "./AudioGeneratorPanel";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
+import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import { AUTH_TOKEN_KEY, dispatchAuthChange } from "./useAuthSession";
 
 export type AvatarModelOption = {
@@ -462,19 +463,15 @@ export default function AvatarGeneratorPanel({
 
   return (
     <div className="space-y-4">
-      {/* Mode Switch + Quick Script Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Avatar input mode"
-          className="inline-flex rounded-full border border-white/10 bg-[#070b16] p-0.5"
-        >
+      {/* Mode Switch (desktop slider, hidden on mobile) + Quick Script Presets */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <SubFeatureSlider ariaLabel="Avatar input mode">
           <button
             type="button"
             role="tab"
             aria-selected={inputMode === "script"}
             onClick={() => setInputMode("script")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
               inputMode === "script"
                 ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                 : "text-slate-400 hover:text-white"
@@ -488,7 +485,7 @@ export default function AvatarGeneratorPanel({
             role="tab"
             aria-selected={inputMode === "audio"}
             onClick={() => setInputMode("audio")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
               inputMode === "audio"
                 ? "bg-gradient-to-r from-[#7028F5] to-[#F02DAD] text-white shadow-sm"
                 : "text-slate-400 hover:text-white"
@@ -497,7 +494,7 @@ export default function AvatarGeneratorPanel({
             <Upload className="h-3 w-3 shrink-0" />
             <span>Upload Audio</span>
           </button>
-        </div>
+        </SubFeatureSlider>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

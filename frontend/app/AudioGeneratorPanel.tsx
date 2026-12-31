@@ -13,6 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
+import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import { AUTH_TOKEN_KEY, dispatchAuthChange } from "./useAuthSession";
 
 export type AudioLanguageOption = {
@@ -455,13 +456,9 @@ export default function AudioGeneratorPanel({
 
   return (
     <div className="space-y-4">
-      {/* Category Filter + Quick Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Audio type filter"
-          className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
-        >
+      {/* Category Filter (desktop slider, hidden on mobile) + Quick Presets */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <SubFeatureSlider ariaLabel="Audio type filter">
           {(
             [
               { id: "all", label: "All Audio", icon: AudioLines },
@@ -489,7 +486,7 @@ export default function AudioGeneratorPanel({
                   setDuration(nextList[0].durations_seconds[0] ?? 30);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 categoryFilter === id
                   ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -499,7 +496,7 @@ export default function AudioGeneratorPanel({
               <span>{label}</span>
             </button>
           ))}
-        </div>
+        </SubFeatureSlider>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

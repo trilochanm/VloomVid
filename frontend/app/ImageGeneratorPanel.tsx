@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
+import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import { AUTH_TOKEN_KEY, dispatchAuthChange } from "./useAuthSession";
 
 export type ImageModelOption = {
@@ -403,13 +404,9 @@ export default function ImageGeneratorPanel({
 
   return (
     <div className="space-y-4">
-      {/* Image Sub-Modes + Quick Presets Bar (matching Audio & Video Generation) */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Image generation mode"
-          className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
-        >
+      {/* Image Sub-Modes (desktop slider, hidden on mobile) + Quick Presets */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <SubFeatureSlider ariaLabel="Image generation mode">
           {IMAGE_SUB_MODES.map(({ id, label, icon: Icon, defaultRatio }) => (
             <button
               key={id}
@@ -424,7 +421,7 @@ export default function ImageGeneratorPanel({
                   setAspectRatio(defaultRatio);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 imageSubMode === id
                   ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                   : "text-slate-400 hover:text-white"
@@ -434,7 +431,7 @@ export default function ImageGeneratorPanel({
               <span>{label}</span>
             </button>
           ))}
-        </div>
+        </SubFeatureSlider>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
@@ -447,7 +444,7 @@ export default function ImageGeneratorPanel({
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
                   isSelected
                     ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/50"
                     : "border-white/10 bg-[#070b16] text-slate-300 hover:border-violet-500/40 hover:text-white"

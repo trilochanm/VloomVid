@@ -963,8 +963,8 @@ export default function Home() {
                     </button>
                   </div>
 
-                  {/* Cards Grid — balanced 2x3 on mobile, 3x2 on tablet, 6-col on xl */}
-                  <div className="grid grid-cols-2 min-[480px]:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+                  {/* Cards Grid — balanced 2x3 on mobile, 3x2 on tablet/laptop, 6-col on xl */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3.5">
                     {QUICK_START_CARDS.map((card) => (
                       <div
                         key={card.id}
@@ -1011,16 +1011,16 @@ export default function Home() {
                       </button>
                     </div>
 
-                    <div className="flex w-full items-center gap-1 sm:w-auto sm:justify-end sm:gap-2">
+                    <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
                       {/* Filter pills */}
-                      <div className="flex w-full items-center gap-1 overflow-x-auto no-scrollbar sm:w-auto sm:gap-1.5">
+                      <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar sm:w-auto">
                         {(["All", "Videos", "Images", "Audio", "Avatar"] as const).map(
                           (filter) => (
                             <button
                               key={filter}
                               type="button"
                               onClick={() => setCreationFilter(filter)}
-                              className={`min-h-10 flex-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition sm:flex-none sm:px-3.5 ${
+                              className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                                 creationFilter === filter
                                   ? "bg-white text-zinc-950 font-bold"
                                   : "border border-white/10 bg-[#121318] text-slate-400 hover:text-white"
@@ -1062,7 +1062,7 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pr-4 no-scrollbar sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:pb-0 sm:pr-0">
+                    <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-3.5 sm:overflow-visible sm:pb-0">
                       {(creationFilter === "All"
                         ? RECENT_CREATION_SAMPLES.filter((s) => s.featuredInAll)
                         : RECENT_CREATION_SAMPLES.filter(
@@ -1083,7 +1083,7 @@ export default function Home() {
                                 sample.aspectRatio,
                               )
                             }
-                            className="group flex w-[68%] min-w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] text-left transition hover:-translate-y-0.5 hover:border-sky-400/50 sm:w-auto sm:min-w-0"
+                            className="group flex w-[78%] min-w-[235px] max-w-[290px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0B0C10] text-left transition hover:-translate-y-0.5 hover:border-sky-400/50 sm:w-auto sm:min-w-0 sm:max-w-none"
                           >
                             <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#09090B]">
                               <MotionPreview
@@ -1269,7 +1269,7 @@ export default function Home() {
                   </div>
 
                   {/* Personalize + Search Controls */}
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 sm:flex sm:items-center">
                     <input
                       type="text"
                       value={templateBrand}
@@ -1277,7 +1277,7 @@ export default function Home() {
                       maxLength={60}
                       placeholder="Your brand or product name..."
                       aria-label="Personalize templates with your brand or product name"
-                      className="studio-input rounded-xl px-3 py-2 text-xs sm:w-52"
+                      className="studio-input min-h-10 w-full rounded-xl px-3.5 py-2 text-xs sm:w-52"
                     />
                     <input
                       type="search"
@@ -1285,7 +1285,7 @@ export default function Home() {
                       onChange={(e) => setTemplateSearch(e.target.value)}
                       placeholder="Search templates..."
                       aria-label="Search templates"
-                      className="studio-input rounded-xl px-3 py-2 text-xs sm:w-44"
+                      className="studio-input min-h-10 w-full rounded-xl px-3.5 py-2 text-xs sm:w-44"
                     />
                   </div>
                 </div>

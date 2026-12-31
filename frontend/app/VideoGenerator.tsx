@@ -34,6 +34,7 @@ import AudioGeneratorPanel from "./AudioGeneratorPanel";
 import AvatarGeneratorPanel from "./AvatarGeneratorPanel";
 import ImageGeneratorPanel from "./ImageGeneratorPanel";
 import ScriptGeneratorPanel from "./ScriptGeneratorPanel";
+import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import UpgradeModal from "./UpgradeModal";
 import {
@@ -1348,15 +1349,11 @@ export default function VideoGenerator() {
             />
           ) : (
             <>
-          {/* Video Mode Sub-buttons (Text to Video, Image to Video, Product Ad, Script to Video) */}
+          {/* Video Mode Sub-buttons: hidden on mobile, bounded slider on desktop */}
           {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
-            <div className="mb-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div
-                  role="tablist"
-                  aria-label="Video generation mode"
-                  className="inline-flex flex-wrap rounded-full border border-white/10 bg-[#070b16] p-0.5"
-                >
+            <div className="hidden sm:block mb-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <SubFeatureSlider ariaLabel="Video generation mode">
                   <button
                     type="button"
                     role="tab"
@@ -1365,7 +1362,7 @@ export default function VideoGenerator() {
                       setVideoSubMode("text-to-video");
                       handleModeSelect("text-to-video");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                       videoSubMode === "text-to-video"
                         ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                         : "text-slate-400 hover:text-white"
@@ -1382,7 +1379,7 @@ export default function VideoGenerator() {
                       setVideoSubMode("image-to-video");
                       handleModeSelect("image-to-video");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                       videoSubMode === "image-to-video"
                         ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                         : "text-slate-400 hover:text-white"
@@ -1399,7 +1396,7 @@ export default function VideoGenerator() {
                       setVideoSubMode("product-ad");
                       handleModeSelect(image ? "image-to-video" : "text-to-video");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                       videoSubMode === "product-ad"
                         ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                         : "text-slate-400 hover:text-white"
@@ -1417,7 +1414,7 @@ export default function VideoGenerator() {
                       setGenerateAudio(true);
                       handleModeSelect("text-to-video");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                       videoSubMode === "script-to-video"
                         ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
                         : "text-slate-400 hover:text-white"
@@ -1426,58 +1423,62 @@ export default function VideoGenerator() {
                     <Clapperboard className="h-3 w-3 shrink-0" />
                     <span>Script to Video</span>
                   </button>
-                </div>
-                <span className="hidden sm:inline text-[11px] text-slate-400">
+                </SubFeatureSlider>
+                <span className="hidden md:inline truncate text-[11px] text-slate-400">
                   {videoSubMode === "image-to-video"
                     ? "Animate a product photo or start frame"
                     : videoSubMode === "product-ad"
-                      ? "D2C commercial with camera motion & lighting controls"
+                      ? "D2C commercial with camera & lighting"
                       : videoSubMode === "script-to-video"
-                        ? "Narrative scene video with synced audio enabled"
+                        ? "Narrative scene video with audio"
                         : "Generate fresh scenes from text"}
                 </span>
               </div>
 
               {videoSubMode === "product-ad" && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 text-[11px]">
-                  <span className="font-semibold uppercase tracking-wider text-slate-400">
-                    Camera:
-                  </span>
-                  {(["Slow Push-In", "Orbit 360°", "Macro Reveal", "Dynamic Tracking"] as const).map(
-                    (motion) => (
-                      <button
-                        key={motion}
-                        type="button"
-                        onClick={() => setCameraMotion(motion)}
-                        className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                          cameraMotion === motion
-                            ? "bg-sky-500/20 border border-sky-400/50 text-sky-300"
-                            : "border border-white/10 text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {motion}
-                      </button>
-                    ),
-                  )}
-                  <span className="ml-1 font-semibold uppercase tracking-wider text-slate-400">
-                    Lighting:
-                  </span>
-                  {(["Studio Softbox", "Golden Hour", "Dark Marble", "Neon Glow"] as const).map(
-                    (light) => (
-                      <button
-                        key={light}
-                        type="button"
-                        onClick={() => setLightingStyle(light)}
-                        className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                          lightingStyle === light
-                            ? "bg-violet-500/20 border border-violet-400/50 text-violet-300"
-                            : "border border-white/10 text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {light}
-                      </button>
-                    ),
-                  )}
+                <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#070b16] p-2.5 sm:px-3.5 sm:py-2.5 text-[11px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2">
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span className="shrink-0 font-semibold uppercase tracking-wider text-slate-400">
+                      Camera:
+                    </span>
+                    {(["Slow Push-In", "Orbit 360°", "Macro Reveal", "Dynamic Tracking"] as const).map(
+                      (motion) => (
+                        <button
+                          key={motion}
+                          type="button"
+                          onClick={() => setCameraMotion(motion)}
+                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition ${
+                            cameraMotion === motion
+                              ? "bg-sky-500/20 border border-sky-400/50 text-sky-300"
+                              : "border border-white/10 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {motion}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span className="shrink-0 font-semibold uppercase tracking-wider text-slate-400">
+                      Lighting:
+                    </span>
+                    {(["Studio Softbox", "Golden Hour", "Dark Marble", "Neon Glow"] as const).map(
+                      (light) => (
+                        <button
+                          key={light}
+                          type="button"
+                          onClick={() => setLightingStyle(light)}
+                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition ${
+                            lightingStyle === light
+                              ? "bg-violet-500/20 border border-violet-400/50 text-violet-300"
+                              : "border border-white/10 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {light}
+                        </button>
+                      ),
+                    )}
+                  </div>
                 </div>
               )}
             </div>
