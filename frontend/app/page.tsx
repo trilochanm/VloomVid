@@ -31,7 +31,10 @@ import MobileNav from "./MobileNav";
 import UpgradeModal from "./UpgradeModal";
 import { TrelonLogo } from "../components/brand/TrelonLogo";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { NewYearSaleRibbon } from "../components/NewYearSaleRibbon";
+import {
+  NewYearSaleRibbon,
+  isNewYearSaleActive,
+} from "../components/NewYearSaleRibbon";
 import { MotionPreview, type MotionCurve } from "../components/MotionPreview";
 import {
   RECENT_CREATION_SAMPLES,
@@ -1542,6 +1545,16 @@ export default function Home() {
                               usdToInrRate,
                             )
                           : null;
+                      const showNewYearDiscount =
+                        isNewYearSaleActive() &&
+                        !pricing.is_free &&
+                        convertedPrice !== null;
+                      const compareAtPrice = showNewYearDiscount
+                        ? formatPlanPrice(
+                            convertedPrice.amountSubunits * 2,
+                            convertedPrice.currency,
+                          )
+                        : null;
                       return (
                       <div
                         key={plan.id}
@@ -1550,13 +1563,27 @@ export default function Home() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-base font-bold text-white">{plan.name}</h3>
-                            {pricing.is_free && (
+                            {pricing.is_free ? (
                               <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[9px] font-semibold text-emerald-400">
                                 Introductory
                               </span>
-                            )}
+                            ) : showNewYearDiscount ? (
+                              <span className="rounded-full border border-amber-400/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                                50% OFF
+                              </span>
+                            ) : null}
                           </div>
-                          <p className="mt-3 text-2xl font-black text-white">
+                          {compareAtPrice && (
+                            <div className="mt-2.5 flex items-center gap-2">
+                              <span className="text-sm font-semibold text-slate-400 line-through decoration-rose-400/80 decoration-2">
+                                {compareAtPrice}
+                              </span>
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                                New Year Sale
+                              </span>
+                            </div>
+                          )}
+                          <p className={`${compareAtPrice ? "mt-0.5" : "mt-3"} text-2xl font-black text-white`}>
                             {pricing.is_free
                               ? "Free"
                               : convertedPrice !== null

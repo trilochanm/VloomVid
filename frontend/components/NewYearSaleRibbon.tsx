@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 
-const SALE_END_ISO = "2027-01-10T23:59:59+05:30";
+export const NEW_YEAR_SALE_END_ISO = "2027-01-10T23:59:59+05:30";
+
+export function isNewYearSaleActive(nowMs: number = Date.now()): boolean {
+  return nowMs <= new Date(NEW_YEAR_SALE_END_ISO).getTime();
+}
 
 interface TimeParts {
   h: string;
@@ -22,7 +26,7 @@ function getDailyOfferRemaining(nowMs: number): TimeParts {
     0,
     0,
   ).getTime();
-  const saleEnd = new Date(SALE_END_ISO).getTime();
+  const saleEnd = new Date(NEW_YEAR_SALE_END_ISO).getTime();
   const target = Math.min(nextMidnight, saleEnd);
   const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000));
 
@@ -43,7 +47,7 @@ export function NewYearSaleRibbon({ onClaimOffer }: NewYearSaleRibbonProps) {
   const [time, setTime] = useState<TimeParts | null>(null);
 
   useEffect(() => {
-    const saleEndMs = new Date(SALE_END_ISO).getTime();
+    const saleEndMs = new Date(NEW_YEAR_SALE_END_ISO).getTime();
     const tick = () => {
       const now = Date.now();
       if (now > saleEndMs) {

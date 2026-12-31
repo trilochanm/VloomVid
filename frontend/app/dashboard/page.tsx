@@ -14,6 +14,7 @@ import {
   type PlanItem,
 } from "./planPricing";
 import StudioAssetsSection from "./StudioAssetsSection";
+import { isNewYearSaleActive } from "../../components/NewYearSaleRibbon";
 
 interface VideoJobItem {
   job_id: string;
@@ -1598,6 +1599,16 @@ export default function DashboardPage() {
                     activeSub?.billing_interval === billingInterval;
                   const isRenewalTarget =
                     !activeSub && latestSub?.plan_id === plan.id;
+                  const showNewYearDiscount =
+                    isNewYearSaleActive() &&
+                    !pricing.is_free &&
+                    convertedPrice !== null;
+                  const compareAtPrice = showNewYearDiscount
+                    ? formatPlanPrice(
+                        convertedPrice.amountSubunits * 2,
+                        convertedPrice.currency,
+                      )
+                    : null;
 
                   return (
                       <div
@@ -1617,14 +1628,28 @@ export default function DashboardPage() {
                                   Active
                                 </span>
                               )}
-                              {pricing.is_free && (
+                              {pricing.is_free ? (
                                 <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
                                   Introductory
                                 </span>
-                              )}
+                              ) : showNewYearDiscount ? (
+                                <span className="rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                                  50% OFF
+                                </span>
+                              ) : null}
                             </div>
                           </div>
-                          <div className="mt-4 flex items-baseline gap-1">
+                          {compareAtPrice && (
+                            <div className="mt-3 flex items-center gap-2">
+                              <span className="text-sm font-semibold text-slate-400 line-through decoration-rose-400/80 decoration-2">
+                                {compareAtPrice}
+                              </span>
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                                New Year Sale
+                              </span>
+                            </div>
+                          )}
+                          <div className={`${compareAtPrice ? "mt-0.5" : "mt-4"} flex items-baseline gap-1`}>
                             {pricing.is_free ? (
                               <span className="text-3xl font-extrabold text-white">
                                 Free
