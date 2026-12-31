@@ -33,6 +33,11 @@ import AuthCard from "./AuthCard";
 import AudioGeneratorPanel from "./AudioGeneratorPanel";
 import AvatarGeneratorPanel from "./AvatarGeneratorPanel";
 import ImageGeneratorPanel from "./ImageGeneratorPanel";
+import {
+  DirectorControls,
+  composeDirectedPrompt,
+  type DirectorSelection,
+} from "../components/DirectorControls";
 import ScriptGeneratorPanel from "./ScriptGeneratorPanel";
 import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
@@ -268,6 +273,14 @@ export default function VideoGenerator() {
   const [prompt, setPrompt] = useState("");
   const [typedPlaceholder, setTypedPlaceholder] = useState("");
   const [runningPromptIdx, setRunningPromptIdx] = useState(0);
+  const [directorSelection, setDirectorSelection] = useState<DirectorSelection>({
+    cameraId: null,
+    vfxId: null,
+    lookId: null,
+  });
+  const [extendingScene, setExtendingScene] = useState(false);
+  const [extendNotice, setExtendNotice] = useState("");
+  const resultVideoRef = useRef<HTMLVideoElement | null>(null);
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState(
     "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80",
@@ -917,12 +930,13 @@ export default function VideoGenerator() {
         setBrandLogoId(resolvedLogoId);
       }
 
-      const effectivePrompt =
+      const baseEffectivePrompt =
         videoSubMode === "product-ad"
           ? `${prompt.trim()}. Commercial product advertisement with ${cameraMotion} camera movement, ${lightingStyle} lighting, ultra-crisp 4K D2C studio polish.`
           : videoSubMode === "script-to-video"
             ? `${prompt.trim()}. Multi-beat narrative pacing with smooth cinematic transitions, expressive visual storytelling, synchronized sound design.`
             : prompt.trim();
+      const effectivePrompt = composeDirectedPrompt(baseEffectivePrompt, directorSelection);
 
       let response: Response;
       if (mode === "image-to-video" && image) {
@@ -1738,6 +1752,25 @@ export default function VideoGenerator() {
               />
             </div>
 
+            {extendNotice && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
+                <span>{extendNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setExtendNotice("")}
+                  className="text-[11px] font-semibold underline hover:text-white"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {/* Organized Collapsible Director Controls (Camera Motion · VFX · Look & Light) */}
+            <DirectorControls
+              value={directorSelection}
+              onChange={setDirectorSelection}
+            />
+
             {/* Mobile Controls Strip (Matching Mobile Mockup) */}
             <div className="mt-3.5 flex flex-col gap-2 sm:hidden">
               {/* Row 1: Model Full Width */}
@@ -2254,6 +2287,7 @@ export default function VideoGenerator() {
             ) : downloadUrl ? (
               <div className="space-y-3">
                 <video
+                  ref={resultVideoRef}
                   src={downloadUrl}
                   controls
                   playsInline
@@ -2268,6 +2302,71 @@ export default function VideoGenerator() {
                     <Download className="h-4 w-4" />
                     <span>Save Generated Video</span>
                   </a>
+                  <button
+                    type="button"
+                    disabled={extendingScene}
+                    onClick={async () => {
+                      const vid = resultVideoRef.current;
+                      if (!vid || !vid.videoWidth) return;
+                      setExtendingScene(true);
+                      setError("");
+                      try {
+                        vid.pause();
+                        const targetTime =
+                          Number.isFinite(vid.duration) && vid.duration > 0.15
+                            ? Math.max(0, vid.duration - 0.08)
+                            : vid.currentTime;
+                        await new Promise<void>((resolve) => {
+                          if (Math.abs(vid.currentTime - targetTime) < 0.05) {
+                            resolve();
+                            return;
+                          }
+                          const onSeeked = () => {
+                            vid.removeEventListener("seeked", onSeeked);
+                            resolve();
+                          };
+                          vid.addEventListener("seeked", onSeeked);
+                          vid.currentTime = targetTime;
+                        });
+
+                        const canvas = document.createElement("canvas");
+                        canvas.width = vid.videoWidth;
+                        canvas.height = vid.videoHeight;
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) throw new Error("Canvas unavailable");
+                        ctx.drawImage(vid, 0, 0, vid.videoWidth, vid.videoHeight);
+
+                        const blob = await new Promise<Blob | null>((resolve) =>
+                          canvas.toBlob(resolve, "image/png"),
+                        );
+                        if (!blob) throw new Error("Could not extract last frame");
+
+                        const frameFile = new File(
+                          [blob],
+                          `extend-frame-${Date.now()}.png`,
+                          { type: "image/png" },
+                        );
+                        const frameUrl = URL.createObjectURL(blob);
+                        setImage(frameFile);
+                        setPreviewUrl(frameUrl);
+                        handleModeSelect("image-to-video");
+                        setExtendNotice(
+                          "Final frame loaded into Image-to-Video! Describe what happens next to continue your scene.",
+                        );
+                        document
+                          .getElementById("studio-console")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      } catch {
+                        setError("Could not capture the final frame. Try playing the video first.");
+                      } finally {
+                        setExtendingScene(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-50"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>{extendingScene ? "Capturing Frame..." : "Extend Scene →"}</span>
+                  </button>
                 </div>
               </div>
             ) : (
