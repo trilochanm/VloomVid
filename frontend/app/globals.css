@@ -891,6 +891,75 @@ details summary::-webkit-details-marker {
   background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
+/* ============================================================================
+ * MOBILE TYPOGRAPHY READABILITY UPGRADE (< 768px)
+ * Lifts undersized body copy, descriptions, labels, table cells & inputs to
+ * comfortable mobile reading sizes without altering headings or causing
+ * horizontal overflow in compact nav/ribbon strips.
+ * ============================================================================ */
+@media (max-width: 767px) {
+  body {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .text-sm {
+    font-size: 0.9375rem !important; /* 15px */
+    line-height: 1.5 !important;
+  }
+
+  .text-xs {
+    font-size: 0.875rem !important; /* 14px */
+    line-height: 1.45 !important;
+  }
+
+  .text-\[11px\] {
+    font-size: 0.8125rem !important; /* 13px */
+    line-height: 1.4 !important;
+  }
+
+  .text-\[10px\],
+  .text-\[9px\] {
+    font-size: 0.75rem !important; /* 12px */
+    line-height: 1.35 !important;
+  }
+
+  .section-eyebrow {
+    font-size: 0.78rem;
+  }
+
+  /* 16px inputs/selects/textareas improve legibility & prevent iOS auto-zoom */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Keep compact chrome strips (sale ribbon, sticky top bar, bottom nav) zero-overflow */
+  .ny-sale-ribbon .text-\[11px\],
+  .ny-sale-ribbon .text-xs {
+    font-size: 0.75rem !important; /* 12px */
+    line-height: 1.25 !important;
+  }
+  .ny-sale-ribbon .text-\[9px\] {
+    font-size: 0.625rem !important; /* 10px */
+  }
+
+  nav.mobile-bottom-nav .text-\[10px\],
+  nav.mobile-bottom-nav .text-\[11px\],
+  nav.mobile-bottom-nav .text-xs {
+    font-size: 0.7rem !important; /* 11.2px */
+    line-height: 1.2 !important;
+  }
+
+  header.sticky .text-xs,
+  header.sticky .text-\[11px\] {
+    font-size: 0.78rem !important; /* 12.5px */
+    line-height: 1.25 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
