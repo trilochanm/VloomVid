@@ -9,25 +9,19 @@ import {
   useState,
 } from "react";
 import {
-  Video,
-  ImagePlay,
   Image as ImageIcon,
-  AudioLines,
-  UserRound,
   Paperclip,
-  RefreshCw,
   Sparkles,
   SlidersHorizontal,
-  Camera,
   Zap,
   Download,
   X,
   Info,
   Clock,
   Crop,
-  FileText,
-  Package,
-  Clapperboard,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import AuthCard from "./AuthCard";
 import AudioGeneratorPanel from "./AudioGeneratorPanel";
@@ -39,7 +33,6 @@ import {
   type DirectorSelection,
 } from "../components/DirectorControls";
 import ScriptGeneratorPanel from "./ScriptGeneratorPanel";
-import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import UpgradeModal from "./UpgradeModal";
 import {
@@ -263,9 +256,9 @@ const I2V_RUNNING_PROMPTS = [
 export default function VideoGenerator() {
   const [mode, setMode] = useState<VideoMode>("text-to-video");
   const [videoSubMode, setVideoSubMode] = useState<VideoSubMode>("text-to-video");
-  const [cameraMotion, setCameraMotion] = useState<string>("Slow Push-In");
-  const [lightingStyle, setLightingStyle] = useState<string>("Studio Softbox");
-  const [activeTab, setActiveTab] = useState<StudioTab>("image-gen");
+  const [cameraMotion] = useState<string>("Slow Push-In");
+  const [lightingStyle] = useState<string>("Studio Softbox");
+  const [activeTab, setActiveTab] = useState<StudioTab>("text-to-video");
   const [options, setOptions] = useState<VideoOption[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [turboMode, setTurboMode] = useState(true);
@@ -311,6 +304,8 @@ export default function VideoGenerator() {
   const [downloadLoading, setDownloadLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [infoTooltip, setInfoTooltip] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreFlowsOpen, setMoreFlowsOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const chargedCredits = useRef<number | undefined>(undefined);
@@ -1124,169 +1119,178 @@ export default function VideoGenerator() {
     }
   }
 
+  const FLOW_HEADLINE: Record<StudioTab, string> = {
+    "text-to-video": "Let\u2019s make a video",
+    "image-to-video": "Let\u2019s animate your image",
+    "image-gen": "Let\u2019s create an image",
+    "audio-gen": "Let\u2019s compose audio",
+    "avatar-video": "Let\u2019s animate an avatar",
+    "script-gen": "Let\u2019s write a script",
+  };
+
+  const QUICK_FLOW_CARDS: Array<{
+    id: StudioTab;
+    label: string;
+    image: string;
+    accent: string;
+  }> = [
+    {
+      id: "image-gen",
+      label: "Create Image",
+      image:
+        "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=420&q=80",
+      accent: "from-rose-900/75 via-rose-950/20 to-transparent",
+    },
+    {
+      id: "text-to-video",
+      label: "Create Video",
+      image:
+        "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=420&q=80",
+      accent: "from-sky-900/75 via-sky-950/20 to-transparent",
+    },
+    {
+      id: "image-to-video",
+      label: "Animate Image",
+      image:
+        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=420&q=80",
+      accent: "from-emerald-900/75 via-emerald-950/20 to-transparent",
+    },
+    {
+      id: "audio-gen",
+      label: "Create Audio",
+      image:
+        "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=420&q=80",
+      accent: "from-fuchsia-900/75 via-fuchsia-950/20 to-transparent",
+    },
+    {
+      id: "avatar-video",
+      label: "Create Avatar",
+      image:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=420&q=80",
+      accent: "from-indigo-900/75 via-indigo-950/20 to-transparent",
+    },
+  ];
+
+  const ADDITIONAL_FLOWS: Array<{
+    id: string;
+    label: string;
+    subtitle: string;
+    image: string;
+    accent: string;
+    onSelect: () => void;
+  }> = [
+    {
+      id: "script-gen",
+      label: "Write Script",
+      subtitle: "Free storyboard & hooks",
+      image:
+        "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=420&q=80",
+      accent: "from-amber-900/80 via-amber-950/25 to-transparent",
+      onSelect: () => {
+        handleModeSelect("script-gen");
+        setMoreFlowsOpen(false);
+      },
+    },
+    {
+      id: "d2c-product-ad",
+      label: "D2C Product Ad",
+      subtitle: "9:16 studio commercial",
+      image:
+        "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=420&q=80",
+      accent: "from-rose-900/80 via-rose-950/25 to-transparent",
+      onSelect: () => {
+        const preset = PERSONA_PRESETS.find((p) => p.id === "d2c-ad");
+        if (preset) handleSelectPersona(preset);
+        setMoreFlowsOpen(false);
+      },
+    },
+    {
+      id: "reels-shorts",
+      label: "Reels & Shorts",
+      subtitle: "Fast vertical hooks",
+      image:
+        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=420&q=80",
+      accent: "from-sky-900/80 via-sky-950/25 to-transparent",
+      onSelect: () => {
+        const preset = PERSONA_PRESETS.find((p) => p.id === "reels-shorts");
+        if (preset) handleSelectPersona(preset);
+        setMoreFlowsOpen(false);
+      },
+    },
+    {
+      id: "hindi-odia-songs",
+      label: "Indian Songs",
+      subtitle: "Hindi & Odia lyrics",
+      image:
+        "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=420&q=80",
+      accent: "from-fuchsia-900/80 via-fuchsia-950/25 to-transparent",
+      onSelect: () => {
+        setExternalTemplate({
+          tab: "audio-gen",
+          category: "music",
+          model: "ace-step-lyrics",
+          language: "hi",
+          prompt:
+            "bollywood indie fusion, warm acoustic guitar, tabla percussion, bansuri flute, soulful vocals, 98 BPM",
+          lyrics:
+            "[verse]\nNayi subah ki roshni mein sapne jagein\nDil ki dhadkan mein naye geet bajein\n[chorus]\nChalo saath milkar jashn manayein\nHar pal ko yaadgar banayein",
+        });
+        handleModeSelect("audio-gen");
+        setMoreFlowsOpen(false);
+      },
+    },
+    {
+      id: "indian-voiceover",
+      label: "Indic Voiceover",
+      subtitle: "Odia, Hindi & 10 langs",
+      image:
+        "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=420&q=80",
+      accent: "from-emerald-900/80 via-emerald-950/25 to-transparent",
+      onSelect: () => {
+        setExternalTemplate({
+          tab: "audio-gen",
+          category: "voice",
+          language: "or",
+          prompt:
+            "ନମସ୍କାର! ଆଜି ଆମେ ଏଆଇ ସାହାଯ୍ୟରେ ସୁନ୍ଦର ଓଡ଼ିଆ ଭିଡିଓ ଏବଂ ଅଡିଓ ତିଆରି କରିବା ଶିଖିବା।",
+        });
+        handleModeSelect("audio-gen");
+        setMoreFlowsOpen(false);
+      },
+    },
+    {
+      id: "festive-promo",
+      label: "Festive Promo",
+      subtitle: "Retail & celebration",
+      image:
+        "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=420&q=80",
+      accent: "from-indigo-900/80 via-indigo-950/25 to-transparent",
+      onSelect: () => {
+        const preset = PERSONA_PRESETS.find((p) => p.id === "festive-promo");
+        if (preset) handleSelectPersona(preset);
+        setMoreFlowsOpen(false);
+      },
+    },
+  ];
+
   return (
     <>
-      <div className="w-full max-w-full overflow-hidden rounded-3xl border border-white/[0.09] bg-[#121318] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] transition-all">
-        {/* Mobile Mode Selector: 4 distinct icon + text tiles visible, swipe/slide for additional modes */}
+      <div className="flow-stage w-full max-w-full overflow-hidden rounded-[28px] sm:rounded-[32px] border border-white/[0.1] px-3.5 py-7 sm:px-8 sm:py-10 shadow-[0_28px_72px_-20px_rgba(0,0,0,0.65)] transition-all">
+        {/* Centered Google Flow Headline */}
+        <div className="mx-auto max-w-3xl text-center mb-5 sm:mb-7">
+          <h2 className="flow-headline font-display text-2xl sm:text-[34px] font-semibold tracking-tight text-white leading-tight">
+            {FLOW_HEADLINE[activeTab]}
+          </h2>
+        </div>
+
+        {/* Centered Floating Composer Card */}
         <div
-          role="tablist"
-          aria-label="Studio generation modes"
-          className="flex items-center gap-1.5 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth border-b border-white/[0.07] bg-[#0C0D10] p-2 sm:hidden"
+          className={`flow-composer mx-auto w-full rounded-[24px] sm:rounded-[28px] border border-white/[0.12] bg-[#121318]/95 shadow-[0_22px_56px_-18px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all ${
+            activeTab === "text-to-video" || activeTab === "image-to-video"
+              ? "max-w-3xl p-4 sm:p-5"
+              : "max-w-4xl p-4 sm:p-6"
+          }`}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "image-gen"}
-            onClick={() => handleModeSelect("image-gen")}
-            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
-              activeTab === "image-gen"
-                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <ImageIcon className="h-[18px] w-[18px] shrink-0" />
-            <span className="truncate">Image</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={
-              activeTab === "text-to-video" || activeTab === "image-to-video"
-            }
-            onClick={() => handleModeSelect("text-to-video")}
-            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
-              activeTab === "text-to-video" || activeTab === "image-to-video"
-                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <Video className="h-[18px] w-[18px] shrink-0" />
-            <span className="truncate">Video</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "audio-gen"}
-            onClick={() => handleModeSelect("audio-gen")}
-            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
-              activeTab === "audio-gen"
-                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <AudioLines className="h-[18px] w-[18px] shrink-0" />
-            <span className="truncate">Audio</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "avatar-video"}
-            onClick={() => handleModeSelect("avatar-video")}
-            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
-              activeTab === "avatar-video"
-                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <UserRound className="h-[18px] w-[18px] shrink-0" />
-            <span className="truncate">Avatar</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "script-gen"}
-            onClick={() => handleModeSelect("script-gen")}
-            className={`flex h-[54px] w-[calc((100%-18px)/4)] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-semibold transition ${
-              activeTab === "script-gen"
-                ? "border border-white/20 bg-white text-zinc-950 shadow-sm"
-                : "border border-white/5 bg-white/[0.02] text-slate-400 hover:text-white"
-            }`}
-          >
-            <FileText className="h-[18px] w-[18px] shrink-0" />
-            <span className="truncate">Script</span>
-          </button>
-        </div>
-
-        {/* Desktop Mode Selector (Image, Video, Audio, Avatar, Script & Storyboard) */}
-        <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap border-b border-white/[0.08] bg-[#0B0C10] p-3">
-          <button
-            type="button"
-            onClick={() => handleModeSelect("image-gen")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "image-gen"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <ImageIcon className="h-4 w-4 shrink-0" />
-            <span>Image Generation</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              handleModeSelect(
-                activeTab === "image-to-video" ? "image-to-video" : "text-to-video",
-              )
-            }
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "text-to-video" || activeTab === "image-to-video"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <Video className="h-4 w-4 shrink-0" />
-            <span>Video Generation</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeSelect("audio-gen")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "audio-gen"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <AudioLines className="h-4 w-4 shrink-0" />
-            <span>Audio Generation</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeSelect("avatar-video")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "avatar-video"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <UserRound className="h-4 w-4 shrink-0" />
-            <span>Avatar Video</span>
-            <span className="rounded-full bg-sky-400/15 border border-sky-400/25 px-2 py-0.5 text-[9px] font-semibold text-sky-300 uppercase tracking-wider">
-              BETA
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeSelect("script-gen")}
-            className={`shrink-0 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
-              activeTab === "script-gen"
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <FileText className="h-4 w-4 shrink-0" />
-            <span>Script &amp; Storyboard</span>
-            <span className="rounded-full bg-emerald-400/15 border border-emerald-400/25 px-2 py-0.5 text-[9px] font-semibold text-emerald-300 uppercase tracking-wider">
-              FREE
-            </span>
-          </button>
-        </div>
-
-        {/* Main Console Body */}
-        <div className="p-3 sm:p-5 lg:p-6">
           {activeTab === "image-gen" ? (
             <ImageGeneratorPanel
               token={token}
@@ -1367,178 +1371,13 @@ export default function VideoGenerator() {
             />
           ) : (
             <>
-          {/* Video Mode Sub-buttons: hidden on mobile, bounded slider on desktop */}
-          {(activeTab === "text-to-video" || activeTab === "image-to-video") && (
-            <div className="hidden sm:block mb-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <SubFeatureSlider ariaLabel="Video generation mode">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSubMode === "text-to-video"}
-                    onClick={() => {
-                      setVideoSubMode("text-to-video");
-                      handleModeSelect("text-to-video");
-                    }}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                      videoSubMode === "text-to-video"
-                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <Video className="h-3 w-3 shrink-0" />
-                    <span>Text to Video</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSubMode === "image-to-video"}
-                    onClick={() => {
-                      setVideoSubMode("image-to-video");
-                      handleModeSelect("image-to-video");
-                    }}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                      videoSubMode === "image-to-video"
-                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <ImagePlay className="h-3 w-3 shrink-0" />
-                    <span>Image to Video</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSubMode === "product-ad"}
-                    onClick={() => {
-                      setVideoSubMode("product-ad");
-                      handleModeSelect(image ? "image-to-video" : "text-to-video");
-                    }}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                      videoSubMode === "product-ad"
-                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <Package className="h-3 w-3 shrink-0" />
-                    <span>Product Ad</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={videoSubMode === "script-to-video"}
-                    onClick={() => {
-                      setVideoSubMode("script-to-video");
-                      setGenerateAudio(true);
-                      handleModeSelect("text-to-video");
-                    }}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                      videoSubMode === "script-to-video"
-                        ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <Clapperboard className="h-3 w-3 shrink-0" />
-                    <span>Script to Video</span>
-                  </button>
-                </SubFeatureSlider>
-                <span className="hidden md:inline truncate text-[11px] text-slate-400">
-                  {videoSubMode === "image-to-video"
-                    ? "Animate a product photo or start frame"
-                    : videoSubMode === "product-ad"
-                      ? "D2C commercial with camera & lighting"
-                      : videoSubMode === "script-to-video"
-                        ? "Narrative scene video with audio"
-                        : "Generate fresh scenes from text"}
-                </span>
-              </div>
-
-              {videoSubMode === "product-ad" && (
-                <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#070b16] p-2.5 sm:px-3.5 sm:py-2.5 text-[11px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2">
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    <span className="shrink-0 font-semibold uppercase tracking-wider text-slate-400">
-                      Camera:
-                    </span>
-                    {(["Slow Push-In", "Orbit 360°", "Macro Reveal", "Dynamic Tracking"] as const).map(
-                      (motion) => (
-                        <button
-                          key={motion}
-                          type="button"
-                          onClick={() => setCameraMotion(motion)}
-                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition ${
-                            cameraMotion === motion
-                              ? "bg-sky-500/20 border border-sky-400/50 text-sky-300"
-                              : "border border-white/10 text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          {motion}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    <span className="shrink-0 font-semibold uppercase tracking-wider text-slate-400">
-                      Lighting:
-                    </span>
-                    {(["Studio Softbox", "Golden Hour", "Dark Marble", "Neon Glow"] as const).map(
-                      (light) => (
-                        <button
-                          key={light}
-                          type="button"
-                          onClick={() => setLightingStyle(light)}
-                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition ${
-                            lightingStyle === light
-                              ? "bg-violet-500/20 border border-violet-400/50 text-violet-300"
-                              : "border border-white/10 text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          {light}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Commercial Persona Quick-Start Bar with right-edge padding & fade */}
-          <div className="relative mb-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-8 no-scrollbar">
-              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
-                Quick Picks:
-              </span>
-              {PERSONA_PRESETS.map((preset) => {
-                const isSelected = activePersona === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => handleSelectPersona(preset)}
-                    className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                      isSelected
-                        ? "border-violet-400/70 bg-violet-600/25 text-white shadow-sm shadow-violet-950/40"
-                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-white"
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#121318] to-transparent"
-            />
-          </div>
-
           <form onSubmit={createVideo}>
-            {/* Prompt Card with Integrated Image Thumbnail and Character Counter */}
+            {/* Google Flow Minimal Floating Composer */}
             <div
-              className={`relative rounded-2xl border bg-[#0B0C10] p-3 transition sm:p-4 ${
+              className={`relative transition ${
                 dragging
-                  ? "border-violet-500 bg-violet-950/40 ring-2 ring-violet-500/20"
-                  : "border-white/10 hover:border-white/20 focus-within:border-violet-500/60 focus-within:ring-2 focus-within:ring-violet-500/20"
+                  ? "rounded-2xl ring-2 ring-sky-400/70 bg-sky-500/10 p-2 -m-2"
+                  : ""
               }`}
               onDragOver={(event) => {
                 event.preventDefault();
@@ -1547,158 +1386,154 @@ export default function VideoGenerator() {
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
             >
-              <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start">
-                {/* Image-to-Video Thumbnail Slot (only active in image-to-video mode) */}
-                {mode === "image-to-video" && (
-                  <div className="relative shrink-0">
-                    {previewUrl ? (
-                      <div className="group relative h-20 w-28 overflow-hidden rounded-xl border border-white/15 bg-black/50 shadow-inner sm:h-24 sm:w-36">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={previewUrl}
-                          alt="Input reference"
-                          className="h-full w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setImage(null);
-                            setPreviewUrl("");
-                          }}
-                          aria-label="Remove image"
-                          className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-[10px] font-bold text-white shadow-md transition hover:bg-rose-600"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => fileInput.current?.click()}
-                        className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/20 bg-white/[0.02] text-center p-1.5 transition hover:border-violet-400 hover:bg-violet-950/20 min-[480px]:h-28 min-[480px]:w-28"
-                      >
-                        <Camera className="h-5 w-5 text-slate-400 min-[480px]:h-6 min-[480px]:w-6" />
-                        <span className="mt-0.5 text-[10px] font-medium text-slate-300 min-[480px]:text-[11px]">
-                          Add Image
-                        </span>
-                        <span className="text-[8px] text-slate-500 min-[480px]:text-[9px]">JPG/PNG</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Textarea */}
-                <div className="min-w-0 flex-1">
-                  <label htmlFor="video-prompt" className="sr-only">
-                    Video prompt
-                  </label>
-                  <textarea
-                    id="video-prompt"
-                    rows={3}
-                    maxLength={2000}
-                    required
-                    value={prompt}
-                    onChange={(event) => setPrompt(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Tab" && !prompt.trim()) {
-                        event.preventDefault();
-                        const pool =
-                          mode === "image-to-video"
-                            ? I2V_RUNNING_PROMPTS
-                            : T2V_RUNNING_PROMPTS;
-                        setPrompt(pool[runningPromptIdx % pool.length]);
-                      }
-                    }}
-                    placeholder={
-                      typedPlaceholder
-                        ? `${typedPlaceholder}|`
-                        : mode === "image-to-video"
-                          ? "Describe motion..."
-                          : "Describe your scene..."
-                    }
-                    className="w-full resize-none bg-transparent text-sm leading-relaxed text-white outline-none placeholder:text-zinc-400"
-                  />
-                  {!prompt.trim() && (
-                    <div className="mt-1 flex items-center justify-end">
+              {/* Top Row: Compact "Add a reference (optional)" square tile + Clear button */}
+              <div className="flex items-start justify-between gap-3 mb-3.5">
+                <div className="flex items-center gap-2.5">
+                  {previewUrl ? (
+                    <div className="group relative h-[76px] w-[76px] overflow-hidden rounded-2xl border border-white/15 bg-black/40 shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewUrl}
+                        alt="Reference frame"
+                        className="h-full w-full object-cover"
+                      />
                       <button
                         type="button"
                         onClick={() => {
-                          const pool =
-                            mode === "image-to-video"
-                              ? I2V_RUNNING_PROMPTS
-                              : T2V_RUNNING_PROMPTS;
-                          setPrompt(pool[runningPromptIdx % pool.length]);
+                          setImage(null);
+                          setPreviewUrl("");
+                          handleModeSelect("text-to-video");
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition hover:border-sky-400/40 hover:text-sky-300"
+                        aria-label="Remove reference image"
+                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white shadow transition hover:bg-rose-600"
                       >
-                        <span>Tab</span>
-                        <span>↵</span>
-                        <span>Auto-fill</span>
+                        <X className="h-3 w-3" />
                       </button>
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Bottom Row inside Prompt Card: Responsive wrap so <400px mobile never clips */}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-white/[0.06] pt-2 text-[11px] sm:text-xs text-slate-400">
-                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-                  {mode !== "image-to-video" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleModeSelect("image-to-video");
-                        fileInput.current?.click();
-                      }}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                        highlightBrandTools
-                          ? "border-violet-400/70 bg-violet-500/20 text-violet-100 ring-1 ring-violet-400/40"
-                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
-                      }`}
-                    >
-                      <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                      <span>Attach Reference</span>
-                    </button>
-                  )}
-                  {mode === "image-to-video" && (
+                  ) : (
                     <button
                       type="button"
                       onClick={() => fileInput.current?.click()}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                        highlightBrandTools
-                          ? "border-violet-400/80 bg-violet-500/25 text-white ring-1 ring-violet-400/50"
-                          : "border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 hover:text-white"
+                      className={`flow-ref-tile group relative flex h-[76px] w-[76px] flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition ${
+                        mode === "image-to-video" || highlightBrandTools
+                          ? "border-sky-400/70 bg-sky-500/15 ring-1 ring-sky-400/40"
+                          : "border-white/10 bg-white/[0.06] hover:border-white/25 hover:bg-white/[0.1]"
                       }`}
                     >
-                      <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                      <span>{image ? "Replace Image" : "Upload File"}</span>
+                      <div className="leading-tight">
+                        <span className="block text-[11px] font-semibold text-zinc-100">
+                          Add a reference
+                        </span>
+                        <span className="block text-[9px] text-zinc-400 mt-0.5">
+                          {mode === "image-to-video" ? "required" : "optional"}
+                        </span>
+                      </div>
+                      <span className="self-end inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/10 text-zinc-200 transition group-hover:bg-sky-500/25 group-hover:text-sky-300">
+                        <ImageIcon className="h-3 w-3" />
+                      </span>
                     </button>
                   )}
+
+                  {mode === "image-to-video" && !previewUrl && (
+                    <span className="text-xs text-sky-300 font-medium max-w-[180px] leading-snug">
+                      Upload a product photo or start frame to animate
+                    </span>
+                  )}
+                </div>
+
+                {prompt.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPrompt("")}
+                    aria-label="Clear prompt"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Clean Open Prompt Input */}
+              <div className="min-w-0">
+                <label htmlFor="video-prompt" className="sr-only">
+                  Video prompt
+                </label>
+                <textarea
+                  id="video-prompt"
+                  rows={3}
+                  maxLength={2000}
+                  required
+                  value={prompt}
+                  onChange={(event) => setPrompt(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Tab" && !prompt.trim()) {
+                      event.preventDefault();
+                      const pool =
+                        mode === "image-to-video"
+                          ? I2V_RUNNING_PROMPTS
+                          : T2V_RUNNING_PROMPTS;
+                      setPrompt(pool[runningPromptIdx % pool.length]);
+                    }
+                  }}
+                  placeholder={
+                    typedPlaceholder
+                      ? `${typedPlaceholder}|`
+                      : mode === "image-to-video"
+                        ? "Describe how you want to animate this image"
+                        : "Describe the video you want"
+                  }
+                  className="w-full resize-none bg-transparent text-[15px] sm:text-base leading-relaxed text-white outline-none placeholder:text-zinc-400"
+                />
+              </div>
+
+              {/* Bottom Action Row inside Composer: Settings pill + Logo pill on left, Credit + Circular Arrow Generate on right */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.08]">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((prev) => !prev)}
+                    aria-expanded={settingsOpen}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      settingsOpen
+                        ? "border-sky-400/60 bg-sky-500/15 text-sky-200"
+                        : "border-white/12 bg-white/[0.06] text-zinc-200 hover:bg-white/[0.11] hover:text-white"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                    <span className="truncate max-w-[140px] sm:max-w-[200px]">
+                      {selectedOption?.name ?? "Model"}
+                    </span>
+                    <span className="text-zinc-400">·</span>
+                    <span>{aspectRatio || "9:16"}</span>
+                    <span className="text-zinc-400">·</span>
+                    <span>{duration}s</span>
+                    {settingsOpen ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    )}
+                  </button>
 
                   {!brandLogoFile ? (
                     <button
                       type="button"
                       onClick={() => logoInput.current?.click()}
-                      title="Overlay your PNG/JPG logo cleanly onto the finished video (works with any model, $0 extra cost)"
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                        highlightBrandTools
-                          ? "border-pink-400/70 bg-pink-500/20 text-pink-100 ring-1 ring-pink-400/40"
-                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white"
-                      }`}
+                      title="Overlay your PNG/JPG brand logo ($0 extra cost)"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
                     >
-                      <ImageIcon className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                      <span>Add Brand Logo</span>
+                      <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                      <span>Logo</span>
                     </button>
                   ) : (
-                    <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-950/30 px-2.5 py-0.5 text-[11px] text-violet-200">
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-950/30 px-2.5 py-1 text-xs text-violet-200">
                       {brandLogoPreview && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={brandLogoPreview}
                           alt="Brand logo"
-                          className="h-4 max-w-[44px] rounded object-contain bg-black/40 px-0.5"
+                          className="h-4 max-w-[40px] rounded object-contain bg-black/40 px-0.5"
                         />
                       )}
-                      <span className="font-medium">Logo:</span>
                       <select
                         aria-label="Brand logo corner position"
                         value={brandLogoPosition}
@@ -1711,7 +1546,7 @@ export default function VideoGenerator() {
                               | "bottom-left",
                           )
                         }
-                        className="rounded bg-[#15171E] px-1.5 py-0.5 text-[11px] text-white outline-none border border-white/10"
+                        className="rounded bg-transparent text-xs text-white outline-none"
                       >
                         <option value="top-right">Top Right</option>
                         <option value="top-left">Top Left</option>
@@ -1722,19 +1557,68 @@ export default function VideoGenerator() {
                         type="button"
                         onClick={clearBrandLogo}
                         aria-label="Remove brand logo"
-                        className="ml-0.5 rounded p-0.5 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-300"
+                        className="rounded p-0.5 text-slate-400 transition hover:text-rose-300"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   )}
+
+                  {!prompt.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pool =
+                          mode === "image-to-video"
+                            ? I2V_RUNNING_PROMPTS
+                            : T2V_RUNNING_PROMPTS;
+                        setPrompt(pool[runningPromptIdx % pool.length]);
+                      }}
+                      className="hidden sm:inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] text-zinc-400 transition hover:border-sky-400/40 hover:text-sky-300"
+                    >
+                      <span>Tab ↵ Idea</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="ml-auto shrink-0 font-mono text-[10px] text-slate-500 sm:text-[11px]">
-                  <span className={prompt.length > 1800 ? "text-amber-400" : ""}>
-                    {prompt.length}
-                  </span>{" "}
-                  / 2000
+                {/* Right: Cost Chip + Google Flow Circular Arrow Submit Button */}
+                <div className="flex items-center gap-2 ml-auto">
+                  {estimatedCredits !== undefined && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300">
+                      <span>~{estimatedCredits} cr</span>
+                      <span className="text-emerald-300">
+                        (₹{Math.max(1, Math.round(estimatedCredits * INR_PER_CREDIT))})
+                      </span>
+                    </span>
+                  )}
+                  <button
+                    type="submit"
+                    aria-label={
+                      loading
+                        ? "Generating video"
+                        : hasInsufficientCredits
+                          ? "Upgrade for more credits"
+                          : "Generate video"
+                    }
+                    title={
+                      hasInsufficientCredits
+                        ? `Insufficient credits (+${creditShortfall} needed)`
+                        : "Generate"
+                    }
+                    disabled={
+                      loading ||
+                      !selectedOption ||
+                      estimatedCredits === undefined ||
+                      !withinJobBudget
+                    }
+                    className="flow-submit-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-zinc-950 shadow-lg transition hover:scale-105 hover:bg-zinc-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {loading ? (
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -1757,7 +1641,7 @@ export default function VideoGenerator() {
             </div>
 
             {extendNotice && (
-              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
                 <span>{extendNotice}</span>
                 <button
                   type="button"
@@ -1769,364 +1653,215 @@ export default function VideoGenerator() {
               </div>
             )}
 
-            {/* Organized Collapsible Director Controls (Camera Motion · VFX · Look & Light) */}
-            <DirectorControls
-              value={directorSelection}
-              onChange={setDirectorSelection}
-            />
-
-            {/* Mobile Controls Strip (Matching Mobile Mockup) */}
-            <div className="mt-3.5 flex flex-col gap-2 sm:hidden">
-              {/* Row 1: Model Full Width */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
-                <label
-                  htmlFor="video-model-mobile"
-                  className="block text-[11px] font-semibold text-slate-400"
-                >
-                  Model
-                </label>
-                <select
-                  id="video-model-mobile"
-                  value={selectedOption?.model ?? ""}
-                  onChange={(event) => {
-                    const nextOption = availableOptions.find(
-                      (option) => option.model === event.target.value,
-                    );
-                    if (nextOption) {
-                      setSelectedModel(nextOption.model);
-                      setDuration((prev) =>
-                        nextOption.durations_seconds.includes(prev)
-                          ? prev
-                          : nextOption.durations_seconds[0],
-                      );
-                      setResolution((prev) =>
-                        nextOption.supported_resolutions &&
-                        nextOption.supported_resolutions.length > 0
-                          ? (nextOption.supported_resolutions.includes(prev)
-                              ? prev
-                              : nextOption.supported_resolutions[0])
-                          : "",
-                      );
-                      setAspectRatio((prev) =>
-                        nextOption.supported_aspect_ratios &&
-                        nextOption.supported_aspect_ratios.length > 0
-                          ? (nextOption.supported_aspect_ratios.includes(prev)
-                              ? prev
-                              : nextOption.supported_aspect_ratios[0])
-                          : "",
-                      );
-                      setGenerateAudio((prev) =>
-                        nextOption.supports_audio === true ? prev : false,
-                      );
-                    }
-                  }}
-                  disabled={!selectedOption}
-                  className="mt-0.5 min-h-11 w-full bg-transparent text-sm font-semibold text-white outline-none"
-                >
-                  {availableOptions.map((option) => (
-                    <option key={option.model} value={option.model} className="bg-[#15171E] text-white">
-                      {option.name}
-                    </option>
-                  ))}
-                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
-                </select>
-              </div>
-
-              {/* Row 2: Duration & Aspect Ratio side-by-side */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
-                  <label
-                    htmlFor="video-duration-mobile"
-                    className="block text-[11px] font-semibold text-slate-400"
-                  >
-                    Duration
-                  </label>
-                  <select
-                    id="video-duration-mobile"
-                    value={duration}
-                    onChange={(event) => setDuration(Number(event.target.value))}
-                    disabled={!selectedOption}
-                    className="mt-0.5 min-h-11 w-full bg-transparent text-sm font-semibold text-white outline-none"
-                  >
-                    {selectedOption?.durations_seconds.map((seconds) => (
-                      <option key={seconds} value={seconds} className="bg-[#15171E] text-white">
-                        {seconds}s
-                      </option>
-                    ))}
-                    {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
-                  </select>
-                </div>
-
-                <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5">
-                  <label
-                    htmlFor="video-aspect-mobile"
-                    className="block text-[11px] font-semibold text-slate-400"
-                  >
-                    Aspect Ratio
-                  </label>
-                  <select
-                    id="video-aspect-mobile"
-                    value={aspectRatio}
-                    onChange={(event) => setAspectRatio(event.target.value)}
-                    className="mt-0.5 min-h-11 w-full bg-transparent text-sm font-semibold text-white outline-none"
-                  >
-                    {supportedAspectRatios.length > 0 ? (
-                      supportedAspectRatios.map((value) => (
-                        <option key={value} value={value} className="bg-[#15171E] text-white">
-                          {value}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="16:9" className="bg-[#15171E]">16:9</option>
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 3: Full Width Mobile Generate Button */}
-              <button
-                type="submit"
-                disabled={
-                  loading ||
-                  !selectedOption ||
-                  estimatedCredits === undefined ||
-                  !withinJobBudget
-                }
-                className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/40 transition hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
-                    <span>Generating...</span>
-                  </>
-                ) : hasInsufficientCredits ? (
-                  <span>✦ Shortfall</span>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Generate</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Desktop Controls Strip (5 horizontal items matching locked design) */}
-            <div className="mt-4 hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 items-end gap-3">
-              {/* Model Dropdown */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <SlidersHorizontal className="h-3 w-3 text-violet-400" />
-                  <span>Model</span>
-                </div>
-                <select
-                  id="video-model"
-                  value={selectedOption?.model ?? ""}
-                  onChange={(event) => {
-                    const nextOption = availableOptions.find(
-                      (option) => option.model === event.target.value,
-                    );
-                    if (nextOption) {
-                      setSelectedModel(nextOption.model);
-                      setDuration((prev) =>
-                        nextOption.durations_seconds.includes(prev)
-                          ? prev
-                          : nextOption.durations_seconds[0],
-                      );
-                      setResolution((prev) =>
-                        nextOption.supported_resolutions &&
-                        nextOption.supported_resolutions.length > 0
-                          ? (nextOption.supported_resolutions.includes(prev)
-                              ? prev
-                              : nextOption.supported_resolutions[0])
-                          : "",
-                      );
-                      setAspectRatio((prev) =>
-                        nextOption.supported_aspect_ratios &&
-                        nextOption.supported_aspect_ratios.length > 0
-                          ? (nextOption.supported_aspect_ratios.includes(prev)
-                              ? prev
-                              : nextOption.supported_aspect_ratios[0])
-                          : "",
-                      );
-                      setGenerateAudio((prev) =>
-                        nextOption.supports_audio === true ? prev : false,
-                      );
-                    }
-                  }}
-                  disabled={!selectedOption}
-                  className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
-                >
-                  {availableOptions.map((option) => (
-                    <option key={option.model} value={option.model} className="bg-[#15171E] text-white">
-                      {option.name}
-                    </option>
-                  ))}
-                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
-                </select>
-              </div>
-
-              {/* Duration Dropdown */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Clock className="h-3 w-3 text-violet-400" />
-                  <span>Duration</span>
-                </div>
-                <select
-                  id="video-duration"
-                  value={duration}
-                  onChange={(event) => setDuration(Number(event.target.value))}
-                  disabled={!selectedOption}
-                  className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
-                >
-                  {selectedOption?.durations_seconds.map((seconds) => (
-                    <option key={seconds} value={seconds} className="bg-[#15171E] text-white">
-                      {seconds}s
-                    </option>
-                  ))}
-                  {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
-                </select>
-              </div>
-
-              {/* Aspect Ratio Quick-Toggle Pills (default 9:16 for Reels/Shorts) */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center gap-1.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Crop className="h-3 w-3 text-violet-400" />
-                  <span>Aspect Ratio</span>
-                </div>
-                {supportedAspectRatios.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {(["9:16", "1:1", "16:9"] as string[])
-                      .filter((ratio) => supportedAspectRatios.includes(ratio))
-                      .concat(
-                        supportedAspectRatios.filter(
-                          (ratio) => !["9:16", "1:1", "16:9"].includes(ratio),
-                        ),
-                      )
-                      .map((ratio) => {
-                        const active = aspectRatio === ratio;
-                        return (
-                          <button
-                            key={ratio}
-                            type="button"
-                            onClick={() => setAspectRatio(ratio)}
-                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition ${
-                              active
-                                ? "bg-violet-600 text-white shadow-sm"
-                                : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
-                            }`}
-                          >
-                            {ratio}
-                          </button>
-                        );
-                      })}
-                  </div>
-                ) : (
-                  <div className="truncate text-xs font-semibold text-slate-400">
-                    Auto (Model Native)
-                  </div>
-                )}
-              </div>
-
-              {/* Interactive Draft vs. HD Quality Toggle */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition focus-within:border-violet-500">
-                <div className="flex items-center justify-between gap-1 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Sparkles className="h-3 w-3 text-pink-400" />
-                    <span>Quality</span>
+            {/* Collapsible Settings & Director Controls Drawer (cleanly tucked away until clicked) */}
+            {settingsOpen && (
+              <div className="mt-3.5 space-y-3 rounded-2xl border border-white/10 bg-[#0B0C10]/90 p-3.5">
+                {/* Quick Prompt Starters */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
+                    Presets:
                   </span>
-                  {resolution && (
-                    <span className="font-mono text-[10px] text-violet-300">{resolution}</span>
-                  )}
+                  {PERSONA_PRESETS.map((preset) => {
+                    const isSelected = activePersona === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectPersona(preset)}
+                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          isSelected
+                            ? "border-violet-400/70 bg-violet-600/25 text-white"
+                            : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-violet-500/40 hover:text-white"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleQualityTierChange("draft")}
-                    title="Fast / Low-Cost Draft"
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
-                      qualityTier === "draft"
-                        ? "bg-violet-600 text-white shadow-sm"
-                        : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    Draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQualityTierChange("hd")}
-                    title="High Definition (720p/1080p)"
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
-                      qualityTier === "hd"
-                        ? "bg-pink-600 text-white shadow-sm"
-                        : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    HD
-                  </button>
-                </div>
-              </div>
 
-              {/* Sliders / Advanced Settings Button matching mockup */}
-              <div className="rounded-xl border border-white/10 bg-[#0B0C10] p-2.5 transition flex items-center justify-between cursor-pointer hover:border-violet-500/50"
-                onClick={() => handleQualityTierChange(turboMode ? "hd" : "draft")}
-              >
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <SlidersHorizontal className="h-3 w-3 text-slate-400" />
-                  <span>Mode</span>
-                </div>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${turboMode ? "bg-emerald-500/20 text-emerald-300" : "bg-pink-500/20 text-pink-300"}`}>
-                  {turboMode ? "Draft" : "HD"}
-                </span>
-              </div>
-            </div>
+                {/* Model, Duration, Aspect Ratio, Quality */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#121318] p-2.5">
+                    <label
+                      htmlFor="video-model"
+                      className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                    >
+                      <SlidersHorizontal className="h-3 w-3 text-violet-400" />
+                      <span>Model</span>
+                    </label>
+                    <select
+                      id="video-model"
+                      value={selectedOption?.model ?? ""}
+                      onChange={(event) => {
+                        const nextOption = availableOptions.find(
+                          (option) => option.model === event.target.value,
+                        );
+                        if (nextOption) {
+                          setSelectedModel(nextOption.model);
+                          setDuration((prev) =>
+                            nextOption.durations_seconds.includes(prev)
+                              ? prev
+                              : nextOption.durations_seconds[0],
+                          );
+                          setResolution((prev) =>
+                            nextOption.supported_resolutions &&
+                            nextOption.supported_resolutions.length > 0
+                              ? nextOption.supported_resolutions.includes(prev)
+                                ? prev
+                                : nextOption.supported_resolutions[0]
+                              : "",
+                          );
+                          setAspectRatio((prev) =>
+                            nextOption.supported_aspect_ratios &&
+                            nextOption.supported_aspect_ratios.length > 0
+                              ? nextOption.supported_aspect_ratios.includes(prev)
+                                ? prev
+                                : nextOption.supported_aspect_ratios[0]
+                              : "",
+                          );
+                          setGenerateAudio((prev) =>
+                            nextOption.supports_audio === true ? prev : false,
+                          );
+                        }
+                      }}
+                      disabled={!selectedOption}
+                      className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
+                    >
+                      {availableOptions.map((option) => (
+                        <option key={option.model} value={option.model} className="bg-[#15171E] text-white">
+                          {option.name}
+                        </option>
+                      ))}
+                      {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
+                    </select>
+                  </div>
 
-            {/* Desktop Centered Large Generate Button matching locked design */}
-            <div className="mt-5 hidden sm:flex justify-center w-full">
-              <button
-                type="submit"
-                disabled={
-                  loading ||
-                  !selectedOption ||
-                  estimatedCredits === undefined ||
-                  !withinJobBudget
-                }
-                className="w-full max-w-md flex items-center justify-center gap-2.5 rounded-full bg-white py-3.5 px-8 text-sm sm:text-base font-semibold text-zinc-950 shadow-xl shadow-black/50 transition hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
-                    <span>Generating...</span>
-                  </>
-                ) : hasInsufficientCredits ? (
-                  <span>✦ Shortfall</span>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Generate</span>
-                  </>
+                  <div className="rounded-xl border border-white/10 bg-[#121318] p-2.5">
+                    <label
+                      htmlFor="video-duration"
+                      className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                    >
+                      <Clock className="h-3 w-3 text-violet-400" />
+                      <span>Duration</span>
+                    </label>
+                    <select
+                      id="video-duration"
+                      value={duration}
+                      onChange={(event) => setDuration(Number(event.target.value))}
+                      disabled={!selectedOption}
+                      className="w-full truncate bg-transparent text-xs font-semibold text-white outline-none disabled:opacity-50 cursor-pointer"
+                    >
+                      {selectedOption?.durations_seconds.map((seconds) => (
+                        <option key={seconds} value={seconds} className="bg-[#15171E] text-white">
+                          {seconds}s
+                        </option>
+                      ))}
+                      {!selectedOption && <option value="" className="bg-[#15171E]">Unavailable</option>}
+                    </select>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#121318] p-2.5">
+                    <div className="flex items-center gap-1.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Crop className="h-3 w-3 text-violet-400" />
+                      <span>Aspect Ratio</span>
+                    </div>
+                    {supportedAspectRatios.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(["9:16", "1:1", "16:9"] as string[])
+                          .filter((ratio) => supportedAspectRatios.includes(ratio))
+                          .concat(
+                            supportedAspectRatios.filter(
+                              (ratio) => !["9:16", "1:1", "16:9"].includes(ratio),
+                            ),
+                          )
+                          .map((ratio) => {
+                            const active = aspectRatio === ratio;
+                            return (
+                              <button
+                                key={ratio}
+                                type="button"
+                                onClick={() => setAspectRatio(ratio)}
+                                className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition ${
+                                  active
+                                    ? "bg-violet-600 text-white shadow-sm"
+                                    : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                                }`}
+                              >
+                                {ratio}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    ) : (
+                      <div className="truncate text-xs font-semibold text-slate-400">
+                        Auto
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#121318] p-2.5">
+                    <div className="flex items-center justify-between gap-1 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        <Sparkles className="h-3 w-3 text-pink-400" />
+                        <span>Quality</span>
+                      </span>
+                      {resolution && (
+                        <span className="font-mono text-[10px] text-violet-300">{resolution}</span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleQualityTierChange("draft")}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                          qualityTier === "draft"
+                            ? "bg-violet-600 text-white shadow-sm"
+                            : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        Draft
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQualityTierChange("hd")}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                          qualityTier === "hd"
+                            ? "bg-pink-600 text-white shadow-sm"
+                            : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        HD
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Native Audio Toggle (When supported by model) */}
+                {selectedOption?.supports_audio === true && (
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={generateAudio}
+                      onChange={(event) => setGenerateAudio(event.target.checked)}
+                      className="rounded border-white/20 bg-[#0B0C10] text-violet-600 focus:ring-violet-500"
+                    />
+                    <span>Generate synchronized audio track</span>
+                  </label>
                 )}
-              </button>
-            </div>
 
-            {/* Audio Toggle (When supported by model) */}
-            {selectedOption?.supports_audio === true && (
-              <div className="mt-3 flex items-center gap-2">
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={generateAudio}
-                    onChange={(event) => setGenerateAudio(event.target.checked)}
-                    className="rounded border-white/20 bg-[#0B0C10] text-violet-600 focus:ring-violet-500"
-                  />
-                  <span>Generate synchronized audio track</span>
-                </label>
+                {/* Collapsible Director Controls (Camera Motion · VFX · Look & Light) */}
+                <DirectorControls
+                  value={directorSelection}
+                  onChange={setDirectorSelection}
+                />
               </div>
             )}
 
-            {/* Footer Row: Estimated Cost + Turbo Mode Toggle (Wraps cleanly on narrow screens) */}
-            <div className="mt-4 flex flex-col min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between gap-2.5 border-t border-white/[0.08] pt-3 text-xs text-slate-300">
+            {/* Compact Cost & Turbo Footer */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-slate-400">Estimated cost:</span>
+                <span className="text-slate-400">Est:</span>
                 <strong className="font-semibold text-violet-400">
                   ~{" "}
                   {estimatedCredits === undefined
@@ -2135,11 +1870,6 @@ export default function VideoGenerator() {
                         estimatedCredits === 1 ? "Credit" : "Credits"
                       }`}
                 </strong>
-                {estimatedCredits !== undefined && (
-                  <span className="text-[11px] font-medium text-emerald-300/90">
-                    (~₹{Math.max(1, Math.round(estimatedCredits * INR_PER_CREDIT))})
-                  </span>
-                )}
                 <button
                   type="button"
                   onClick={() => setInfoTooltip(!infoTooltip)}
@@ -2150,19 +1880,15 @@ export default function VideoGenerator() {
                 </button>
                 {infoTooltip && (
                   <span className="rounded-lg bg-black/90 px-2 py-1 text-[11px] text-slate-300 shadow-md">
-                    Cost is calculated from active model, duration & quality tier (1 Credit ≈ ₹0.86).
+                    Calculated from model, duration &amp; quality (1 Credit ≈ ₹0.86).
                   </span>
                 )}
               </div>
 
-              {/* Turbo Mode (Draft) Switch — actively switches between Draft & HD pricing */}
-              <div className="flex items-center justify-between min-[480px]:justify-end gap-2">
+              <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 text-xs text-slate-300">
                   <Zap className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Turbo Mode</span>
-                  <span className={turboMode ? "text-emerald-300 font-medium" : "text-slate-500"}>
-                    {turboMode ? "(Draft • Low Cost)" : "(HD Quality)"}
-                  </span>
+                  <span>{turboMode ? "Draft" : "HD"}</span>
                 </span>
                 <button
                   type="button"
@@ -2416,6 +2142,160 @@ export default function VideoGenerator() {
             )}
           </div>
         )}
+
+        {/* Google Flow Visual "Quick Flows" Strip */}
+        <div className="mx-auto mt-7 sm:mt-9 max-w-5xl">
+          <div className="mb-3.5 flex items-center gap-2">
+            <span className="flow-pill inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>Quick Flows</span>
+            </span>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Quick Flows creation modes"
+            className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3.5"
+          >
+            {QUICK_FLOW_CARDS.map((card) => {
+              const isActive = activeTab === card.id;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleModeSelect(card.id)}
+                  className={`flow-quick-card group relative aspect-square w-full overflow-hidden rounded-2xl text-left transition-all duration-200 ${
+                    isActive
+                      ? "ring-2 ring-white shadow-[0_14px_30px_-8px_rgba(0,0,0,0.55)] scale-[1.02]"
+                      : "ring-1 ring-white/20 opacity-90 hover:opacity-100 hover:-translate-y-0.5 hover:ring-white/60"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={card.image}
+                    alt={card.label}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`absolute inset-0 bg-gradient-to-t ${card.accent}`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+                  />
+                  {isActive && (
+                    <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-sky-400 ring-2 ring-white shadow" />
+                  )}
+                  <span className="flow-card-label absolute inset-x-2.5 bottom-2.5 text-xs sm:text-[13px] font-semibold leading-tight text-white drop-shadow">
+                    {card.label}
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* 6th Card: Google Flow 2x2 Mosaic Collage — Click to Expand Additional Flows */}
+            <button
+              type="button"
+              aria-expanded={moreFlowsOpen}
+              onClick={() => setMoreFlowsOpen((prev) => !prev)}
+              className={`flow-quick-card group relative aspect-square w-full overflow-hidden rounded-2xl p-1.5 text-left transition-all duration-200 backdrop-blur-md ${
+                moreFlowsOpen || activeTab === "script-gen"
+                  ? "bg-white/25 ring-2 ring-white shadow-[0_14px_30px_-8px_rgba(0,0,0,0.45)] scale-[1.02]"
+                  : "bg-white/15 ring-1 ring-white/25 hover:bg-white/22 hover:-translate-y-0.5 hover:ring-white/60"
+              }`}
+            >
+              <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-1">
+                {ADDITIONAL_FLOWS.slice(0, 4).map((item) => (
+                  <div
+                    key={item.id}
+                    className="relative overflow-hidden rounded-lg bg-black/30"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.image}
+                      alt={item.label}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 rounded-b-2xl bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+              />
+              <span className="flow-card-label absolute inset-x-2 bottom-2 flex items-center justify-between text-[11px] sm:text-xs font-semibold leading-tight text-white drop-shadow">
+                <span className="truncate">
+                  {moreFlowsOpen ? "Hide Flows" : "More Flows"}
+                </span>
+                {moreFlowsOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                )}
+              </span>
+            </button>
+          </div>
+
+          {/* Expandable Additional Flows Grid */}
+          {moreFlowsOpen && (
+            <div className="mt-3.5 rounded-2xl border border-white/20 bg-black/25 p-3 sm:p-4 backdrop-blur-md">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="flow-pill inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>Additional Flows</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreFlowsOpen(false)}
+                  aria-label="Collapse additional flows"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/25"
+                >
+                  <span>Close</span>
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {ADDITIONAL_FLOWS.map((flow) => (
+                  <button
+                    key={flow.id}
+                    type="button"
+                    onClick={flow.onSelect}
+                    className="flow-quick-card group relative aspect-[4/3] sm:aspect-square w-full overflow-hidden rounded-xl text-left ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-0.5 hover:ring-white/70"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={flow.image}
+                      alt={flow.label}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 bg-gradient-to-t ${flow.accent}`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
+                    />
+                    <div className="absolute inset-x-2.5 bottom-2">
+                      <span className="flow-card-label block text-xs font-semibold leading-tight text-white drop-shadow">
+                        {flow.label}
+                      </span>
+                      <span className="flow-card-label block text-[10px] text-white/80 leading-tight mt-0.5 truncate">
+                        {flow.subtitle}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Auth Modal */}

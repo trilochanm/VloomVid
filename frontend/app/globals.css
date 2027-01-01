@@ -960,6 +960,60 @@ details summary::-webkit-details-marker {
   }
 }
 
+/* ============================================================================
+ * GOOGLE FLOW-INSPIRED GENERATION STAGE (Dark & Light Themes)
+ * Serene, distraction-free horizon canvas with floating rounded composer card
+ * ============================================================================ */
+.flow-stage {
+  background: linear-gradient(180deg, #0d243b 0%, #0b1526 52%, #09090b 100%);
+}
+
+[data-theme="light"] .flow-stage {
+  background: linear-gradient(180deg, #2d8ec8 0%, #4da7db 46%, #88c5e7 100%) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 24px 64px -20px rgba(14, 116, 178, 0.32) !important;
+}
+
+[data-theme="light"] .flow-stage .flow-headline {
+  color: #ffffff !important;
+  text-shadow: 0 2px 18px rgba(12, 74, 110, 0.24);
+}
+
+[data-theme="light"] .flow-stage .flow-composer {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 24px 56px -18px rgba(12, 74, 110, 0.28) !important;
+}
+
+[data-theme="light"] .flow-stage .flow-ref-tile {
+  background-color: #e5e9ee !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+[data-theme="light"] .flow-stage .flow-ref-tile:hover {
+  background-color: #dbe2ea !important;
+}
+
+[data-theme="light"] .flow-stage .flow-pill {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+}
+[data-theme="light"] .flow-stage .flow-pill * {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-stage .flow-quick-card .flow-card-label {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-stage .flow-submit-btn {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+[data-theme="light"] .flow-stage .flow-submit-btn * {
+  color: #ffffff !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
