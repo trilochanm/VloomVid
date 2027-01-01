@@ -31,6 +31,8 @@ export type NewYearTemplatePayload = {
   tab: StudioTab;
   prompt?: string;
   script?: string;
+  lyrics?: string;
+  category?: "music" | "voice" | "sfx";
   language?: string;
   model?: string;
   aspectRatio?: string;

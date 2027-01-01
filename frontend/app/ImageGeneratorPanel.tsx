@@ -198,10 +198,13 @@ export default function ImageGeneratorPanel({
 
   useEffect(() => {
     if (!externalTemplate || externalTemplate.tab !== "image-gen") return;
-    if (externalTemplate.prompt) setPrompt(externalTemplate.prompt);
-    if (externalTemplate.model) setSelectedModel(externalTemplate.model);
-    if (externalTemplate.aspectRatio) setAspectRatio(externalTemplate.aspectRatio);
-    setActivePreset(null);
+    const timer = window.setTimeout(() => {
+      if (externalTemplate.prompt) setPrompt(externalTemplate.prompt);
+      if (externalTemplate.model) setSelectedModel(externalTemplate.model);
+      if (externalTemplate.aspectRatio) setAspectRatio(externalTemplate.aspectRatio);
+      setActivePreset(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [externalTemplate]);
 
   useEffect(() => {
@@ -415,8 +418,20 @@ export default function ImageGeneratorPanel({
               aria-selected={imageSubMode === id}
               onClick={() => {
                 setImageSubMode(id);
+                const preferredModel =
+                  id === "logo" || id === "poster"
+                    ? "recraft-v3"
+                    : id === "product"
+                      ? "z-image-turbo"
+                      : "flux-schnell";
+                const nextModelOpt =
+                  options.find((opt) => opt.model === preferredModel) ??
+                  selectedOption;
+                if (nextModelOpt && nextModelOpt.model !== selectedModel) {
+                  setSelectedModel(nextModelOpt.model);
+                }
                 if (
-                  selectedOption?.supported_aspect_ratios.includes(defaultRatio)
+                  nextModelOpt?.supported_aspect_ratios.includes(defaultRatio)
                 ) {
                   setAspectRatio(defaultRatio);
                 }

@@ -141,6 +141,70 @@ const AUDIO_PRESETS: AudioPreset[] = [
 
 const INR_PER_CREDIT = 0.86;
 
+function collectAvailableLanguages(
+  models: AudioModelOption[],
+  category: "music" | "voice" | "sfx",
+): AudioLanguageOption[] {
+  const seen = new Map<string, AudioLanguageOption>();
+  for (const m of models) {
+    if (m.category !== category) continue;
+    for (const lang of m.supported_languages) {
+      if (!seen.has(lang.code)) {
+        seen.set(lang.code, lang);
+      }
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function pickBestAudioModelForLanguage(
+  models: AudioModelOption[],
+  langCode: string,
+  category: "music" | "voice" | "sfx",
+  needsLyrics = false,
+): AudioModelOption | null {
+  const candidates = models.filter(
+    (m) =>
+      m.category === category &&
+      (m.supported_languages.length === 0 ||
+        m.supported_languages.some((l) => l.code === langCode)),
+  );
+  if (candidates.length === 0) {
+    return models.find((m) => m.category === category) ?? models[0] ?? null;
+  }
+
+  if (category === "voice") {
+    const preferredOrder =
+      langCode === "or"
+        ? ["sarvam-bulbul", "elevenlabs-v3-indic"]
+        : langCode === "hi"
+          ? ["kokoro-hindi", "sarvam-bulbul", "elevenlabs-indian-tts", "elevenlabs-v3-indic"]
+          : ["sarvam-bulbul", "elevenlabs-indian-tts", "elevenlabs-v3-indic", "kokoro-hindi"];
+    for (const id of preferredOrder) {
+      const hit = candidates.find((m) => m.model === id);
+      if (hit) return hit;
+    }
+    return candidates[0];
+  }
+
+  if (category === "music") {
+    if (needsLyrics) {
+      const lyricsHit =
+        candidates.find((m) => m.model === "ace-step-lyrics") ??
+        candidates.find((m) => m.supports_lyrics) ??
+        models.find((m) => m.category === "music" && m.supports_lyrics);
+      if (lyricsHit) return lyricsHit;
+    } else {
+      const instHit =
+        candidates.find((m) => m.model === "ace-step") ??
+        candidates.find((m) => m.supports_instrumental);
+      if (instHit) return instHit;
+    }
+  }
+
+  return candidates[0];
+}
+
 async function readErrorMessage(response: Response): Promise<string> {
   const payload: unknown = await response.json().catch(() => null);
   if (payload && typeof payload === "object" && "detail" in payload) {
@@ -187,6 +251,7 @@ export default function AudioGeneratorPanel({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [modelAutoNotice, setModelAutoNotice] = useState("");
   const [job, setJob] = useState<AudioJobResponse | null>(null);
   const [audioBlobUrl, setAudioBlobUrl] = useState("");
   const [audioFilename, setAudioFilename] = useState("trelon-audio.wav");
@@ -194,11 +259,44 @@ export default function AudioGeneratorPanel({
 
   useEffect(() => {
     if (!externalTemplate || externalTemplate.tab !== "audio-gen") return;
-    if (externalTemplate.prompt) setPrompt(externalTemplate.prompt);
-    if (externalTemplate.model) setSelectedModel(externalTemplate.model);
-    if (externalTemplate.language) setLanguage(externalTemplate.language);
-    setActivePreset(null);
-  }, [externalTemplate]);
+    const timer = window.setTimeout(() => {
+      if (externalTemplate.prompt) setPrompt(externalTemplate.prompt);
+      if (externalTemplate.lyrics !== undefined) setLyrics(externalTemplate.lyrics);
+      if (externalTemplate.language) setLanguage(externalTemplate.language);
+      if (externalTemplate.category) {
+        setCategoryFilter(externalTemplate.category);
+      }
+
+      const targetCategory =
+        externalTemplate.category ?? (externalTemplate.lyrics ? "music" : undefined);
+      if (
+        externalTemplate.model &&
+        (options.length === 0 || options.some((m) => m.model === externalTemplate.model))
+      ) {
+        setSelectedModel(externalTemplate.model);
+        const matched = options.find((m) => m.model === externalTemplate.model);
+        if (matched) {
+          setDuration(matched.durations_seconds[0] ?? 30);
+          if (matched.default_voice) setVoice(matched.default_voice);
+        }
+      } else if (options.length > 0 && targetCategory) {
+        const best = pickBestAudioModelForLanguage(
+          options,
+          externalTemplate.language || language || "hi",
+          targetCategory,
+          Boolean(externalTemplate.lyrics),
+        );
+        if (best) {
+          setSelectedModel(best.model);
+          setDuration(best.durations_seconds[0] ?? 30);
+          if (best.default_voice) setVoice(best.default_voice);
+        }
+      }
+      setActivePreset(null);
+      setModelAutoNotice("");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [externalTemplate, options]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     return () => {
@@ -267,16 +365,72 @@ export default function AudioGeneratorPanel({
       ? duration
       : selectedOption?.durations_seconds[0] ?? 30;
 
+  const categoryLanguages = selectedOption
+    ? collectAvailableLanguages(options, selectedOption.category)
+    : [];
+
   const effectiveLanguage =
-    selectedOption &&
-    selectedOption.supported_languages.some((l) => l.code === language)
+    categoryLanguages.some((l) => l.code === language)
       ? language
-      : selectedOption?.supported_languages[0]?.code ?? "hi";
+      : selectedOption?.supported_languages[0]?.code ?? categoryLanguages[0]?.code ?? "hi";
 
   const effectiveVoice =
     selectedOption && selectedOption.voices.some((v) => v.id === voice)
       ? voice
       : selectedOption?.default_voice ?? selectedOption?.voices[0]?.id ?? "";
+
+  function handleLanguageChange(nextLang: string) {
+    setLanguage(nextLang);
+    setModelAutoNotice("");
+    if (!selectedOption) return;
+    const currentSupports = selectedOption.supported_languages.some(
+      (l) => l.code === nextLang,
+    );
+    if (!currentSupports) {
+      const best = pickBestAudioModelForLanguage(
+        options,
+        nextLang,
+        selectedOption.category,
+        selectedOption.supports_lyrics || lyrics.trim().length > 0,
+      );
+      if (best && best.model !== selectedOption.model) {
+        setSelectedModel(best.model);
+        setDuration(
+          best.durations_seconds.includes(duration)
+            ? duration
+            : best.durations_seconds[0] ?? 30,
+        );
+        if (best.default_voice) setVoice(best.default_voice);
+        const langLabel =
+          categoryLanguages.find((l) => l.code === nextLang)?.label ?? nextLang.toUpperCase();
+        setModelAutoNotice(`Switched model to ${best.name} for ${langLabel}.`);
+      }
+    }
+  }
+
+  function handleMusicLyricsMode(withLyrics: boolean) {
+    setModelAutoNotice("");
+    setInstrumental(!withLyrics);
+    const best = pickBestAudioModelForLanguage(
+      options,
+      effectiveLanguage,
+      "music",
+      withLyrics,
+    );
+    if (best && best.model !== selectedOption?.model) {
+      setSelectedModel(best.model);
+      setDuration(
+        best.durations_seconds.includes(duration)
+          ? duration
+          : best.durations_seconds[0] ?? 30,
+      );
+      setModelAutoNotice(
+        withLyrics
+          ? `Assigned ${best.name} to sing your custom lyrics.`
+          : `Assigned ${best.name} for instrumental music.`,
+      );
+    }
+  }
 
   // Compute live credit estimate (character-based for TTS, duration/track-based for music & SFX)
   const estimatedCredits: number | undefined = (() => {
@@ -523,6 +677,40 @@ export default function AudioGeneratorPanel({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Music Mode Switch: Instrumental vs Vocals & Lyrics */}
+        {selectedOption?.category === "music" &&
+          options.some((opt) => opt.category === "music" && opt.supports_lyrics) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Music Mode
+              </span>
+              <div className="inline-flex items-center rounded-full border border-white/10 bg-[#070b16] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleMusicLyricsMode(false)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    !selectedOption.supports_lyrics
+                      ? "bg-white text-zinc-950 shadow-sm"
+                      : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  Instrumental / BGM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleMusicLyricsMode(true)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    selectedOption.supports_lyrics
+                      ? "bg-gradient-to-r from-[#7028F5] to-[#B322E8] text-white shadow-sm"
+                      : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  With Vocals &amp; Lyrics
+                </button>
+              </div>
+            </div>
+          )}
+
         {/* Prompt / Voice Script */}
         <div className="rounded-2xl border border-white/10 bg-[#070b16] p-3 transition focus-within:border-violet-500/70">
           <div className="flex items-center justify-between mb-1.5">
@@ -644,8 +832,8 @@ export default function AudioGeneratorPanel({
             </select>
           </div>
 
-          {/* Language Selector (for Indian-language models) */}
-          {selectedOption && selectedOption.supported_languages.length > 0 && (
+          {/* Language Selector (shows all languages in category & auto-assigns compatible model) */}
+          {selectedOption && categoryLanguages.length > 0 && (
             <div className="rounded-xl border border-white/10 bg-[#070b16] p-2.5 transition focus-within:border-violet-500">
               <div className="flex items-center gap-1.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <Globe className="h-3 w-3 text-violet-400" />
@@ -654,11 +842,11 @@ export default function AudioGeneratorPanel({
               <select
                 id="audio-language"
                 value={effectiveLanguage}
-                onChange={(event) => setLanguage(event.target.value)}
-                disabled={selectedOption.supported_languages.length <= 1}
+                onChange={(event) => handleLanguageChange(event.target.value)}
+                disabled={categoryLanguages.length <= 1}
                 className="w-full bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-75"
               >
-                {selectedOption.supported_languages.map((lang) => (
+                {categoryLanguages.map((lang) => (
                   <option
                     key={lang.code}
                     value={lang.code}
@@ -777,6 +965,12 @@ export default function AudioGeneratorPanel({
               </span>
             </div>
           </div>
+        )}
+
+        {modelAutoNotice && (
+          <p className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
+            {modelAutoNotice}
+          </p>
         )}
 
         {/* Generate CTA */}

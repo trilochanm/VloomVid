@@ -21,7 +21,10 @@ import {
   Video,
   X,
 } from "lucide-react";
-import type { AudioModelOption } from "./AudioGeneratorPanel";
+import type {
+  AudioLanguageOption,
+  AudioModelOption,
+} from "./AudioGeneratorPanel";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import { SubFeatureSlider } from "../components/SubFeatureSlider";
 import { AUTH_TOKEN_KEY, dispatchAuthChange } from "./useAuthSession";
@@ -98,6 +101,42 @@ const INR_PER_CREDIT = 0.86;
 const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
+function collectAvatarVoiceLanguages(models: AudioModelOption[]): AudioLanguageOption[] {
+  const seen = new Map<string, AudioLanguageOption>();
+  for (const m of models) {
+    for (const lang of m.supported_languages) {
+      if (!seen.has(lang.code)) {
+        seen.set(lang.code, lang);
+      }
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function pickBestAvatarVoiceModel(
+  models: AudioModelOption[],
+  langCode: string,
+): AudioModelOption | null {
+  const compatible = models.filter(
+    (m) =>
+      m.supported_languages.length === 0 ||
+      m.supported_languages.some((l) => l.code === langCode),
+  );
+  if (compatible.length === 0) return models[0] ?? null;
+
+  const preferredOrder =
+    langCode === "or"
+      ? ["sarvam-bulbul", "elevenlabs-v3-indic"]
+      : langCode === "hi"
+        ? ["kokoro-hindi", "sarvam-bulbul", "elevenlabs-indian-tts", "elevenlabs-v3-indic"]
+        : ["sarvam-bulbul", "elevenlabs-indian-tts", "elevenlabs-v3-indic", "kokoro-hindi"];
+  for (const id of preferredOrder) {
+    const hit = compatible.find((m) => m.model === id);
+    if (hit) return hit;
+  }
+  return compatible[0];
+}
+
 async function readErrorMessage(response: Response): Promise<string> {
   const payload: unknown = await response.json().catch(() => null);
   if (payload && typeof payload === "object" && "detail" in payload) {
@@ -148,6 +187,7 @@ export default function AvatarGeneratorPanel({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [voiceAutoNotice, setVoiceAutoNotice] = useState("");
   const [job, setJob] = useState<AvatarJobResponse | null>(null);
   const [videoBlobUrl, setVideoBlobUrl] = useState("");
   const videoUrlRef = useRef("");
@@ -157,10 +197,27 @@ export default function AvatarGeneratorPanel({
 
   useEffect(() => {
     if (!externalTemplate || externalTemplate.tab !== "avatar-video") return;
-    setInputMode("script");
-    if (externalTemplate.script) setScript(externalTemplate.script);
-    if (externalTemplate.language) setLanguage(externalTemplate.language);
-  }, [externalTemplate]);
+    const timer = window.setTimeout(() => {
+      setInputMode("script");
+      const nextScript = externalTemplate.script || externalTemplate.prompt;
+      if (nextScript) setScript(nextScript);
+      if (externalTemplate.language) {
+        setLanguage(externalTemplate.language);
+        if (voiceModels.length > 0) {
+          const bestVoice = pickBestAvatarVoiceModel(
+            voiceModels,
+            externalTemplate.language,
+          );
+          if (bestVoice) {
+            setSelectedTtsModel(bestVoice.model);
+            if (bestVoice.default_voice) setVoice(bestVoice.default_voice);
+          }
+        }
+      }
+      setVoiceAutoNotice("");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [externalTemplate, voiceModels]);
 
   useEffect(() => {
     return () => {
@@ -284,16 +341,40 @@ export default function AvatarGeneratorPanel({
   const selectedVoiceModel =
     voiceModels.find((v) => v.model === selectedTtsModel) ?? voiceModels[0] ?? null;
 
+  const allVoiceLanguages = collectAvatarVoiceLanguages(voiceModels);
+
   const effectiveLanguage =
-    selectedVoiceModel &&
-    selectedVoiceModel.supported_languages.some((l) => l.code === language)
+    allVoiceLanguages.some((l) => l.code === language)
       ? language
-      : selectedVoiceModel?.supported_languages[0]?.code ?? "hi";
+      : selectedVoiceModel?.supported_languages[0]?.code ??
+        allVoiceLanguages[0]?.code ??
+        "hi";
 
   const effectiveVoice =
     selectedVoiceModel && selectedVoiceModel.voices.some((v) => v.id === voice)
       ? voice
       : selectedVoiceModel?.default_voice ?? selectedVoiceModel?.voices[0]?.id ?? "";
+
+  function handleAvatarLanguageChange(nextLang: string) {
+    setLanguage(nextLang);
+    setVoiceAutoNotice("");
+    const currentSupports =
+      selectedVoiceModel?.supported_languages.some((l) => l.code === nextLang) ??
+      false;
+    if (!currentSupports) {
+      const best = pickBestAvatarVoiceModel(voiceModels, nextLang);
+      if (best && best.model !== selectedVoiceModel?.model) {
+        setSelectedTtsModel(best.model);
+        if (best.default_voice) setVoice(best.default_voice);
+        const langLabel =
+          allVoiceLanguages.find((l) => l.code === nextLang)?.label ??
+          nextLang.toUpperCase();
+        setVoiceAutoNotice(
+          `Switched Voice Engine to ${best.name} for ${langLabel}.`,
+        );
+      }
+    }
+  }
 
   const baseCredits =
     selectedOption?.estimated_credits_by_duration?.[String(duration)];
@@ -682,11 +763,11 @@ export default function AvatarGeneratorPanel({
               <select
                 id="avatar-language"
                 value={effectiveLanguage}
-                onChange={(e) => setLanguage(e.target.value)}
-                disabled={(selectedVoiceModel?.supported_languages.length ?? 0) <= 1}
+                onChange={(e) => handleAvatarLanguageChange(e.target.value)}
+                disabled={allVoiceLanguages.length <= 1}
                 className="w-full bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-75"
               >
-                {(selectedVoiceModel?.supported_languages ?? []).map((lang) => (
+                {allVoiceLanguages.map((lang) => (
                   <option
                     key={lang.code}
                     value={lang.code}
@@ -721,6 +802,13 @@ export default function AvatarGeneratorPanel({
               </select>
             </div>
           </div>
+        )}
+
+        {/* Voice Engine auto-switch notice */}
+        {voiceAutoNotice && (
+          <p className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
+            {voiceAutoNotice}
+          </p>
         )}
 
         {/* Avatar Model, Resolution & Duration Controls */}

@@ -371,6 +371,7 @@ export default function VideoGenerator() {
         setMode(payload.tab);
         if (payload.prompt) setPrompt(payload.prompt);
         if (payload.aspectRatio) setAspectRatio(payload.aspectRatio);
+        if (payload.model) setSelectedModel(payload.model);
       }
     }
     window.addEventListener("prismxp:apply-template", onApplyTemplate);
@@ -1346,17 +1347,20 @@ export default function VideoGenerator() {
                 });
                 handleModeSelect("image-gen");
               }}
-              onSendToAudio={(scriptText) => {
+              onSendToAudio={(scriptText, scriptLang) => {
                 setExternalTemplate({
                   tab: "audio-gen",
+                  category: "voice",
+                  language: scriptLang || "en",
                   prompt: scriptText,
                 });
                 handleModeSelect("audio-gen");
               }}
-              onSendToAvatar={(scriptText) => {
+              onSendToAvatar={(scriptText, scriptLang) => {
                 setExternalTemplate({
                   tab: "avatar-video",
-                  prompt: scriptText,
+                  script: scriptText,
+                  language: scriptLang || "en",
                 });
                 handleModeSelect("avatar-video");
               }}

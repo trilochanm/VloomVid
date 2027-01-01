@@ -97,8 +97,8 @@ const QUICK_TOPICS: Array<{ label: string; format: ScriptFormat; topic: string }
 interface ScriptGeneratorPanelProps {
   onSendToVideo: (prompt: string) => void;
   onSendToImage: (prompt: string) => void;
-  onSendToAudio: (script: string) => void;
-  onSendToAvatar: (script: string) => void;
+  onSendToAudio: (script: string, language?: string) => void;
+  onSendToAvatar: (script: string, language?: string) => void;
 }
 
 export default function ScriptGeneratorPanel({
@@ -332,7 +332,7 @@ export default function ScriptGeneratorPanel({
             </button>
             <button
               type="button"
-              onClick={() => onSendToAvatar(result.voiceover_script)}
+              onClick={() => onSendToAvatar(result.voiceover_script, language)}
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
             >
               <UserRound className="h-3.5 w-3.5 shrink-0" />
@@ -340,7 +340,7 @@ export default function ScriptGeneratorPanel({
             </button>
             <button
               type="button"
-              onClick={() => onSendToAudio(result.voiceover_script)}
+              onClick={() => onSendToAudio(result.voiceover_script, language)}
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-violet-400/60 hover:text-white"
             >
               <AudioLines className="h-3.5 w-3.5 shrink-0" />

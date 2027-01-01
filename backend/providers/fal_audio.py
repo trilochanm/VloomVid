@@ -79,6 +79,42 @@ class MockAudioProvider:
         )
 
 
+MUSIC_LANGUAGE_NAMES: dict[str, str] = {
+    "hi": "Hindi",
+    "or": "Odia",
+    "pa": "Punjabi",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "bn": "Bengali",
+    "mr": "Marathi",
+    "gu": "Gujarati",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "ur": "Urdu",
+    "en": "English",
+}
+
+
+def _apply_music_language_cue(
+    prompt_text: str,
+    language: str | None,
+    *,
+    instrumental: bool = False,
+    max_length: int | None = None,
+) -> str:
+    """Ensure the selected language is explicitly reflected in music style tags."""
+    clean = prompt_text.strip()
+    lang_code = (language or "").strip().lower()
+    lang_name = MUSIC_LANGUAGE_NAMES.get(lang_code)
+    if not lang_name or lang_name.lower() in clean.lower():
+        return clean[:max_length] if max_length else clean
+    cue = f"{lang_name} instrumental music" if instrumental else f"{lang_name} vocals, {lang_name} music"
+    combined = f"{cue}, {clean}"
+    if max_length and len(combined) > max_length:
+        return combined[:max_length].rstrip(" ,")
+    return combined
+
+
 class FalAudioProvider:
     """Direct fal.ai music and sound-effects generation provider."""
 
@@ -124,8 +160,13 @@ class FalAudioProvider:
         output_dir.mkdir(parents=True, exist_ok=True)
 
         if spec.model == "ace-step":
+            music_prompt = _apply_music_language_cue(
+                clean_prompt,
+                language,
+                instrumental=bool(instrumental),
+            )
             arguments: dict = {
-                "prompt": clean_prompt,
+                "prompt": music_prompt,
                 "duration": float(duration_seconds),
                 "instrumental": bool(instrumental),
             }
@@ -133,8 +174,13 @@ class FalAudioProvider:
             clean_lyrics = (lyrics or "").strip()
             if not clean_lyrics:
                 raise ValueError("ACE-Step Indian Songs requires song lyrics.")
+            song_tags = _apply_music_language_cue(
+                clean_prompt,
+                language,
+                instrumental=False,
+            )
             arguments = {
-                "tags": clean_prompt,
+                "tags": song_tags,
                 "lyrics": clean_lyrics,
                 "duration": float(duration_seconds),
             }
@@ -167,8 +213,14 @@ class FalAudioProvider:
             clean_lyrics = (lyrics or "").strip()
             if not clean_lyrics:
                 raise ValueError("MiniMax Music requires song lyrics.")
+            minimax_prompt = _apply_music_language_cue(
+                clean_prompt,
+                language,
+                instrumental=False,
+                max_length=300,
+            )
             arguments = {
-                "prompt": clean_prompt,
+                "prompt": minimax_prompt,
                 "lyrics_prompt": clean_lyrics,
             }
         else:
