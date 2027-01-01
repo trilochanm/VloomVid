@@ -778,9 +778,15 @@ export default function AudioGeneratorPanel({
               maxLength={3000}
               value={lyrics}
               onChange={(event) => setLyrics(event.target.value)}
-              placeholder={"[verse]\nWrite Hindi, Punjabi, Tamil, Telugu or Hinglish verse lines...\n[chorus]\nWrite your catchy chorus hook here..."}
+              placeholder={"[verse]\nWrite Hindi, Odia, Punjabi, Tamil, Telugu or Hinglish verse lines...\n[chorus]\nWrite your catchy chorus hook here..."}
               className="w-full resize-none bg-transparent text-sm text-white placeholder-slate-500 outline-none font-mono"
             />
+            {selectedOption.supports_lyrics &&
+              /[\u0900-\u0D7F]/.test(lyrics) && (
+                <p className="mt-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
+                  Odia, Hindi &amp; regional script lyrics are automatically converted to phonetic singing notation.
+                </p>
+              )}
           </div>
         )}
 

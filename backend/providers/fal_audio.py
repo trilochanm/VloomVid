@@ -7,6 +7,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import struct
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -95,6 +96,150 @@ MUSIC_LANGUAGE_NAMES: dict[str, str] = {
 }
 
 
+_EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001F9FF"
+    "\U0001FA00-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "\U0000FE00-\U0000FE0F"
+    "\U0000200D"
+    "]+",
+    flags=re.UNICODE,
+)
+
+# Phonetic transliteration tables for singing models (MiniMax Music & ACE-Step)
+# which reject or mispronounce raw Odia/Indic Unicode scripts.
+_INDIC_VOWELS: dict[str, str] = {
+    # Odia
+    "ଅ": "a", "ଆ": "aa", "ଇ": "i", "ଈ": "ee", "ଉ": "u", "ଊ": "oo", "ଋ": "ru",
+    "ଏ": "e", "ଐ": "ai", "ଓ": "o", "ଔ": "au",
+    # Devanagari (Hindi / Marathi)
+    "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+    "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
+    # Bengali
+    "অ": "o", "আ": "aa", "ই": "i", "ঈ": "ee", "উ": "u", "ঊ": "oo", "ঋ": "ri",
+    "এ": "e", "ঐ": "oi", "ও": "o", "ঔ": "ou",
+}
+
+_INDIC_CONSONANTS: dict[str, str] = {
+    # Odia
+    "କ": "k", "ଖ": "kh", "ଗ": "g", "ଘ": "gh", "ଙ": "ng",
+    "ଚ": "ch", "ଛ": "chh", "ଜ": "j", "ଝ": "jh", "ଞ": "ny",
+    "ଟ": "t", "ଠ": "th", "ଡ": "d", "ଢ": "dh", "ଣ": "n",
+    "ତ": "t", "ଥ": "th", "ଦ": "d", "ଧ": "dh", "ନ": "n",
+    "ପ": "p", "ଫ": "ph", "ବ": "b", "ଭ": "bh", "ମ": "m",
+    "ଯ": "j", "ୟ": "y", "ର": "r", "ଲ": "l", "ଳ": "l", "ୱ": "w", "ଵ": "v",
+    "ଶ": "sh", "ଷ": "sh", "ସ": "s", "ହ": "h", "ଡ଼": "r", "ଢ଼": "rh",
+    # Devanagari (Hindi / Marathi)
+    "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng",
+    "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "ny",
+    "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+    "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+    "य": "y", "र": "r", "ल": "l", "ळ": "l", "व": "v",
+    "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+    # Bengali
+    "ক": "k", "খ": "kh", "গ": "g", "ঘ": "gh", "ঙ": "ng",
+    "চ": "ch", "ছ": "chh", "জ": "j", "ঝ": "jh", "ঞ": "ny",
+    "ট": "t", "ঠ": "th", "ড": "d", "ঢ": "dh", "ণ": "n",
+    "ত": "t", "থ": "th", "দ": "d", "ধ": "dh", "ন": "n",
+    "প": "p", "ফ": "ph", "ব": "b", "ভ": "bh", "ম": "m",
+    "য": "j", "য়": "y", "র": "r", "ল": "l", "শ": "sh", "ষ": "sh", "স": "s", "হ": "h",
+}
+
+_INDIC_MATRAS: dict[str, str] = {
+    # Odia
+    "ା": "a", "ି": "i", "ୀ": "ee", "ୁ": "u", "ୂ": "u", "ୃ": "ru",
+    "େ": "e", "ୈ": "ai", "ୋ": "o", "ୌ": "au",
+    # Devanagari
+    "ा": "a", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+    "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
+    # Bengali
+    "া": "a", "ি": "i", "ী": "ee", "ু": "u", "ূ": "oo", "ৃ": "ri",
+    "ে": "e", "ৈ": "oi", "ো": "o", "ৌ": "ou",
+}
+
+_INDIC_HALANTS = {"୍", "्", "্"}
+_INDIC_NASALS: dict[str, str] = {
+    "ଂ": "n", "ଁ": "n", "ଃ": "h",
+    "ं": "n", "ँ": "n", "ः": "h",
+    "ং": "ng", "ঁ": "n", "ঃ": "h",
+}
+_INDIC_DIGITS = str.maketrans(
+    "୦୧୨୩୪୫୬୭୮୯०१२३४५६७८९০১২৩৪৫৬৭৮৯।",
+    "012345678901234567890123456789.",
+)
+_NON_ASCII_RE = re.compile(r"[^\x00-\x7F]+")
+
+
+def _transliterate_indic_for_singing(text: str) -> str:
+    """Convert Odia/Hindi/Bengali Unicode lyrics into clean Romanized phonetic text."""
+    src = text.translate(_INDIC_DIGITS)
+    out: list[str] = []
+    n = len(src)
+    i = 0
+    while i < n:
+        ch = src[i]
+        # Handle Nukta forms like ଡ଼ / ଢ଼
+        if i + 1 < n and src[i : i + 2] in _INDIC_CONSONANTS:
+            cons = _INDIC_CONSONANTS[src[i : i + 2]]
+            i += 2
+        elif ch in _INDIC_CONSONANTS:
+            cons = _INDIC_CONSONANTS[ch]
+            i += 1
+        elif ch in _INDIC_VOWELS:
+            out.append(_INDIC_VOWELS[ch])
+            i += 1
+            continue
+        elif ch in _INDIC_NASALS:
+            out.append(_INDIC_NASALS[ch])
+            i += 1
+            continue
+        elif ch in _INDIC_HALANTS or ch == "\u0B3C" or ch == "\u093C":
+            i += 1
+            continue
+        else:
+            out.append(ch)
+            i += 1
+            continue
+
+        # Special Odia/Hindi conjunct: C + halant + ବ/व -> Cw (e.g. ସ୍ୱପ୍ନ -> swapna)
+        if i < n and src[i] in _INDIC_HALANTS:
+            out.append(cons)
+            i += 1
+            if i < n and src[i] in ("ବ", "व"):
+                out.append("w")
+                i += 1
+                if i < n and src[i] in _INDIC_MATRAS:
+                    out.append(_INDIC_MATRAS[src[i]])
+                    i += 1
+                elif i < n and src[i] not in _INDIC_HALANTS:
+                    out.append("a")
+            continue
+
+        if i < n and src[i] in _INDIC_MATRAS:
+            out.append(cons + _INDIC_MATRAS[src[i]])
+            i += 1
+        else:
+            # Inherent 'a' vowel (omitted at end of long Devanagari/Bengali words only if followed by whitespace/punct;
+            # kept in Odia where final 'a' is softly pronounced in singing)
+            out.append(cons + "a")
+
+    romanized = "".join(out)
+    # Strip any remaining unsupported non-ASCII symbols so strict music APIs never 422
+    romanized = _NON_ASCII_RE.sub("", romanized)
+    return romanized
+
+
+def _sanitize_music_text(text: str, *, transliterate: bool = False) -> str:
+    """Strip emojis/variation selectors and optionally Romanize Indic lyrics for singing models."""
+    cleaned = _EMOJI_RE.sub("", text or "")
+    if transliterate and any(ord(ch) > 127 for ch in cleaned):
+        cleaned = _transliterate_indic_for_singing(cleaned)
+    lines = [re.sub(r"[ \t]{2,}", " ", line).strip() for line in cleaned.splitlines()]
+    return "\n".join(line for line in lines if line).strip()
+
+
 def _apply_music_language_cue(
     prompt_text: str,
     language: str | None,
@@ -103,7 +248,7 @@ def _apply_music_language_cue(
     max_length: int | None = None,
 ) -> str:
     """Ensure the selected language is explicitly reflected in music style tags."""
-    clean = prompt_text.strip()
+    clean = _sanitize_music_text(prompt_text)
     lang_code = (language or "").strip().lower()
     lang_name = MUSIC_LANGUAGE_NAMES.get(lang_code)
     if not lang_name or lang_name.lower() in clean.lower():
@@ -171,7 +316,7 @@ class FalAudioProvider:
                 "instrumental": bool(instrumental),
             }
         elif spec.model == "ace-step-lyrics":
-            clean_lyrics = (lyrics or "").strip()
+            clean_lyrics = _sanitize_music_text(lyrics or "", transliterate=True)
             if not clean_lyrics:
                 raise ValueError("ACE-Step Indian Songs requires song lyrics.")
             song_tags = _apply_music_language_cue(
@@ -210,7 +355,7 @@ class FalAudioProvider:
                 "loop": bool(loop),
             }
         elif spec.model == "minimax-music":
-            clean_lyrics = (lyrics or "").strip()
+            clean_lyrics = _sanitize_music_text(lyrics or "", transliterate=True)
             if not clean_lyrics:
                 raise ValueError("MiniMax Music requires song lyrics.")
             minimax_prompt = _apply_music_language_cue(
@@ -221,7 +366,7 @@ class FalAudioProvider:
             )
             arguments = {
                 "prompt": minimax_prompt,
-                "lyrics_prompt": clean_lyrics,
+                "lyrics_prompt": clean_lyrics[:3000],
             }
         else:
             arguments = {

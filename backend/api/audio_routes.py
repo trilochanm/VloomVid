@@ -16,7 +16,11 @@ from backend.api.audio_schemas import (
 from backend.auth.dependencies import get_current_user
 from backend.database.connection import get_db
 from backend.database.models import AudioJobDB, UserDB
-from backend.providers.exceptions import VideoProviderError
+from backend.providers.exceptions import (
+    VideoProviderError,
+    VideoProviderQuotaError,
+    VideoProviderTimeoutError,
+)
 from backend.services.audio_generation_service import (
     AudioGenerationService,
     get_audio_output_dir,
@@ -93,11 +97,34 @@ def create_audio(
         return _serialize_job(job)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except VideoProviderError as exc:
+    except VideoProviderQuotaError as exc:
         raise HTTPException(
             status_code=502,
-            detail="Audio generation failed with the upstream provider. Your credits have been refunded.",
+            detail="Audio provider capacity is temporarily exhausted. Please try another model or retry shortly. Your credits have been refunded.",
         ) from exc
+    except VideoProviderTimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="Audio generation timed out with the upstream provider. Try a shorter duration or retry. Your credits have been refunded.",
+        ) from exc
+    except VideoProviderError as exc:
+        raw_msg = str(exc).lower()
+        if any(
+            token in raw_msg
+            for token in ("422", "validation", "invalid", "lyrics", "character", "language", "unsupported", "length")
+        ):
+            hint = (
+                "The audio model rejected this prompt or lyrics format. "
+                "For Odia/regional songs, try Romanized lyrics (e.g. 'Nua swapna ra nua bhasa') without emojis, "
+                "or switch to ACE-Step Indian Songs. Your credits have been refunded."
+            )
+        else:
+            hint = (
+                "Audio generation failed with the upstream provider. "
+                "Try switching models (e.g. ACE-Step Indian Songs) or using Romanized lyrics without emojis. "
+                "Your credits have been refunded."
+            )
+        raise HTTPException(status_code=502, detail=hint) from exc
 
 
 @router.get("", response_model=AudioJobListResponse)
