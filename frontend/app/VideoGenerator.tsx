@@ -33,6 +33,7 @@ import {
   type DirectorSelection,
 } from "../components/DirectorControls";
 import ScriptGeneratorPanel from "./ScriptGeneratorPanel";
+import MusicVideoPanel from "./MusicVideoPanel";
 import type { NewYearTemplatePayload } from "./NewYear2026Banner";
 import UpgradeModal from "./UpgradeModal";
 import {
@@ -54,7 +55,8 @@ export type StudioTab =
   | "image-gen"
   | "audio-gen"
   | "avatar-video"
-  | "script-gen";
+  | "script-gen"
+  | "music-video";
 
 export type VideoOption = {
   mode: VideoMode;
@@ -306,6 +308,7 @@ export default function VideoGenerator() {
   const [infoTooltip, setInfoTooltip] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [moreFlowsOpen, setMoreFlowsOpen] = useState(false);
+  const [pendingMusicFile, setPendingMusicFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const chargedCredits = useRef<number | undefined>(undefined);
@@ -1126,6 +1129,7 @@ export default function VideoGenerator() {
     "audio-gen": "Let\u2019s compose audio",
     "avatar-video": "Let\u2019s animate an avatar",
     "script-gen": "Let\u2019s write a script",
+    "music-video": "Let\u2019s make a music video",
   };
 
   const QUICK_FLOW_CARDS: Array<{
@@ -1179,6 +1183,18 @@ export default function VideoGenerator() {
     accent: string;
     onSelect: () => void;
   }> = [
+    {
+      id: "music-video",
+      label: "Music Video",
+      subtitle: "Music to synced MP4",
+      image:
+        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=420&q=80",
+      accent: "from-violet-900/80 via-violet-950/25 to-transparent",
+      onSelect: () => {
+        handleModeSelect("music-video");
+        setMoreFlowsOpen(false);
+      },
+    },
     {
       id: "script-gen",
       label: "Write Script",
@@ -1316,6 +1332,22 @@ export default function VideoGenerator() {
               token={token}
               sessionCredits={sessionCredits}
               externalTemplate={externalTemplate}
+              onRequireAuth={(pendingSubmit) => {
+                pendingImageSubmitRef.current = pendingSubmit;
+                setAuthDialogOpen(true);
+              }}
+              onOpenUpgrade={() => setUpgradeModalOpen(true)}
+              onSessionExpired={() => setToken("")}
+              onCreateMusicVideo={(audioFile) => {
+                setPendingMusicFile(audioFile);
+                handleModeSelect("music-video");
+              }}
+            />
+          ) : activeTab === "music-video" ? (
+            <MusicVideoPanel
+              token={token}
+              sessionCredits={sessionCredits}
+              initialAudioFile={pendingMusicFile}
               onRequireAuth={(pendingSubmit) => {
                 pendingImageSubmitRef.current = pendingSubmit;
                 setAuthDialogOpen(true);
@@ -2203,7 +2235,7 @@ export default function VideoGenerator() {
               aria-expanded={moreFlowsOpen}
               onClick={() => setMoreFlowsOpen((prev) => !prev)}
               className={`flow-quick-card group relative aspect-square w-full overflow-hidden rounded-2xl p-1.5 text-left transition-all duration-200 backdrop-blur-md ${
-                moreFlowsOpen || activeTab === "script-gen"
+                moreFlowsOpen || activeTab === "script-gen" || activeTab === "music-video"
                   ? "bg-white/25 ring-2 ring-white shadow-[0_14px_30px_-8px_rgba(0,0,0,0.45)] scale-[1.02]"
                   : "bg-white/15 ring-1 ring-white/25 hover:bg-white/22 hover:-translate-y-0.5 hover:ring-white/60"
               }`}

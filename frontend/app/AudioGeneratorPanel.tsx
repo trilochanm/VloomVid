@@ -223,6 +223,7 @@ type AudioGeneratorPanelProps = {
   onRequireAuth: (pendingSubmit: (accessToken: string) => Promise<void>) => void;
   onOpenUpgrade: () => void;
   onSessionExpired: () => void;
+  onCreateMusicVideo?: (audioFile: File) => void;
 };
 
 export default function AudioGeneratorPanel({
@@ -232,6 +233,7 @@ export default function AudioGeneratorPanel({
   onRequireAuth,
   onOpenUpgrade,
   onSessionExpired,
+  onCreateMusicVideo,
 }: AudioGeneratorPanelProps) {
   const [options, setOptions] = useState<AudioModelOption[]>([]);
   const [optionsError, setOptionsError] = useState("");
@@ -256,6 +258,7 @@ export default function AudioGeneratorPanel({
   const [audioBlobUrl, setAudioBlobUrl] = useState("");
   const [audioFilename, setAudioFilename] = useState("trelon-audio.wav");
   const audioUrlRef = useRef("");
+  const audioBlobRef = useRef<Blob | null>(null);
 
   useEffect(() => {
     if (!externalTemplate || externalTemplate.tab !== "audio-gen") return;
@@ -558,6 +561,7 @@ export default function AudioGeneratorPanel({
         });
         if (fileRes.ok) {
           const blob = await fileRes.blob();
+          audioBlobRef.current = blob;
           const url = URL.createObjectURL(blob);
           const ext = blob.type.includes("mpeg")
             ? "mp3"
@@ -1080,6 +1084,23 @@ export default function AudioGeneratorPanel({
               <Download className="h-3.5 w-3.5" />
               <span>Download Audio</span>
             </a>
+            {onCreateMusicVideo && (
+              <button
+                type="button"
+                onClick={() => {
+                  const blob = audioBlobRef.current;
+                  if (!blob) return;
+                  const file = new File([blob], audioFilename, {
+                    type: blob.type || "audio/wav",
+                  });
+                  onCreateMusicVideo(file);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white px-4 py-2 text-xs font-semibold text-zinc-950 shadow transition hover:bg-zinc-200"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Make Music Video →</span>
+              </button>
+            )}
           </div>
         </div>
       )}
