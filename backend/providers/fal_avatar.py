@@ -182,18 +182,18 @@ class FalAvatarProvider:
             if spec.model == "veed-fabric" and resolution:
                 arguments["resolution"] = resolution
 
-            # Use submit + bounded status polling (max 5 minutes) instead of unbounded subscribe()
+            # Use submit + bounded status polling (max 10 minutes for Kling AI Avatar queues)
             # so a stalled upstream fal.ai job always times out cleanly and refunds credits.
             handle = fal_client.submit(spec.fal_model_id, arguments=arguments)
             provider_request_id = getattr(handle, "request_id", None)
-            deadline = time.monotonic() + 300.0
+            deadline = time.monotonic() + 600.0
             while True:
                 status = handle.status(with_logs=False)
                 if isinstance(status, fal_client.Completed):
                     break
                 if time.monotonic() >= deadline:
                     raise VideoProviderTimeoutError(
-                        "fal.ai avatar generation timed out after 5 minutes."
+                        "fal.ai avatar generation timed out after 10 minutes. Try VEED Fabric 1.0 for faster 45–90s results."
                     )
                 time.sleep(3.0)
             result = handle.get()
