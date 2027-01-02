@@ -190,7 +190,9 @@ class ImageGenerationService:
                 reference_id=job_id,
                 description=f"Image generation ({spec.name}, {aspect_ratio}, {effective_tier}, x{num_images})",
             )
+            self.db.commit()
         except Exception as exc:
+            self.db.rollback()
             job.status = "failed"
             job.error = str(exc)
             job.completed_at = datetime.now(timezone.utc)
@@ -241,7 +243,9 @@ class ImageGenerationService:
                     reference_id=f"img-refund-{job_id}",
                     description=f"Refund for failed image generation ({spec.name})",
                 )
+                self.db.commit()
             except Exception as refund_exc:
+                self.db.rollback()
                 logger.error("Failed to refund credits for image job %s: %s", job_id, refund_exc)
 
             raise

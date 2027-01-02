@@ -253,7 +253,9 @@ class AvatarGenerationService:
                 reference_id=job_id,
                 description=f"Avatar video ({spec.name}, {estimate.duration_seconds}s)",
             )
+            self.db.commit()
         except Exception as exc:
+            self.db.rollback()
             job.status = "failed"
             job.error = str(exc)
             job.completed_at = datetime.now(timezone.utc)
@@ -343,7 +345,9 @@ class AvatarGenerationService:
                     reference_id=f"avt-refund-{job.id}",
                     description=f"Refund for failed avatar video ({job.model})",
                 )
+                self.db.commit()
             except Exception as refund_exc:
+                self.db.rollback()
                 logger.error("Failed to refund credits for avatar job %s: %s", job.id, refund_exc)
 
     def get_job_for_user(self, job_id: str, user_id: str) -> AvatarJobDB | None:
