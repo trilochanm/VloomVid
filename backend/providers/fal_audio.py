@@ -341,8 +341,11 @@ class FalAudioProvider:
                 "voice": (voice or spec.default_voice or "Aria").strip(),
                 "speed": float(speed if speed is not None else 1.0),
             }
-            if language and language.strip():
-                arguments["language_code"] = language.strip().lower()
+            # ElevenLabs V3 (eleven-v3) natively auto-detects Odia & 70+ languages from text
+            # and rejects explicit language_code="or" with feature_not_supported on fal.ai.
+            clean_lang = (language or "").strip().lower()
+            if spec.model == "elevenlabs-indian-tts" and clean_lang and clean_lang != "or":
+                arguments["language_code"] = clean_lang
         elif spec.model == "mmaudio-v2":
             arguments = {
                 "prompt": clean_prompt,
