@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -113,11 +114,23 @@ class FalAvatarProvider:
             if spec.model == "veed-fabric" and resolution:
                 arguments["resolution"] = resolution
 
-            result = fal_client.subscribe(
-                spec.fal_model_id,
-                arguments=arguments,
-                on_enqueue=_capture_request_id,
-            )
+            # Use submit + bounded status polling (max 5 minutes) instead of unbounded subscribe()
+            # so a stalled upstream fal.ai job always times out cleanly and refunds credits.
+            handle = fal_client.submit(spec.fal_model_id, arguments=arguments)
+            provider_request_id = getattr(handle, "request_id", None)
+            deadline = time.monotonic() + 300.0
+            while True:
+                status = handle.status(with_logs=False)
+                if isinstance(status, fal_client.Completed):
+                    break
+                if time.monotonic() >= deadline:
+                    raise VideoProviderTimeoutError(
+                        "fal.ai avatar generation timed out after 5 minutes."
+                    )
+                time.sleep(3.0)
+            result = handle.get()
+        except VideoProviderError:
+            raise
         except Exception as exc:
             message = str(exc)
             lowered = message.lower()

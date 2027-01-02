@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import threading
 from uuid import uuid4
 
 from fastapi import (
@@ -25,6 +26,7 @@ from backend.api.avatar_schemas import (
     AvatarOptionsResponse,
 )
 from backend.auth.dependencies import get_current_user
+from backend.config import settings
 from backend.database.connection import get_db
 from backend.database.models import AvatarJobDB, UserDB
 from backend.services.avatar_generation_service import (
@@ -180,7 +182,16 @@ async def create_avatar_video(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     if job.status == "queued":
-        background_tasks.add_task(run_avatar_job_background, job.id)
+        if settings.VIDEO_PROVIDER.strip().lower() == "mock":
+            background_tasks.add_task(run_avatar_job_background, job.id)
+        else:
+            thread = threading.Thread(
+                target=run_avatar_job_background,
+                args=(job.id,),
+                daemon=True,
+                name=f"avatar-{job.id}",
+            )
+            thread.start()
 
     return _serialize_job(job)
 

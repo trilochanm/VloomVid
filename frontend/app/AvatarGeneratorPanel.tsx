@@ -186,6 +186,7 @@ export default function AvatarGeneratorPanel({
   const [voice, setVoice] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [error, setError] = useState("");
   const [voiceAutoNotice, setVoiceAutoNotice] = useState("");
   const [job, setJob] = useState<AvatarJobResponse | null>(null);
@@ -297,17 +298,42 @@ export default function AvatarGeneratorPanel({
     };
   }, [resolution]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Live elapsed timer while submitting / queued / processing
+  useEffect(() => {
+    const active =
+      loading || job?.status === "queued" || job?.status === "processing";
+    if (!active) {
+      return;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [loading, job?.status]);
+
   // Poll queued/processing avatar jobs
   useEffect(() => {
     if (!job || !token) return;
     if (job.status !== "queued" && job.status !== "processing") return;
 
+    let consecutiveErrors = 0;
     const timer = window.setInterval(async () => {
       try {
         const res = await fetch(`/api/v1/avatars/${job.job_id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          consecutiveErrors += 1;
+          if (consecutiveErrors >= 4) {
+            setError(
+              `Could not check avatar job status (${res.status}). Check My Creations or retry.`,
+            );
+            setJob((prev) => (prev ? { ...prev, status: "failed" } : null));
+          }
+          return;
+        }
+        consecutiveErrors = 0;
         const updated = (await res.json()) as AvatarJobResponse;
         setJob(updated);
 
@@ -328,7 +354,11 @@ export default function AvatarGeneratorPanel({
           dispatchAuthChange();
         }
       } catch {
-        // Keep polling on transient network blip
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 5) {
+          setError("Lost connection while checking avatar status. Please refresh and check My Creations.");
+          setJob((prev) => (prev ? { ...prev, status: "failed" } : null));
+        }
       }
     }, 3000);
 
@@ -439,8 +469,12 @@ export default function AvatarGeneratorPanel({
     }
 
     setLoading(true);
+    setElapsedSec(0);
     setError("");
     replaceVideoUrl("");
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
 
     try {
       const idempotencyKey =
@@ -474,6 +508,7 @@ export default function AvatarGeneratorPanel({
           "Idempotency-Key": idempotencyKey,
         },
         body,
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -505,10 +540,17 @@ export default function AvatarGeneratorPanel({
         }
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Avatar video generation failed.",
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "Avatar upload timed out after 45 seconds. Please check your connection and try again.",
+        );
+      } else {
+        setError(
+          err instanceof Error ? err.message : "Avatar video generation failed.",
+        );
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setLoading(false);
     }
   }
@@ -935,9 +977,11 @@ export default function AvatarGeneratorPanel({
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 <span>
-                  {job?.status === "processing"
-                    ? "Animating Talking Avatar..."
-                    : "Submitting Avatar Job..."}
+                  {loading
+                    ? `Submitting Avatar Job... (${elapsedSec}s)`
+                    : job?.status === "processing"
+                      ? `Animating Talking Avatar... (${elapsedSec}s)`
+                      : `Queued — Starting Voice & Avatar... (${elapsedSec}s)`}
                 </span>
               </>
             ) : hasInsufficientCredits ? (
@@ -1022,7 +1066,7 @@ export default function AvatarGeneratorPanel({
                   : "Queued for avatar rendering..."}
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                This usually takes 30–90 seconds. Preview will appear automatically.
+                This usually takes 1–3 minutes (voice synthesis + lip-sync rendering). Preview will appear automatically.
               </p>
             </div>
           ) : null}
