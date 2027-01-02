@@ -7,6 +7,8 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
+from PIL import Image, ImageOps
+
 from backend.config import settings
 from backend.providers.exceptions import (
     VideoProviderError,
@@ -62,6 +64,46 @@ class MockAvatarProvider:
         )
 
 
+def _normalize_portrait_image(image_path: str, output_dir: Path, job_id: str) -> str:
+    """Re-encode portrait into a clean RGB PNG (>=512px min side, <=2048px max side).
+
+    Prevents Kling AI Avatar / VEED Fabric `image_load_error` failures caused by
+    CMYK JPEGs, progressive encoding, WebP/RGBA quirks, EXIF rotation, or small thumbnails.
+    """
+    try:
+        with Image.open(image_path) as raw:
+            img = ImageOps.exif_transpose(raw)
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                rgba = img.convert("RGBA")
+                bg = Image.new("RGB", rgba.size, (255, 255, 255))
+                bg.paste(rgba, mask=rgba.split()[-1])
+                img = bg
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+
+            w, h = img.size
+            min_side = min(w, h)
+            max_side = max(w, h)
+            if min_side < 512:
+                scale = 512.0 / max(1, min_side)
+                img = img.resize(
+                    (max(512, int(round(w * scale))), max(512, int(round(h * scale)))),
+                    Image.Resampling.LANCZOS,
+                )
+            elif max_side > 2048:
+                scale = 2048.0 / max_side
+                img = img.resize(
+                    (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                    Image.Resampling.LANCZOS,
+                )
+
+            normalized_path = output_dir / f"{job_id}_portrait.png"
+            img.save(normalized_path, format="PNG", optimize=True)
+            return str(normalized_path)
+    except Exception:
+        return image_path
+
+
 class FalAvatarProvider:
     """Direct fal.ai talking-avatar provider (Kling AI Avatar V2 & VEED Fabric 1.0)."""
 
@@ -104,7 +146,8 @@ class FalAvatarProvider:
             provider_request_id = req_id
 
         try:
-            image_url = fal_client.upload_file(image_path)
+            normalized_image = _normalize_portrait_image(image_path, output_dir, job_id)
+            image_url = fal_client.upload_file(normalized_image)
             audio_url = fal_client.upload_file(audio_path)
 
             arguments: dict = {
