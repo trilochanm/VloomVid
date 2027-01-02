@@ -3,11 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
-
-from PIL import Image, ImageOps
 
 from backend.config import settings
 from backend.providers.exceptions import (
@@ -69,8 +69,12 @@ def _normalize_portrait_image(image_path: str, output_dir: Path, job_id: str) ->
 
     Prevents Kling AI Avatar / VEED Fabric `image_load_error` failures caused by
     CMYK JPEGs, progressive encoding, WebP/RGBA quirks, EXIF rotation, or small thumbnails.
+    Uses Pillow when installed, falling back to ffmpeg (always present in production container).
     """
+    normalized_path = output_dir / f"{job_id}_portrait.png"
     try:
+        from PIL import Image, ImageOps  # type: ignore[import-not-found]
+
         with Image.open(image_path) as raw:
             img = ImageOps.exif_transpose(raw)
             if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -97,11 +101,32 @@ def _normalize_portrait_image(image_path: str, output_dir: Path, job_id: str) ->
                     Image.Resampling.LANCZOS,
                 )
 
-            normalized_path = output_dir / f"{job_id}_portrait.png"
             img.save(normalized_path, format="PNG", optimize=True)
             return str(normalized_path)
     except Exception:
-        return image_path
+        pass
+
+    # Zero-dependency fallback via ffmpeg (pre-installed in production Docker image)
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if ffmpeg_bin:
+        try:
+            vf = (
+                "scale='if(lt(min(iw,ih),512),if(lt(iw,ih),512,-2),if(gt(max(iw,ih),2048),if(gt(iw,ih),2048,-2),iw))':"
+                "'if(lt(min(iw,ih),512),if(lt(iw,ih),-2,512),if(gt(max(iw,ih),2048),if(gt(iw,ih),-2,2048),ih))',"
+                "format=rgb24"
+            )
+            res = subprocess.run(
+                [ffmpeg_bin, "-y", "-i", str(image_path), "-vf", vf, "-frames:v", "1", str(normalized_path)],
+                capture_output=True,
+                timeout=30,
+                check=False,
+            )
+            if res.returncode == 0 and normalized_path.is_file() and normalized_path.stat().st_size > 0:
+                return str(normalized_path)
+        except Exception:
+            pass
+
+    return image_path
 
 
 class FalAvatarProvider:
